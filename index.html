@@ -197,7 +197,7 @@ function paywall(kind){const out=kind==="credits_out";
   const b=document.createElement("button");b.className="btn ghost";b.textContent="I have a code";b.onclick=()=>{view("home");$("code").focus()};d.appendChild(b)}
 // Short running summary of the whole exam. Only the last few turns are sent to the AI,
 // so this is how the examiner remembers older questions and scores for the debrief.
-let areas={},asked=[],retryBox=null;
+let areas={},asked=[],retryBox=null,TIER="free"; // TIER: free trial or paid, from the server
 function summary(){
   const a=Object.entries(areas).map(([k,v])=>`${k}: ${v.correct} correct, ${v.partial} partial, ${v.wrong} wrong`).join("; ");
   return(a?"Results by area: "+a+"\n":"")+(asked.length>6?"Questions already asked (do not repeat): "+asked.slice(0,-6).slice(-40).join(" | "):"")}
@@ -211,6 +211,7 @@ async function turn(){
     if(m&&sc[m[1]]!==undefined){sc[m[1]]++;tally();const k=m[2].trim().toLowerCase().slice(0,40)||"general";(areas[k]=areas[k]||{correct:0,partial:0,wrong:0})[m[1]]++}
     last=j.text.replace(/\[\[SCORE:[^\]]*\]\]/g,"").trim();d.textContent=last;
     const q=last.match(/[^.!?]*\?/g);if(q)asked.push(q[q.length-1].trim().slice(0,120));
+    TIER=j.tier||TIER;
     if(j.left!=null){$("left").hidden=false;$("left").textContent=(j.tier==="paid"?"Questions left: ":"Free left: ")+j.left}else $("left").hidden=true;
     speak(last)}
   catch(e){
@@ -283,7 +284,7 @@ setInterval(async()=>{if(SBC){const {data}=await SBC.auth.getSession();if(data.s
 $("start").onclick=()=>{localStorage.setItem("dpe_code",$("code").value);
   cfg={cert:$("cert").value,area:$("area").value,level:$("level").value,plane:$("aircraft").value,airport:$("airport").value.trim()};
   try{localStorage.setItem("dpe_setup",JSON.stringify({plane:cfg.plane,airport:cfg.airport,gender:$("gender").value}))}catch(e){}
-  turns=[{role:"user",content:"Begin the exam now."}];sc={correct:0,partial:0,wrong:0};areas={};asked=[];retryBox=null;tally();active=true;log.innerHTML="";
+  turns=[{role:"user",content:"Begin the exam now."}];TIER="free";sc={correct:0,partial:0,wrong:0};areas={};asked=[];retryBox=null;tally();active=true;log.innerHTML="";
   unlock();view("exam");bubble("sys",[$("cert").selectedOptions[0].text,$("aircraft").selectedOptions[0].text,cfg.airport.split(" ")[0],$("area").value,$("level").value].filter(Boolean).join(" | "));turn()};
 $("exit").onclick=()=>{stopAudio();try{if(mr&&mr.state==="recording")mr.stop();else if(listening)rec.stop()}catch(e){}active=false;view("home");if(TOKEN)loadMe()};
 $("send").onclick=()=>send($("txt").value);
@@ -322,7 +323,7 @@ async function startServerMic(){
 $("mic").onclick=()=>{
   stopAudio();
   if(mr&&mr.state==="recording"){mr.stop();return}
-  if(window.MediaRecorder&&navigator.mediaDevices&&$("code").value.trim()){
+  if(window.MediaRecorder&&navigator.mediaDevices&&(TIER==="paid"||TIER==="master")){
     startServerMic().catch(()=>{setListening(false);bubble("sys","Mic is blocked. Click the lock icon in the address bar and allow the microphone.")});return}
   if(!SR){bubble("sys","Voice input needs Chrome or Safari. Type instead.");$("txt").focus();return}
   if(listening){rec.stop();return}
