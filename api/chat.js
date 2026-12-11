@@ -37,21 +37,27 @@ module.exports = async (req, res) => {
   if (!Array.isArray(messages) || !messages.length || messages.length > 60) return res.status(400).json({ error: "Bad request" });
   const master = L.isMaster(code), dpe = !master && /^DPE-/i.test(String(code || "").trim());
   let left = null, tier = master ? "master" : "free", charged = false, trialKey = null;
+  let free = !master;
   if (dpe) {
     try {
       const bal = await L.credits(code);
       if (bal == null) return res.status(401).json({ error: "That code isn’t valid. Check it and try again." });
-      tier = "paid"; left = bal;
-      if (messages.length > 1) { const n = await L.use(code); if (n < 0) return res.status(402).json({ error: "credits_out" }); left = n; charged = true; }
-      else if (bal <= 0) return res.status(402).json({ error: "credits_out" });
+      // A code with questions left is a paid exam. A code at 0 (like a brand new account) gets the free trial.
+      if (bal > 0) {
+        free = false; tier = "paid"; left = bal;
+        if (messages.length > 1) { const n = await L.use(code); if (n < 0) return res.status(402).json({ error: "credits_out" }); left = n; charged = true; }
+      }
     } catch (e) { return res.status(503).json({ error: "Service is busy. Try again in a moment." }); }
-  } else if (!master) {
+  }
+  if (free) {
     // Free trial is counted per device (a random id the browser keeps), so a whole flight school on one wifi
     // each gets their own free questions. A bigger per-network cap stops someone farming new devices.
     // Counts live in the database (Upstash) so refreshing or a server restart doesn't reset them.
     const day = new Date().toISOString().slice(0, 10), cap = +process.env.TRIAL_LIMIT || 14, netCap = +process.env.NETWORK_TRIAL_LIMIT || 300;
     const dev = /^[a-z0-9-]{16,40}$/.test(String(device || "")) ? device : null;
-    const dk = dev ? "t:d:" + dev + ":" + day : "t:" + ip + ":" + day, nk = "t:n:" + ip + ":" + day;
+    // Signed-in students are counted by account, so switching devices doesn't reset (or share) their free questions.
+    const acct = userP ? await userP : null;
+    const dk = acct ? "t:u:" + acct.id + ":" + day : dev ? "t:d:" + dev + ":" + day : "t:" + ip + ":" + day, nk = "t:n:" + ip + ":" + day;
     let used, net;
     try {
       used = await L.rd("INCR", dk); if (used === 1) await L.rd("EXPIRE", dk, "90000");
