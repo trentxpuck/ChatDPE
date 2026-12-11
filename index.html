@@ -109,7 +109,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
   <div class="card">
     <label>Certificate<select id="cert"><option value="private">Private Pilot</option><option value="instrument">Instrument Rating</option><option value="commercial">Commercial Pilot</option></select></label>
     <label>Focus<select id="area"><option value="all">Everything (full oral)</option><option>Regulations and documents</option><option>Weather</option><option>Airspace</option><option>Aircraft systems</option><option>Performance and weight and balance</option><option>Navigation and flight planning</option><option>Aeromedical and ADM</option><option>Emergency procedures</option></select></label>
-    <label>Difficulty<select id="level"><option value="friendly">Friendly (hints allowed)</option><option value="standard" selected>Standard checkride</option><option value="tough">Tough examiner</option></select></label>
+    <label>Difficulty<select id="level"><option value="friendly">Friendly (hints, answer after 2 tries)</option><option value="standard" selected>Standard (answer after 4 tries)</option><option value="tough">Tough (no answers, 7 wrong fails)</option></select></label>
     <label>Aircraft<select id="aircraft"><option value="Cessna 172 Skyhawk">Cessna 172 Skyhawk</option><option value="Cessna 152">Cessna 152</option><option value="Piper PA-28-161 Warrior">Piper Warrior (PA-28-161)</option><option value="Piper PA-28-181 Archer">Piper Archer (PA-28-181)</option><option value="Piper PA-28R Arrow (complex)">Piper Arrow (PA-28R, complex)</option><option value="Cessna 172RG Cutlass (complex)">Cessna 172RG Cutlass (complex)</option><option value="Diamond DA20">Diamond DA20</option><option value="Diamond DA40">Diamond DA40</option><option value="Cirrus SR20">Cirrus SR20</option><option value="">Other / generic trainer</option></select></label>
     <label>Home airport<input id="airport" list="aplist" autocomplete="off" placeholder="Type an airport code, like KAPA" maxlength="80"><datalist id="aplist"></datalist></label>
     <label id="codebox">Access code (leave blank for the free trial)<input id="code" type="password" autocomplete="off" placeholder="Optional"></label>
@@ -203,7 +203,7 @@ function summary(){
   return(a?"Results by area: "+a+"\n":"")+(asked.length>6?"Questions already asked (do not repeat): "+asked.slice(0,-6).slice(-40).join(" | "):"")}
 async function turn(){
   busy=true;setUI();const d=bubble("ex","…");
-  try{const r=await api("/api/chat",{...cfg,messages:turns.slice(-13),summary:summary()});let j;try{j=await r.json()}catch(e){j={error:"retry"}}
+  try{const r=await api("/api/chat",{...cfg,messages:turns.slice(-13),summary:summary(),wrongs:sc.wrong});let j;try{j=await r.json()}catch(e){j={error:"retry"}}
     if(r.status===402){d.remove();turns.pop();active=false;busy=false;setUI();return paywall(j.error)}
     if(!r.ok||!j.text)throw new Error(j.error||"retry");
     turns.push({role:"assistant",content:j.text});
@@ -213,7 +213,10 @@ async function turn(){
     const q=last.match(/[^.!?]*\?/g);if(q)asked.push(q[q.length-1].trim().slice(0,120));
     TIER=j.tier||TIER;
     if(j.left!=null){$("left").hidden=false;$("left").textContent=(j.tier==="paid"?"Questions left: ":"Free left: ")+j.left}else $("left").hidden=true;
-    speak(last)}
+    speak(last);
+    // Tough mode: 7 wrong answers fails the oral.
+    if(cfg.level==="tough"&&sc.wrong>=7){active=false;const f=bubble("sys","Oral failed: 7 wrong answers. Review your weak areas and try again.");
+      const nb=document.createElement("button");nb.className="btn";nb.textContent="Start a new exam";nb.onclick=()=>$("exit").click();f.appendChild(nb)}}
   catch(e){
     // Keep the student's answer and offer a retry. Failed tries don't use up a question.
     d.className="b sys";d.textContent=e.message==="retry"?"The examiner lost connection. Your answer was saved.":"⚠ "+e.message;
