@@ -28,6 +28,7 @@ module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   const { code, cert, area, level, plane, airport, messages, summary, device } = req.body || {};
   const L = require("./_lib");
+  const userP = L.sbOn() && req.headers.authorization ? L.getUser(req) : null; // signed-in student, if any
   const ip = String(req.headers["x-forwarded-for"] || "x").split(",")[0];
   const now = Date.now();
   const arr = (hits.get(ip) || []).filter(t => now - t < 3600000);
@@ -92,6 +93,13 @@ module.exports = async (req, res) => {
   try {
     let text;
     try { text = await ask(); } catch (e) { text = await ask(); } // one automatic retry
+    // Save the graded answer to the student's account (for progress bars, ranks and the CFI portal).
+    const m = text.match(/\[\[SCORE:(correct|partial|wrong)\|AREA:([^\]]*)\]\]/);
+    if (m && userP) {
+      const u = await userP;
+      if (u) await L.sb("answers", { method: "POST", body: { user_id: u.id, cert: one(cert, 20) || "private", area: one(m[2], 40).toLowerCase() || "general", result: m[1] } })
+        .catch(e => console.error("answer save failed:", e.message));
+    }
     res.json({ left, tier, text });
   } catch (e) {
     await giveBack();

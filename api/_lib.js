@@ -58,6 +58,45 @@ async function fulfill(sid) {
         text: `Thanks for your purchase!\n\nYour access code: ${code}\n\n${PER} questions were added. Open Chat DPE, paste the code on the home screen, and start your mock oral. When you run out, buy more with the same code and they stack.\n\nStudy tool only. Always verify with your CFI.` })
     }).catch(() => {});
   }
+  if (added && sbOn()) {
+    try {
+      const owner = await sb("profiles?select=id&code=eq." + encodeURIComponent(code));
+      await sb("purchases", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" },
+        body: { session_id: s.id, user_id: owner && owner[0] ? owner[0].id : null, code, email, amount: s.amount_total || null } });
+    } catch (e) { console.error("purchase log failed", e.message); }
+  }
   return { paid: true, code, credits: await credits(code), per: PER, email, added };
 }
-module.exports = { rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
+
+// ---- Supabase (accounts). All database access happens here on the server with the secret key;
+// the browser only uses Supabase to log in.
+const SB = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
+const SB_ANON = process.env.SUPABASE_ANON_KEY || "", SB_KEY = process.env.SUPABASE_SERVICE_KEY || "";
+const sbOn = () => !!(SB && SB_ANON && SB_KEY);
+const sbHeaders = (extra) => Object.assign({ apikey: SB_KEY, "content-type": "application/json" },
+  /^eyJ/.test(SB_KEY) || /^sb_secret_/.test(SB_KEY) ? { Authorization: "Bearer " + SB_KEY } : {}, extra || {});
+async function sb(path, opts = {}) {
+  if (!sbOn()) throw new Error("accounts_not_configured");
+  const r = await fetch(SB + "/rest/v1/" + path, { method: opts.method || "GET", headers: sbHeaders(opts.headers), body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const t = await r.text();
+  if (!r.ok) throw new Error("db " + r.status + " " + t.slice(0, 200));
+  return t ? JSON.parse(t) : null;
+}
+const userCache = new Map();
+// Turns the login token the browser sends into a user ({ id, email }), or null.
+async function getUser(req) {
+  const h = String(req.headers.authorization || "");
+  if (!sbOn() || !/^Bearer .{20,}/.test(h)) return null;
+  const tok = h.slice(7), hit = userCache.get(tok);
+  if (hit && hit.t > Date.now()) return hit.u;
+  try {
+    const r = await fetch(SB + "/auth/v1/user", { headers: { apikey: SB_ANON, Authorization: "Bearer " + tok } });
+    if (!r.ok) return null;
+    const j = await r.json(), u = j && j.id ? { id: j.id, email: String(j.email || "").toLowerCase() } : null;
+    if (userCache.size > 500) userCache.clear();
+    userCache.set(tok, { u, t: Date.now() + 120000 });
+    return u;
+  } catch (e) { return null; }
+}
+const isAdmin = u => !!(u && u.email && process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.toLowerCase().split(",").map(x => x.trim()).includes(u.email));
+module.exports = { sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
