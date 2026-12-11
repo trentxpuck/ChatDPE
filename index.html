@@ -80,10 +80,10 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
     <p class="sm">We sent a code to <b id="sentto" style="color:var(--ink)"></b>. Enter it below, or just tap the link in the email.</p>
     <input id="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="10">
     <button class="btn" id="verify">Sign in</button>
-    <p class="sm"><a id="resend">Send a new code</a> · <a id="changeemail">Use a different email</a></p>
+    <p class="sm"><a id="resend" href="#">Send a new code</a> · <a id="changeemail" href="#">Use a different email</a></p>
   </div>
   <p id="smsg"></p>
-  <p class="guest">Just looking? <a id="guestbtn">Try a few free questions without an account</a></p>
+  <p class="guest">Just looking? <a id="guestbtn" href="#">Try a few free questions without an account</a></p>
 </section>
 <section id="home" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><path id="plane" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
@@ -104,7 +104,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
       <button class="btn" id="gosignin" style="margin-top:8px;width:100%">Sign in</button></div>
     <p id="amsg"></p>
     <div id="in1" hidden><p>Signed in as <b id="who"></b></p><p id="qleft"></p>
-      <div class="links" style="margin-top:6px"><a id="admin" href="/admin.html" hidden>Admin</a><a id="addcode">Add an old code</a><a id="signout">Sign out</a><a id="delacct">Delete account</a></div></div>
+      <div class="links" style="margin-top:6px"><a id="admin" href="/admin.html" hidden>Admin</a><a id="addcode" href="#">Add an old code</a><a id="signout" href="#">Sign out</a><a id="delacct" href="#">Delete account</a></div></div>
   </div>
   <div class="card">
     <label>Certificate<select id="cert"><option value="private">Private Pilot</option><option value="instrument">Instrument Rating</option><option value="commercial">Commercial Pilot</option></select></label>
@@ -241,6 +241,7 @@ const firstTimer=setTimeout(goHome,6000); // never leave a blank screen if sign-
   const {data}=await SBC.auth.getSession();clearTimeout(firstTimer);
   if(data.session){if(!TOKEN){TOKEN=data.session.access_token;loadMe()}view("home")}
   else view(sessionStorage.getItem("dpe_guest")?"home":"signin")}catch(e){clearTimeout(firstTimer);goHome()}})();
+document.querySelectorAll('a[href="#"]').forEach(x=>x.addEventListener("click",e=>e.preventDefault()));
 $("gosignin").onclick=()=>{view("signin");$("email").focus()};
 $("guestbtn").onclick=()=>{sessionStorage.setItem("dpe_guest","1");view("home")};
 $("changeemail").onclick=()=>{$("step2").hidden=true;$("step1").hidden=false;$("smsg").textContent="";$("email").focus()};
