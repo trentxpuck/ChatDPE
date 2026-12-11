@@ -50,7 +50,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 #acct .row{display:flex;gap:8px}#acct .row input{flex:1;min-width:0}#acct p{margin:0;font-size:14px;color:var(--mute)}
 #acct b{color:var(--ink)}#acct a{color:var(--acc);font-size:13px;cursor:pointer}.links{display:flex;gap:14px;flex-wrap:wrap}
 #prog h3{margin:0;font-size:13px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.rank{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.rank b{font-size:22px;color:var(--acc)}.rank span{color:var(--mute);font-size:14px}
+.rank{display:flex;align-items:center;justify-content:space-between;gap:8px}.rank b{font-size:22px;color:var(--ink);display:flex;align-items:center;gap:10px}.badge{width:34px;height:34px;flex:none}.rank span{color:var(--mute);font-size:14px}
 .bar{height:8px;background:#0d1829;border:1px solid var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
 .bar.big{height:12px}.areas{display:flex;flex-direction:column;gap:9px;margin-top:4px}
 .ar{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:14px}.ar .bar{grid-column:1/3}.ar small{color:var(--mute);font-variant-numeric:tabular-nums}
@@ -96,14 +96,14 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
     <label>Focus<select id="area"><option value="all">Everything (full oral)</option><option>Regulations and documents</option><option>Weather</option><option>Airspace</option><option>Aircraft systems</option><option>Performance and weight and balance</option><option>Navigation and flight planning</option><option>Aeromedical and ADM</option><option>Emergency procedures</option></select></label>
     <label>Difficulty<select id="level"><option value="friendly">Friendly (hints allowed)</option><option value="standard" selected>Standard checkride</option><option value="tough">Tough examiner</option></select></label>
     <label>Aircraft<select id="aircraft"><option value="Cessna 172 Skyhawk">Cessna 172 Skyhawk</option><option value="Cessna 152">Cessna 152</option><option value="Piper PA-28-161 Warrior">Piper Warrior (PA-28-161)</option><option value="Piper PA-28-181 Archer">Piper Archer (PA-28-181)</option><option value="Piper PA-28R Arrow (complex)">Piper Arrow (PA-28R, complex)</option><option value="Cessna 172RG Cutlass (complex)">Cessna 172RG Cutlass (complex)</option><option value="Diamond DA20">Diamond DA20</option><option value="Diamond DA40">Diamond DA40</option><option value="Cirrus SR20">Cirrus SR20</option><option value="">Other / generic trainer</option></select></label>
-    <label>Home airport<input id="airport" list="aplist" autocomplete="off" placeholder="Type a code or name, like KAPA or Centennial" maxlength="80"><datalist id="aplist"></datalist></label>
+    <label>Home airport<input id="airport" list="aplist" autocomplete="off" placeholder="Type an airport code, like KAPA" maxlength="80"><datalist id="aplist"></datalist></label>
     <label id="codebox">Access code (leave blank for the free trial)<input id="code" type="password" autocomplete="off" placeholder="Optional"></label>
     <button class="btn" id="start">Start exam</button>
     <button class="btn ghost" id="buy" style="padding:11px">Buy 250 questions ($10)</button>
   </div>
   <div class="card" id="prog" hidden>
     <h3>My progress</h3>
-    <div class="rank"><b id="rankName"></b><span id="rankPct"></span></div>
+    <div class="rank"><b><svg id="rankIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span id="rankName"></span></b><span id="rankPct"></span></div>
     <div class="bar big" title=""><i id="rankBar" style="width:0"></i></div>
     <p class="tip" id="rankTip"></p>
     <div class="areas" id="areas"></div>
@@ -244,12 +244,19 @@ $("delacct").onclick=async()=>{if(!confirm("Delete your account? Your questions 
   const r=await fetch("/api/me",{method:"DELETE",headers:{Authorization:"Bearer "+TOKEN}});
   if(r.ok){await SBC.auth.signOut();ME=null;TOKEN="";localStorage.removeItem("dpe_code");$("code").value="";showAcct();sessionStorage.removeItem("dpe_guest");view("signin");$("smsg").textContent="Your account was deleted."}else $("amsg").textContent="⚠ Couldn’t delete. Try again."};
 // ---------- Progress bars and rank ----------
+// Rank badge: a faceted gem in the tier's metal color.
+const TIERS={Iron:["#9aa1ab","#5d636c"],Bronze:["#e09a5f","#8a4f22"],Silver:["#eef2f7","#8d97a5"],Gold:["#ffe08a","#c48a12"],Platinum:["#b8f1ea","#3f9e96"],Diamond:["#cfe4ff","#4f8cff"]};
+function badge(t){const c=TIERS[t]||TIERS.Iron,id="g"+t;
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs>`+
+  `<path d="M16 2 28 9v14L16 30 4 23V9z" fill="url(#${id})" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`+
+  `<path d="M16 2v28M4 9l12 7 12-7M4 23l12-7 12 7" stroke="rgba(255,255,255,.35)" stroke-width="1" fill="none"/>`+
+  `<path d="M16 7 23 11v10l-7 4-7-4V11z" fill="rgba(255,255,255,.18)"/>`}
 async function loadProgress(){if(!TOKEN){$("prog").hidden=true;return}
   try{const r=await fetch("/api/progress?cert="+$("cert").value,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(!r.ok)throw 0;
-    $("prog").hidden=false;$("rankName").textContent=j.rank;$("rankPct").textContent=j.readiness+"% ready";$("rankBar").style.width=j.readiness+"%";
+    $("prog").hidden=false;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);$("rankPct").textContent=j.readiness+"% ready";$("rankBar").style.width=j.readiness+"%";
     $("rankBar").parentNode.title="Overall readiness "+j.readiness+"% ("+j.total+" answers)";
     $("rankTip").textContent=!j.total?"Answer questions to start ranking up. Your bars fill in as you go.":
-      (j.next?"Next rank: "+j.next.name+" at "+j.next.at+"%. ":"")+(j.untried.length?"Not tried yet: "+j.untried.slice(0,3).join(", ")+(j.untried.length>3?" and more":"")+".":j.weakest?"Weakest area: "+j.weakest.name+" ("+j.weakest.pct+"%).":"");
+      (j.next?"Next rank: "+j.next.name+" at "+j.next.at+"%. ":"Diamond means checkride ready. ")+(j.untried.length?"Not tried yet: "+j.untried.slice(0,3).join(", ")+(j.untried.length>3?" and more":"")+".":j.weakest?"Weakest area: "+j.weakest.name+" ("+j.weakest.pct+"%).":"");
     $("areas").innerHTML="";
     j.areas.forEach(a=>{const d=document.createElement("div");d.className="ar"+(a.pct==null?" none":"");
       const n=document.createElement("span");n.textContent=a.name;const v=document.createElement("small");v.textContent=a.pct==null?"not tried":a.pct+"%  ·  "+a.answered+" answered";

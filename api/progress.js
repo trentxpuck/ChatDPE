@@ -15,7 +15,7 @@ const AREAS = [
   ["emergency", "Emergency procedures", /emergenc|engine fail|fire|lost|forced landing|malfunction/]
 ];
 const RANKS = [
-  [0, "Student Pilot"], [20, "Solo"], [40, "Cross Country"], [60, "Checkride Prep"], [80, "Checkride Ready"]
+  [0, "Iron"], [15, "Bronze"], [30, "Silver"], [50, "Gold"], [70, "Platinum"], [85, "Diamond"]
 ];
 const RECENT = 10; // bars use each area's last 10 answers, so improvement shows up fast
 const FULL = 5;    // an area needs 5 answers before it counts fully toward rank
@@ -43,9 +43,9 @@ module.exports = async (req, res) => {
       return { key, name, pct, answered: all.length };
     });
     let readiness = Math.round((sum / AREAS.length) * 100);
-    // "Checkride Ready" also needs every area at 70% or better with enough answers.
+    // Diamond (checkride ready) also needs every area at 70% or better with enough answers.
     const allSolid = areas.every(a => a.pct != null && a.pct >= 70 && a.answered >= FULL);
-    if (!allSolid) readiness = Math.min(readiness, 79);
+    if (!allSolid) readiness = Math.min(readiness, 84);
     let rank = RANKS[0][1], next = RANKS[1];
     RANKS.forEach((r, i) => { if (readiness >= r[0]) { rank = r[1]; next = RANKS[i + 1] || null; } });
     const weakest = areas.filter(a => a.answered).sort((a, b) => a.pct - b.pct)[0] || null;
