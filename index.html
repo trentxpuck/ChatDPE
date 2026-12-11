@@ -66,6 +66,7 @@ const $=id=>document.getElementById(id);
 const PAY_URL=""; // paste your Stripe payment link here to show a "Get full access" button
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const player=new Audio(),log=$("log");
+player.defaultPlaybackRate=1.15;
 let turns=[],cfg={},active=false,busy=false,rec=null,listening=false,ttsOK=null,last="",sc={correct:0,partial:0,wrong:0};
 $("code").value=localStorage.getItem("dpe_code")||"";
 const view=v=>{$("home").hidden=v!=="home";$("exam").hidden=v!=="exam"};
@@ -105,14 +106,38 @@ $("start").onclick=()=>{localStorage.setItem("dpe_code",$("code").value);
   cfg={cert:$("cert").value,area:$("area").value,level:$("level").value};
   turns=[{role:"user",content:"Begin the exam now."}];sc={correct:0,partial:0,wrong:0};tally();active=true;log.innerHTML="";
   unlock();view("exam");bubble("sys",$("cert").selectedOptions[0].text+" | "+$("area").value+" | "+$("level").value);turn()};
-$("exit").onclick=()=>{stopAudio();if(listening)rec.stop();active=false;view("home")};
+$("exit").onclick=()=>{stopAudio();try{if(mr&&mr.state==="recording")mr.stop();else if(listening)rec.stop()}catch(e){}active=false;view("home")};
 $("send").onclick=()=>send($("txt").value);
 $("txt").onkeydown=e=>{if(e.key==="Enter")send($("txt").value)};
 $("end").onclick=()=>send("END EXAM","End exam, give me my debrief.");
 $("repeat").onclick=()=>speak(last);
 function setListening(on){listening=on;$("mic").classList.toggle("on",on);$("mic").textContent=on?"⏹ Tap to send":"🎤 Respond";status(on?"Listening…":"")}
+let mr=null,chunks=[],stream=null,ctx=null,silenceT=null;
+async function startServerMic(){
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const type=MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":(MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":"");
+  mr=new MediaRecorder(stream,type?{mimeType:type}:{});chunks=[];
+  mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  mr.onstop=async()=>{clearInterval(silenceT);stream.getTracks().forEach(t=>t.stop());if(ctx){ctx.close();ctx=null}
+    setListening(false);status("Transcribing…");
+    const blob=new Blob(chunks,{type:mr.mimeType||"audio/webm"});
+    if(blob.size<1500){status("");bubble("sys","Didn’t hear anything. Try again.");return}
+    const b64=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result.split(",")[1]);f.readAsDataURL(blob)});
+    try{const r=await api("/api/stt",{audio:b64,mime:blob.type}),j=await r.json();status("");
+      if(!r.ok)throw new Error(j.error||"Transcription failed");
+      if((j.text||"").trim())send(j.text);else bubble("sys","Didn’t catch that. Try again.")}
+    catch(e){status("");bubble("sys","⚠ "+e.message)}};
+  mr.start();setListening(true);
+  if($("auto").checked){ctx=new(window.AudioContext||window.webkitAudioContext)();const an=ctx.createAnalyser();ctx.createMediaStreamSource(stream).connect(an);
+    const buf=new Uint8Array(an.fftSize);let spoke=false,quiet=0;
+    silenceT=setInterval(()=>{an.getByteTimeDomainData(buf);let s=0;for(const v of buf)s+=Math.abs(v-128);const l=s/buf.length;
+      if(l>5){spoke=true;quiet=0}else if(spoke&&++quiet>14&&mr.state==="recording")mr.stop()},120)}
+  setTimeout(()=>{if(mr&&mr.state==="recording")mr.stop()},60000)}
 $("mic").onclick=()=>{
   stopAudio();
+  if(mr&&mr.state==="recording"){mr.stop();return}
+  if(window.MediaRecorder&&navigator.mediaDevices&&$("code").value.trim()){
+    startServerMic().catch(()=>{setListening(false);bubble("sys","Mic is blocked. Click the lock icon in the address bar and allow the microphone.")});return}
   if(!SR){bubble("sys","Voice input needs Chrome or Safari. Type instead.");$("txt").focus();return}
   if(listening){rec.stop();return}
   rec=new SR();rec.lang="en-US";rec.interimResults=true;rec.continuous=!$("auto").checked;$("txt").value="";
