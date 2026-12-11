@@ -39,6 +39,12 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 #mic.on{background:var(--rec);color:#fff;animation:p 1.1s infinite}
 @keyframes p{50%{box-shadow:0 0 0 9px rgba(255,90,77,.22)}}
 #txt{flex:1;min-width:0;border-radius:22px;padding:10px 14px}
+#bug{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px;z-index:9}
+#bug[hidden]{display:none}
+#bug .m{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}
+#bug h3{margin:0}#bug textarea{font:inherit;color:var(--ink);background:#0d1829;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:110px;resize:vertical}
+#bug .row{display:flex;gap:8px;justify-content:flex-end}#bug label.c{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}#bug label.c input{padding:0}
+#bhp{position:absolute;left:-9999px}.fine a{color:var(--acc)}
 </style></head><body>
 <section id="home">
   <div class="logo"><i><svg viewBox="0 0 24 24"><path id="plane" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i>Chat <span>DPE</span></div>
@@ -51,8 +57,9 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
     <label>Examiner voice<select id="gender"><option value="m">Male</option><option value="f">Female</option></select></label>
     <label>Access code (leave blank for the free trial)<input id="code" type="password" autocomplete="off" placeholder="Optional"></label>
     <button class="btn" id="start">Start exam</button>
+    <button class="btn ghost" id="buy" style="padding:11px">Purchase a code</button>
   </div>
-  <p class="fine">Free trial: a few questions a day. Full access with a code.<br>Study tool only, not FAA-endorsed. Always verify with your CFI.</p>
+  <p class="fine">Free trial: basic voice and a few questions a day.<br>Purchase a code for unlimited exams and the realistic examiner voice.<br>Study tool only, not FAA-endorsed. Always verify with your CFI.<br><a href="#" id="bug1">Report a bug</a></p>
 </section>
 <section id="exam" hidden>
   <div class="top"><div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i>Chat <span>DPE</span></div>
@@ -60,9 +67,16 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
   <div id="log"></div><div id="status"></div>
   <div class="tools"><label><input type="checkbox" id="speak" checked> Voice</label>
     <label><input type="checkbox" id="auto" checked> Auto-send when I pause</label>
-    <button class="btn ghost" id="repeat">🔁 Repeat</button><button class="btn ghost" id="end">End and debrief</button></div>
+    <button class="btn ghost" id="repeat">🔁 Repeat</button><button class="btn ghost" id="end">End and debrief</button><button class="btn ghost" id="bug2">🐞 Report a bug</button></div>
   <footer><button id="mic">🎤 Respond</button><input id="txt" placeholder="Or type your answer…" autocomplete="off"><button class="btn" id="send">Send</button></footer>
 </section>
+<div id="bug" hidden><div class="m"><h3>Report a bug</h3>
+<textarea id="bmsg" maxlength="3000" placeholder="What went wrong? What did you expect?"></textarea>
+<input id="bemail" type="email" placeholder="Your email (optional, if you want a reply)">
+<input id="bhp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<label class="c"><input type="checkbox" id="bctx" checked> Include my recent exam messages and device info</label>
+<div id="bstat" class="fine"></div>
+<div class="row"><button class="btn ghost" id="bcancel">Cancel</button><button class="btn" id="bsend">Send</button></div></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const PAY_URL=""; // paste your Stripe payment link here to show a "Get full access" button
@@ -71,6 +85,7 @@ const player=new Audio(),log=$("log");
 player.defaultPlaybackRate=1.15;
 let turns=[],cfg={},active=false,busy=false,rec=null,listening=false,ttsOK=null,last="",sc={correct:0,partial:0,wrong:0};
 $("code").value=localStorage.getItem("dpe_code")||"";
+{const q=new URLSearchParams(location.search).get("code");if(q)$("code").value=q}
 const view=v=>{$("home").hidden=v!=="home";$("exam").hidden=v!=="exam"};
 const status=t=>$("status").textContent=t;
 function bubble(k,t){const d=document.createElement("div");d.className="b "+k;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
@@ -100,8 +115,10 @@ async function speak(text){
   if(v)u.voice=v;u.rate=.97;u.onend=()=>status("");speechSynthesis.speak(u)}
 function unlock(){player.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=";player.play().catch(()=>{});
   if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}}
-function paywall(){const d=bubble("sys","Free trial done for today. Get an access code for unlimited exams and the realistic examiner voice.");
-  if(PAY_URL){const a=document.createElement("a");a.href=PAY_URL;a.target="_blank";a.className="btn";a.textContent="Get full access";a.style.textDecoration="none";d.appendChild(a)}
+async function buy(){try{const r=await fetch("/api/checkout",{method:"POST"}),j=await r.json();if(j.url)location.href=j.url;else alert(j.error||"Purchases aren’t open yet.")}catch(e){alert("Couldn’t open checkout. Try again.")}}
+$("buy").onclick=buy;
+function paywall(){const d=bubble("sys","Free trial used up. Purchase a code for unlimited exams and the realistic examiner voice.");
+  const a=document.createElement("button");a.className="btn";a.textContent="Purchase code";a.onclick=buy;d.appendChild(a);
   const b=document.createElement("button");b.className="btn ghost";b.textContent="I have a code";b.onclick=()=>{view("home");$("code").focus()};d.appendChild(b)}
 async function turn(){
   busy=true;setUI();const d=bubble("ex","…");
@@ -167,4 +184,14 @@ $("mic").onclick=()=>{
   rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")bubble("sys","Mic is blocked. Allow microphone for this site in your browser settings.");else if(e.error!=="no-speech"&&e.error!=="aborted")bubble("sys","Mic error: "+e.error)};
   rec.onend=()=>{setListening(false);const t=$("txt").value.trim();if(t)send(t)};
   try{rec.start();setListening(true)}catch(e){bubble("sys","Couldn’t start the mic. Try again.")}};
+function openBug(e){if(e)e.preventDefault();$("bstat").textContent="";$("bug").hidden=false;$("bmsg").focus()}
+$("bug1").onclick=openBug;$("bug2").onclick=openBug;$("bcancel").onclick=()=>{$("bug").hidden=true};
+$("bsend").onclick=async()=>{
+  const m=$("bmsg").value.trim();if(m.length<5){$("bstat").textContent="Add a few words about the problem.";return}
+  const ctx=$("bctx").checked?{exam:cfg,browser:navigator.userAgent,page:location.href,recent:turns.slice(-6).map(t=>t.role+": "+t.content.slice(0,300))}:{};
+  $("bsend").disabled=true;$("bstat").textContent="Sending…";
+  try{const r=await fetch("/api/bug",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:m,email:$("bemail").value,context:ctx,hp:$("bhp").value})});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||"Couldn’t send");
+    $("bstat").textContent="Thanks! Report sent.";$("bmsg").value="";setTimeout(()=>{$("bug").hidden=true;$("bsend").disabled=false},1400)}
+  catch(e){$("bstat").textContent="⚠ "+e.message;$("bsend").disabled=false}};
 </script></body></html>
