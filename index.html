@@ -62,6 +62,11 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 #smsg{min-height:20px;font-size:14px;color:var(--acc);margin:0;text-align:center}
 #otp{letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
 .guest{margin-top:auto;text-align:center;font-size:14px;color:var(--mute)}
+.price{display:flex;align-items:baseline;gap:10px}.price b{font-size:34px;color:var(--acc);line-height:1}.price span{color:var(--mute);font-size:14px}
+.perks{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;font-size:15px}
+.perks li{padding-left:24px;position:relative;color:var(--mute)}.perks li b{color:var(--ink);font-weight:600}
+.perks li:before{content:"✓";position:absolute;left:2px;color:var(--ok);font-weight:700}
+#buy{height:48px;font-size:16px}.free{margin:0;font-size:13px;color:var(--mute);text-align:center}
 </style></head><body>
 <section id="signin" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
@@ -84,6 +89,16 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
   <div class="logo"><i><svg viewBox="0 0 24 24"><path id="plane" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
   <h2>Walk into your checkride <b>ready</b>.</h2>
   <p class="tag">A talking mock oral exam built on the ACS. Answer out loud, get pushed with real follow ups, and finish with a debrief on what to study.</p>
+  <div class="card" id="offer">
+    <div class="price"><b>$10</b><span>one-time · no subscription</span></div>
+    <ul class="perks">
+      <li><b>250 exam questions</b> that never expire. Buy again anytime and they stack.</li>
+      <li><b>Realistic examiner voice</b> that sounds like a real DPE.</li>
+      <li><b>Answer out loud</b> with accurate voice-to-text.</li>
+    </ul>
+    <button class="btn" id="buy">Get 250 questions for $10</button>
+    <p class="free">Free trial: a few questions a day with a basic voice.</p>
+  </div>
   <div class="card" id="acct" hidden>
     <div id="out1"><p>You’re using the free trial without an account. <b>Sign in</b> to save your questions and progress.</p>
       <button class="btn" id="gosignin" style="margin-top:8px;width:100%">Sign in</button></div>
@@ -99,7 +114,6 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
     <label>Home airport<input id="airport" list="aplist" autocomplete="off" placeholder="Type an airport code, like KAPA" maxlength="80"><datalist id="aplist"></datalist></label>
     <label id="codebox">Access code (leave blank for the free trial)<input id="code" type="password" autocomplete="off" placeholder="Optional"></label>
     <button class="btn" id="start">Start exam</button>
-    <button class="btn ghost" id="buy" style="padding:11px">Buy 250 questions ($10)</button>
   </div>
   <div class="card" id="prog" hidden>
     <h3>My progress</h3>
@@ -108,7 +122,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
     <p class="tip" id="rankTip"></p>
     <div class="areas" id="areas"></div>
   </div>
-  <p class="fine">Free trial: basic voice and a few questions a day.<br>Purchase a code for 250 questions with the realistic examiner voice ($10).<br>Study tool only, not FAA-endorsed. Always verify with your CFI.<br><a href="#" id="bug1">Report a bug</a></p>
+  <p class="fine">Study tool only, not FAA-endorsed. Always verify with your CFI.<br><a href="#" id="bug1">Report a bug</a></p>
 </section>
 <section id="exam" hidden>
   <div class="top"><div class="logo" id="homeBtn" role="button" tabindex="0" title="Back to home" style="cursor:pointer"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
@@ -210,7 +224,7 @@ function send(t,label){t=(t||"").trim();if(!t||busy||!active)return;stopAudio();
 // ---------- Accounts (Supabase login by emailed code) ----------
 let SBC=null,TOKEN="",ME=null;
 function showAcct(){const on=!!ME;$("out1").hidden=on;$("in1").hidden=!on;$("codebox").hidden=on;if(!on)$("prog").hidden=true;
-  if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free trial (buy questions anytime, they’re added to your account)";$("admin").hidden=!ME.admin;$("code").value=ME.code}}
+  if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free trial (buy questions anytime, they’re added to your account)";$("admin").hidden=!ME.admin;$("code").value=ME.code}$("offer").hidden=!!(ME&&ME.credits>0)}
 async function loadMe(){try{const r=await fetch("/api/me",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({claim:localStorage.getItem("dpe_code")||""})}),j=await r.json();
   if(!r.ok)throw new Error(j.error||"Error");ME=j;localStorage.setItem("dpe_code",j.code);showAcct();loadProgress();if(j.merged>0)$("amsg").textContent=j.merged+" questions from your old code were added to your account."}
   catch(e){$("amsg").textContent="⚠ "+e.message}}
@@ -256,7 +270,7 @@ async function loadProgress(){if(!TOKEN){$("prog").hidden=true;return}
     $("prog").hidden=false;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);$("rankPct").textContent=j.readiness+"% ready";$("rankBar").style.width=j.readiness+"%";
     $("rankBar").parentNode.title="Overall readiness "+j.readiness+"% ("+j.total+" answers)";
     $("rankTip").textContent=!j.total?"Answer questions to start ranking up. Your bars fill in as you go.":
-      (j.next?"Next rank: "+j.next.name+" at "+j.next.at+"%. ":"Diamond means checkride ready. ")+(j.untried.length?"Not tried yet: "+j.untried.slice(0,3).join(", ")+(j.untried.length>3?" and more":"")+".":j.weakest?"Weakest area: "+j.weakest.name+" ("+j.weakest.pct+"%).":"");
+      (j.next?"Next rank: "+j.next.name+" at "+j.next.at+"%. ":"Diamond means you may be ready for your oral. Verify with your CFI. ")+(j.untried.length?"Not tried yet: "+j.untried.slice(0,3).join(", ")+(j.untried.length>3?" and more":"")+".":j.weakest?"Weakest area: "+j.weakest.name+" ("+j.weakest.pct+"%).":"");
     $("areas").innerHTML="";
     j.areas.forEach(a=>{const d=document.createElement("div");d.className="ar"+(a.pct==null?" none":"");
       const n=document.createElement("span");n.textContent=a.name;const v=document.createElement("small");v.textContent=a.pct==null?"not tried":a.pct+"%  ·  "+a.answered+" answered";
