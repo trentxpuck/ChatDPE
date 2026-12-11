@@ -61,6 +61,7 @@ module.exports = async (req, res) => {
       if (trialKey) { await L.rd("DECR", dk).catch(() => {}); await L.rd("DECR", nk).catch(() => {}); }
       return res.status(402).json({ error: "trial_over" });
     }
+    left = Math.max(0, cap - used);
   }
   // Give back the question if the examiner fails to answer, so a glitch never costs the student anything.
   const giveBack = async () => {
