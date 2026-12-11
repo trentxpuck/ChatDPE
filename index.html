@@ -167,7 +167,19 @@ let DEV="";try{DEV=localStorage.getItem("dpe_dev")||"";if(!DEV){DEV=(crypto.rand
 function api(p,b){return fetch(p,{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify({code:$("code").value,voice:$("gender").value,device:DEV,...b})})}
 let spkId=0;
 function stopAudio(){spkId++;player.pause();if(window.speechSynthesis)speechSynthesis.cancel();status("")}
-const vs=v=>{const f=$("gender").value==="f",fem=/samantha|karen|moira|tessa|zira|susan|victoria|fiona|serena|allison|ava|female/i.test(v.name);return(/premium|enhanced|natural|neural|siri/i.test(v.name)?50:0)+(/google/i.test(v.name)?15:0)+(f===fem?20:-20)+(!f&&/daniel|aaron|reed|alex|david|guy|mark/i.test(v.name)?10:0)};
+// Free voice: pick the most natural voice this browser has. Edge's "Natural" voices, Apple's Premium/Enhanced
+// voices and Google's voices sound far better than the old desktop ones, so rank them first.
+let VOICES=[];const loadV=()=>{try{VOICES=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){}};
+if(window.speechSynthesis){loadV();speechSynthesis.onvoiceschanged=loadV}
+const MALE=/\bmale\b|guy|andrew|brian|christopher|eric|roger|steffan|davis|tony|jason|ryan|evan|nathan|tom\b|rishi|daniel|aaron|alex\b|reed|david|mark|fred|oliver|arthur|gordon|lee\b/i,
+  FEMALE=/female|jenny|aria|emma|michelle|ana\b|zoe|nicky|joelle|ava|samantha|allison|susan|karen|moira|tessa|zira|victoria|fiona|serena|libby|sonia|natasha|catherine|kate|google us english/i;
+const vs=v=>{const n=v.name,f=$("gender").value==="f";let s=0;
+  if(/natural|neural|online/i.test(n))s+=100;if(/premium/i.test(n))s+=90;if(/enhanced/i.test(n))s+=70;if(/siri/i.test(n))s+=60;if(/google/i.test(n))s+=40;
+  if(/en-us/i.test(v.lang.replace("_","-")))s+=8;
+  if(/compact|espeak|desktop|zarvox|trinoids|whisper|bad news|bells|boing|bubbles|cellos|deranged|hysterical|jester|organ|superstar|wobble|novelty|junior|kathy|ralph|albert/i.test(n))s-=80;
+  const isF=FEMALE.test(n)&&!/\bmale\b/i.test(n),isM=MALE.test(n)&&!isF;if(f?isF:isM)s+=25;else if(f?isM:isF)s-=25;
+  return s};
+const bestVoice=()=>{if(!VOICES.length)loadV();return VOICES.slice().sort((a,b)=>vs(b)-vs(a))[0]};
 async function speak(text){
   if(!$("speak").checked||!text)return;stopAudio();status("Examiner speaking…");
   const id=++spkId;
@@ -184,8 +196,18 @@ async function speak(text){
     if(ttsOK){status("");return}
   }
   if(!window.speechSynthesis)return status("");
-  const u=new SpeechSynthesisUtterance(text),v=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>vs(b)-vs(a))[0];
-  if(v)u.voice=v;u.rate=.97;u.onend=()=>status("");speechSynthesis.speak(u)}
+  if(!VOICES.length)await new Promise(ok=>{loadV();if(VOICES.length)return ok();const t=setTimeout(ok,1200);speechSynthesis.addEventListener("voiceschanged",()=>{clearTimeout(t);loadV();ok()},{once:true})});
+  if(id!==spkId)return;
+  const v=bestVoice();
+  // One sentence at a time sounds smoother and avoids Chrome cutting off long speech.
+  const parts=(text.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g)||[text]).map(x=>x.trim()).filter(Boolean);
+  parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p);if(v){u.voice=v;u.lang=v.lang}u.rate=1;u.pitch=v&&!/natural|neural|online|premium|enhanced|siri/i.test(v.name)?.95:1;
+    if(i===parts.length-1)u.onend=()=>status("");speechSynthesis.speak(u)});
+  voiceTip(v)}
+// iPhone/iPad: the default free voice is robotic, but Apple's Enhanced voices are a free download.
+function voiceTip(v){try{if(!/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)||!("ontouchend" in document)||localStorage.getItem("dpe_vtip"))return;
+  if(v&&/premium|enhanced|siri/i.test(v.name))return;localStorage.setItem("dpe_vtip","1");
+  bubble("sys","Tip: for a much more natural free voice, go to iPhone Settings > Accessibility > Spoken Content > Voices > English, and download an Enhanced or Premium voice (like Evan or Ava). Then reopen Chat DPE.")}catch(e){}}
 function unlock(){player.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=";player.play().catch(()=>{});
   if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}}
 const PRICE="$10",PACK=250;
