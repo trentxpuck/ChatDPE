@@ -23,7 +23,7 @@ Rules:
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   const { code, cert, area, level, messages } = req.body || {};
-  const paid = !!process.env.ACCESS_CODE && code === process.env.ACCESS_CODE;
+  const paid = require("./_lib").valid(code);
   const ip = String(req.headers["x-forwarded-for"] || "x").split(",")[0];
   const now = Date.now();
   const arr = (hits.get(ip) || []).filter(t => now - t < 3600000);

@@ -5,7 +5,7 @@ const oa = (model, input, extra, voice) => fetch("https://api.openai.com/v1/audi
 });
 module.exports = async (req, res) => {
   const { code, text, voice } = req.body || {};
-  if (!process.env.ACCESS_CODE || code !== process.env.ACCESS_CODE) return res.status(501).end();
+  if (!require("./_lib").valid(code)) return res.status(501).end();
   const input = String(text || "").slice(0, 1500), fem = voice === "f";
   try {
     let r = null;
