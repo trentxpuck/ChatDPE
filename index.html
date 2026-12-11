@@ -56,7 +56,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
     <label>Certificate<select id="cert"><option value="private">Private Pilot</option><option value="instrument">Instrument Rating</option><option value="commercial">Commercial Pilot</option></select></label>
     <label>Focus<select id="area"><option value="all">Everything (full oral)</option><option>Regulations and documents</option><option>Weather</option><option>Airspace</option><option>Aircraft systems</option><option>Performance and weight and balance</option><option>Navigation and flight planning</option><option>Aeromedical and ADM</option><option>Emergency procedures</option></select></label>
     <label>Difficulty<select id="level"><option value="friendly">Friendly (hints allowed)</option><option value="standard" selected>Standard checkride</option><option value="tough">Tough examiner</option></select></label>
-    <label>Aircraft<select id="plane"><option value="Cessna 172 Skyhawk">Cessna 172 Skyhawk</option><option value="Cessna 152">Cessna 152</option><option value="Piper PA-28-161 Warrior">Piper Warrior (PA-28-161)</option><option value="Piper PA-28-181 Archer">Piper Archer (PA-28-181)</option><option value="Piper PA-28R Arrow (complex)">Piper Arrow (PA-28R, complex)</option><option value="Cessna 172RG Cutlass (complex)">Cessna 172RG Cutlass (complex)</option><option value="Diamond DA20">Diamond DA20</option><option value="Diamond DA40">Diamond DA40</option><option value="Cirrus SR20">Cirrus SR20</option><option value="">Other / generic trainer</option></select></label>
+    <label>Aircraft<select id="aircraft"><option value="Cessna 172 Skyhawk">Cessna 172 Skyhawk</option><option value="Cessna 152">Cessna 152</option><option value="Piper PA-28-161 Warrior">Piper Warrior (PA-28-161)</option><option value="Piper PA-28-181 Archer">Piper Archer (PA-28-181)</option><option value="Piper PA-28R Arrow (complex)">Piper Arrow (PA-28R, complex)</option><option value="Cessna 172RG Cutlass (complex)">Cessna 172RG Cutlass (complex)</option><option value="Diamond DA20">Diamond DA20</option><option value="Diamond DA40">Diamond DA40</option><option value="Cirrus SR20">Cirrus SR20</option><option value="">Other / generic trainer</option></select></label>
     <label>Home airport<input id="airport" list="aplist" autocomplete="off" placeholder="Type a code or name, like KAPA or Centennial" maxlength="80"><datalist id="aplist"></datalist></label>
     <label>Access code (leave blank for the free trial)<input id="code" type="password" autocomplete="off" placeholder="Optional"></label>
     <button class="btn" id="start">Start exam</button>
@@ -89,7 +89,7 @@ const player=new Audio(),log=$("log");
 player.defaultPlaybackRate=1.15;
 let turns=[],cfg={},active=false,busy=false,rec=null,listening=false,ttsOK=null,last="",sc={correct:0,partial:0,wrong:0};
 $("code").value=localStorage.getItem("dpe_code")||"";
-try{const s=JSON.parse(localStorage.getItem("dpe_setup")||"{}");if(s.plane!=null)$("plane").value=s.plane;if(s.airport)$("airport").value=s.airport;if(s.gender)$("gender").value=s.gender}catch(e){}
+try{const s=JSON.parse(localStorage.getItem("dpe_setup")||"{}");if(s.plane!=null)$("aircraft").value=s.plane;if(s.airport)$("airport").value=s.airport;if(s.gender)$("gender").value=s.gender}catch(e){}
 $("gender").onchange=()=>{try{const s=JSON.parse(localStorage.getItem("dpe_setup")||"{}");s.gender=$("gender").value;localStorage.setItem("dpe_setup",JSON.stringify(s))}catch(e){}};
 // Home airport autocomplete: loads the airport list once, then shows the 20 best matches as you type.
 let APS=null;
@@ -143,9 +143,9 @@ function summary(){
   return(a?"Results by area: "+a+"\n":"")+(asked.length>6?"Questions already asked (do not repeat): "+asked.slice(0,-6).slice(-40).join(" | "):"")}
 async function turn(){
   busy=true;setUI();const d=bubble("ex","…");
-  try{const r=await api("/api/chat",{...cfg,messages:turns.slice(-13),summary:summary()}),j=await r.json();
+  try{const r=await api("/api/chat",{...cfg,messages:turns.slice(-13),summary:summary()});let j;try{j=await r.json()}catch(e){j={error:"retry"}}
     if(r.status===402){d.remove();turns.pop();active=false;busy=false;setUI();return paywall(j.error)}
-    if(!r.ok)throw new Error(j.error||"Error");
+    if(!r.ok||!j.text)throw new Error(j.error||"retry");
     turns.push({role:"assistant",content:j.text});
     const m=j.text.match(/\[\[SCORE:(\w+)\|AREA:([^\]]*)\]\]/);
     if(m&&sc[m[1]]!==undefined){sc[m[1]]++;tally();const k=m[2].trim().toLowerCase().slice(0,40)||"general";(areas[k]=areas[k]||{correct:0,partial:0,wrong:0})[m[1]]++}
@@ -162,10 +162,10 @@ async function turn(){
 function send(t,label){t=(t||"").trim();if(!t||busy||!active)return;stopAudio();if(retryBox){retryBox.remove();retryBox=null}bubble("me",label||t);
   const p=turns[turns.length-1];if(p&&p.role==="user")p.content+="\n"+t;else turns.push({role:"user",content:t});$("txt").value="";turn()}
 $("start").onclick=()=>{localStorage.setItem("dpe_code",$("code").value);
-  cfg={cert:$("cert").value,area:$("area").value,level:$("level").value,plane:$("plane").value,airport:$("airport").value.trim()};
+  cfg={cert:$("cert").value,area:$("area").value,level:$("level").value,plane:$("aircraft").value,airport:$("airport").value.trim()};
   try{localStorage.setItem("dpe_setup",JSON.stringify({plane:cfg.plane,airport:cfg.airport,gender:$("gender").value}))}catch(e){}
   turns=[{role:"user",content:"Begin the exam now."}];sc={correct:0,partial:0,wrong:0};areas={};asked=[];retryBox=null;tally();active=true;log.innerHTML="";
-  unlock();view("exam");bubble("sys",[$("cert").selectedOptions[0].text,$("plane").selectedOptions[0].text,cfg.airport.split(" ")[0],$("area").value,$("level").value].filter(Boolean).join(" | "));turn()};
+  unlock();view("exam");bubble("sys",[$("cert").selectedOptions[0].text,$("aircraft").selectedOptions[0].text,cfg.airport.split(" ")[0],$("area").value,$("level").value].filter(Boolean).join(" | "));turn()};
 $("exit").onclick=()=>{stopAudio();try{if(mr&&mr.state==="recording")mr.stop();else if(listening)rec.stop()}catch(e){}active=false;view("home")};
 $("send").onclick=()=>send($("txt").value);
 $("txt").onkeydown=e=>{if(e.key==="Enter")send($("txt").value)};
