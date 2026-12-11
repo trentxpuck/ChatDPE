@@ -57,14 +57,16 @@ module.exports = async (req, res) => {
       }
     } catch (e) { return res.status(503).json({ error: "Service is busy. Try again in a moment." }); }
   }
+  const dev = /^[a-z0-9-]{16,40}$/.test(String(device || "")) ? device : null;
+  const acct = free && userP ? await userP : null;
   if (free) {
     // Free trial is counted per device (a random id the browser keeps), so a whole flight school on one wifi
     // each gets their own free questions. A bigger per-network cap stops someone farming new devices.
     // Counts live in the database (Upstash) so refreshing or a server restart doesn't reset them.
     const day = new Date().toISOString().slice(0, 10), cap = +process.env.TRIAL_LIMIT || 14, netCap = +process.env.NETWORK_TRIAL_LIMIT || 300;
-    const dev = /^[a-z0-9-]{16,40}$/.test(String(device || "")) ? device : null;
+
     // Signed-in students are counted by account, so switching devices doesn't reset (or share) their free questions.
-    const acct = userP ? await userP : null;
+
     const dk = acct ? "t:u:" + acct.id + ":" + day : dev ? "t:d:" + dev + ":" + day : "t:" + ip + ":" + day, nk = "t:n:" + ip + ":" + day;
     let used, net;
     try {
@@ -118,7 +120,18 @@ module.exports = async (req, res) => {
       if (u) await L.sb("answers", { method: "POST", body: { user_id: u.id, cert: one(cert, 20) || "private", area: one(m[2], 40).toLowerCase() || "general", result: m[1] } })
         .catch(e => console.error("answer save failed:", e.message));
     }
-    res.json({ left, tier, text });
+    // PRO voice teaser: a free user's first few examiner replies use the paid voice.
+    let pro = null, sampleLeft = null;
+    const SAMPLES = process.env.PRO_SAMPLES == null ? 3 : +process.env.PRO_SAMPLES;
+    if (free && SAMPLES > 0) {
+      try {
+        const sk = acct ? "s:u:" + acct.id : dev ? "s:d:" + dev : "s:" + ip;
+        const n = await L.rd("INCR", sk); if (n === 1) await L.rd("EXPIRE", sk, "2592000");
+        if (n <= SAMPLES) pro = L.proToken();
+        sampleLeft = Math.max(0, SAMPLES - n);
+      } catch (e) {}
+    }
+    res.json({ left, tier, text, pro, sampleLeft });
   } catch (e) {
     await giveBack();
     console.error("chat failed:", e.message);

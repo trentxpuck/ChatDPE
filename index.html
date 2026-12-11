@@ -67,6 +67,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 .perks li{padding-left:24px;position:relative;color:var(--mute)}.perks li b{color:var(--ink);font-weight:600}
 .perks li:before{content:"✓";position:absolute;left:2px;color:var(--ok);font-weight:700}
 #buy{height:48px;font-size:16px}.free{margin:0;font-size:13px;color:var(--mute);text-align:center}
+@media(max-width:430px){.top{gap:6px;padding:10px}.top .logo em{display:none}.chip{font-size:12px;padding:3px 8px}.top .btn.ghost{padding:5px 9px}}
 </style></head><body>
 <section id="signin" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
@@ -126,7 +127,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 </section>
 <section id="exam" hidden>
   <div class="top"><div class="logo" id="homeBtn" role="button" tabindex="0" title="Back to home" style="cursor:pointer"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
-    <span class="chip" id="score">✓ 0  ~ 0  ✗ 0</span><span class="chip" id="left" hidden></span><button class="btn ghost" id="exit">Exit</button></div>
+    <span class="chip" id="score">✓ 0  ~ 0  ✗ 0</span><span class="chip" id="pro" hidden style="color:var(--acc)"></span><span class="chip" id="left" hidden></span><button class="btn ghost" id="exit">Exit</button></div>
   <div id="log"></div><div id="status"></div>
   <div class="tools"><label><input type="checkbox" id="speak" checked> Voice</label>
     <label><input type="checkbox" id="auto" checked> Auto-send when I pause</label>
@@ -183,20 +184,21 @@ const vs=v=>{const n=v.name,f=$("gender").value==="f";let s=0;
   const isF=FEMALE.test(n)&&!/\bmale\b/i.test(n),isM=MALE.test(n)&&!isF;if(f?isF:isM)s+=25;else if(f?isM:isF)s-=25;
   return s};
 const bestVoice=()=>{if(!VOICES.length)loadV();return VOICES.slice().sort((a,b)=>vs(b)-vs(a))[0]};
-async function speak(text){
+async function speak(text,pro){
   if(!$("speak").checked||!text)return;stopAudio();status("Examiner speaking…");
-  const id=++spkId;
-  if(ttsOK!==false){
+  const id=++spkId,paid=TIER==="paid"||TIER==="master";
+  if(pro||(paid&&ttsOK!==false)){
     const parts=(text.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g)||[text]).map(x=>x.trim()).filter(Boolean),chunks=[];
     for(const p of parts){if(chunks.length&&chunks[chunks.length-1].length<40)chunks[chunks.length-1]+=" "+p;else chunks.push(p)}
-    const reqs=chunks.map(c=>api("/api/tts",{text:c}).then(r=>r.ok?r.blob():null).catch(()=>null));
+    const reqs=chunks.map(c=>api("/api/tts",{text:c,pro:pro||undefined}).then(r=>r.ok?r.blob():null).catch(()=>null));
+    let played=false;
     for(let i=0;i<reqs.length;i++){
       const b=await reqs[i];if(id!==spkId)return;
-      if(!b){if(i===0){ttsOK=false;break}continue}
-      ttsOK=true;player.src=URL.createObjectURL(b);
+      if(!b){if(i===0){if(!pro)ttsOK=false;break}continue}
+      if(!pro)ttsOK=true;played=true;player.src=URL.createObjectURL(b);
       await new Promise(done=>{player.onended=done;player.onerror=done;player.play().catch(done)});
       if(id!==spkId)return}
-    if(ttsOK){status("");return}
+    if(played){status("");return}
   }
   if(!window.speechSynthesis)return status("");
   if(!VOICES.length)await new Promise(ok=>{loadV();if(VOICES.length)return ok();const t=setTimeout(ok,1200);speechSynthesis.addEventListener("voiceschanged",()=>{clearTimeout(t);loadV();ok()},{once:true})});
@@ -218,7 +220,7 @@ function paywall(kind){const out=kind==="credits_out";
   const b=document.createElement("button");b.className="btn ghost";b.textContent="I have a code";b.onclick=()=>{view("home");$("code").focus()};d.appendChild(b)}
 // Short running summary of the whole exam. Only the last few turns are sent to the AI,
 // so this is how the examiner remembers older questions and scores for the debrief.
-let areas={},asked=[],retryBox=null,TIER="free"; // TIER: free trial or paid, from the server
+let areas={},asked=[],retryBox=null,TIER="free",lastPro=null,hadSample=false,proHello=false,upsold=false; // TIER: free trial or paid, from the server
 function summary(){
   const a=Object.entries(areas).map(([k,v])=>`${k}: ${v.correct} correct, ${v.partial} partial, ${v.wrong} wrong`).join("; ");
   return(a?"Results by area: "+a+"\n":"")+(asked.length>6?"Questions already asked (do not repeat): "+asked.slice(0,-6).slice(-40).join(" | "):"")}
@@ -232,9 +234,13 @@ async function turn(){
     if(m&&sc[m[1]]!==undefined){sc[m[1]]++;tally();const k=m[2].trim().toLowerCase().slice(0,40)||"general";(areas[k]=areas[k]||{correct:0,partial:0,wrong:0})[m[1]]++}
     last=j.text.replace(/\[\[SCORE:[^\]]*\]\]/g,"").trim();d.textContent=last;
     const q=last.match(/[^.!?]*\?/g);if(q)asked.push(q[q.length-1].trim().slice(0,120));
-    TIER=j.tier||TIER;
+    TIER=j.tier||TIER;lastPro=j.pro||null;
+    if(j.pro){hadSample=true;$("pro").hidden=false;$("pro").textContent="🎧 PRO "+(j.sampleLeft?j.sampleLeft+" left":"last");
+      if(!proHello){proHello=true;bubble("sys","🎧 You’re testing the PRO voice. Free sample: "+(j.sampleLeft+1)+" answers.")}}
+    else{$("pro").hidden=true;if(hadSample&&!upsold&&TIER==="free"){upsold=true;const u=bubble("sys","PRO voice sample is over. Keep the PRO voice and get 250 more questions for $10.");
+      const ub=document.createElement("button");ub.className="btn";ub.textContent="Unlock PRO for $10";ub.onclick=buy;u.appendChild(ub)}}
     if(j.left!=null){$("left").hidden=false;$("left").textContent=(j.tier==="paid"?"Questions left: ":"Free left: ")+j.left}else $("left").hidden=true;
-    speak(last);
+    speak(last,j.pro);
     // Tough mode: 7 wrong answers fails the oral.
     if(cfg.level==="tough"&&sc.wrong>=7){active=false;const f=bubble("sys","Oral failed: 7 wrong answers. Review your weak areas and try again.");
       const nb=document.createElement("button");nb.className="btn";nb.textContent="Start a new exam";nb.onclick=()=>$("exit").click();f.appendChild(nb)}}
@@ -309,13 +315,13 @@ setInterval(async()=>{if(SBC){const {data}=await SBC.auth.getSession();if(data.s
 $("start").onclick=()=>{localStorage.setItem("dpe_code",$("code").value);
   cfg={cert:$("cert").value,area:$("area").value,level:$("level").value,plane:$("aircraft").value,airport:$("airport").value.trim()};
   try{localStorage.setItem("dpe_setup",JSON.stringify({plane:cfg.plane,airport:cfg.airport,gender:$("gender").value}))}catch(e){}
-  turns=[{role:"user",content:"Begin the exam now."}];TIER="free";sc={correct:0,partial:0,wrong:0};areas={};asked=[];retryBox=null;tally();active=true;log.innerHTML="";
+  turns=[{role:"user",content:"Begin the exam now."}];TIER="free";hadSample=proHello=upsold=false;lastPro=null;$("pro").hidden=true;sc={correct:0,partial:0,wrong:0};areas={};asked=[];retryBox=null;tally();active=true;log.innerHTML="";
   unlock();view("exam");bubble("sys",[$("cert").selectedOptions[0].text,$("aircraft").selectedOptions[0].text,cfg.airport.split(" ")[0],$("area").value,$("level").value].filter(Boolean).join(" | "));turn()};
 $("exit").onclick=()=>{stopAudio();try{if(mr&&mr.state==="recording")mr.stop();else if(listening)rec.stop()}catch(e){}active=false;view("home");if(TOKEN)loadMe()};
 $("send").onclick=()=>send($("txt").value);
 $("txt").onkeydown=e=>{if(e.key==="Enter")send($("txt").value)};
 $("end").onclick=()=>send("END EXAM","End exam, give me my debrief.");
-$("repeat").onclick=()=>speak(last);
+$("repeat").onclick=()=>speak(last,lastPro);
 function setListening(on){listening=on;$("mic").classList.toggle("on",on);$("mic").textContent=on?"⏹ Tap to send":"🎤 Respond";status(on?"Listening…":"")}
 function wavBlob(f,sr){const n=f.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);

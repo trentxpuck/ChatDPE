@@ -99,4 +99,8 @@ async function getUser(req) {
   } catch (e) { return null; }
 }
 const isAdmin = u => !!(u && u.email && process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.toLowerCase().split(",").map(x => x.trim()).includes(u.email));
-module.exports = { sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
+// PRO voice sample: a short-lived signed pass that lets a free user's reply use the paid voice.
+const proToken = () => { const exp = Date.now() + 180000; return exp + "." + c.createHmac("sha256", process.env.CODE_SECRET || "x").update("pro:" + exp).digest("hex").slice(0, 32); };
+const proOk = t => { const [exp, sig] = String(t || "").split("."); if (!exp || !sig || +exp < Date.now()) return false;
+  return sig === c.createHmac("sha256", process.env.CODE_SECRET || "x").update("pro:" + exp).digest("hex").slice(0, 32); };
+module.exports = { proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
