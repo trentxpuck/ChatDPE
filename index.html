@@ -55,15 +55,38 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 .bar.big{height:12px}.areas{display:flex;flex-direction:column;gap:9px;margin-top:4px}
 .ar{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:14px}.ar .bar{grid-column:1/3}.ar small{color:var(--mute);font-variant-numeric:tabular-nums}
 .ar.none{color:var(--mute)}.tip{font-size:13px;color:var(--mute);margin:0}
+#signin{max-width:420px;margin:0 auto;min-height:100%;padding:56px 20px 30px;display:flex;flex-direction:column;gap:18px}
+#signin h2{font-size:28px;line-height:1.15;margin:18px 0 0}#signin h2 b{color:var(--acc)}
+#signin input{width:100%;height:50px;font-size:17px}#signin .btn{height:50px;font-size:17px;width:100%}
+#signin .sm{font-size:14px;color:var(--mute);margin:0;text-align:center}#signin a{color:var(--acc);cursor:pointer}
+#smsg{min-height:20px;font-size:14px;color:var(--acc);margin:0;text-align:center}
+#otp{letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
+.guest{margin-top:auto;text-align:center;font-size:14px;color:var(--mute)}
 </style></head><body>
-<section id="home">
+<section id="signin" hidden>
+  <div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
+  <h2>Sign in to start your <b>oral</b>.</h2>
+  <p class="tag">Your questions, rank and progress follow you to any device. No password needed.</p>
+  <div class="card" id="step1">
+    <label>Email<input id="email" type="email" placeholder="you@example.com" autocomplete="email" inputmode="email"></label>
+    <button class="btn" id="sendcode">Email me a sign-in code</button>
+  </div>
+  <div class="card" id="step2" hidden>
+    <p class="sm">We sent a code to <b id="sentto" style="color:var(--ink)"></b>. Enter it below, or just tap the link in the email.</p>
+    <input id="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="10">
+    <button class="btn" id="verify">Sign in</button>
+    <p class="sm"><a id="resend">Send a new code</a> · <a id="changeemail">Use a different email</a></p>
+  </div>
+  <p id="smsg"></p>
+  <p class="guest">Just looking? <a id="guestbtn">Try a few free questions without an account</a></p>
+</section>
+<section id="home" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><path id="plane" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
   <h2>Walk into your checkride <b>ready</b>.</h2>
   <p class="tag">A talking mock oral exam built on the ACS. Answer out loud, get pushed with real follow ups, and finish with a debrief on what to study.</p>
   <div class="card" id="acct" hidden>
-    <div id="out1"><p><b>Sign in</b> to keep your questions and progress on any device.</p></div>
-    <div class="row" id="out2"><input id="email" type="email" placeholder="Your email" autocomplete="email"><button class="btn" id="sendcode">Email me a code</button></div>
-    <div class="row" id="out3" hidden><input id="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="6 digit code" maxlength="10"><button class="btn" id="verify">Sign in</button></div>
+    <div id="out1"><p>You’re using the free trial without an account. <b>Sign in</b> to save your questions and progress.</p>
+      <button class="btn" id="gosignin" style="margin-top:8px;width:100%">Sign in</button></div>
     <p id="amsg"></p>
     <div id="in1" hidden><p>Signed in as <b id="who"></b></p><p id="qleft"></p>
       <div class="links" style="margin-top:6px"><a id="admin" href="/admin.html" hidden>Admin</a><a id="addcode">Add an old code</a><a id="signout">Sign out</a><a id="delacct">Delete account</a></div></div>
@@ -121,7 +144,7 @@ $("airport").oninput=()=>{const q=$("airport").value.trim().toUpperCase(),dl=$("
   const hit=a=>a[0]===q||a[0]==="K"+q?0:a[0].startsWith(q)||a[0].startsWith("K"+q)?1:(a[1]+" "+a[2]).toUpperCase().includes(q)?2:9;
   APS.map(a=>[hit(a),a]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]).slice(0,20).forEach(([,a])=>{const o=document.createElement("option");o.value=a[0]+" "+a[1]+", "+(a[2]?a[2]+" ":"")+a[3];dl.appendChild(o)})};
 {const q=new URLSearchParams(location.search).get("code");if(q)$("code").value=q}
-const view=v=>{$("home").hidden=v!=="home";$("exam").hidden=v!=="exam"};
+const view=v=>{$("home").hidden=v!=="home";$("exam").hidden=v!=="exam";$("signin").hidden=v!=="signin";scrollTo(0,0)};
 const status=t=>$("status").textContent=t;
 function bubble(k,t){const d=document.createElement("div");d.className="b "+k;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 function setUI(){["txt","send","end","mic","repeat"].forEach(i=>$(i).disabled=!active||busy)}
@@ -186,29 +209,40 @@ function send(t,label){t=(t||"").trim();if(!t||busy||!active)return;stopAudio();
   const p=turns[turns.length-1];if(p&&p.role==="user")p.content+="\n"+t;else turns.push({role:"user",content:t});$("txt").value="";turn()}
 // ---------- Accounts (Supabase login by emailed code) ----------
 let SBC=null,TOKEN="",ME=null;
-function showAcct(){const on=!!ME;$("out1").hidden=$("out2").hidden=on;if(on)$("out3").hidden=true;$("in1").hidden=!on;$("codebox").hidden=on;if(!on)$("prog").hidden=true;
+function showAcct(){const on=!!ME;$("out1").hidden=on;$("in1").hidden=!on;$("codebox").hidden=on;if(!on)$("prog").hidden=true;
   if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free trial (buy questions anytime, they’re added to your account)";$("admin").hidden=!ME.admin;$("code").value=ME.code}}
 async function loadMe(){try{const r=await fetch("/api/me",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({claim:localStorage.getItem("dpe_code")||""})}),j=await r.json();
   if(!r.ok)throw new Error(j.error||"Error");ME=j;localStorage.setItem("dpe_code",j.code);showAcct();loadProgress();if(j.merged>0)$("amsg").textContent=j.merged+" questions from your old code were added to your account."}
   catch(e){$("amsg").textContent="⚠ "+e.message}}
-(async()=>{try{const c=await(await fetch("/api/config")).json();if(!c.supabaseUrl||!c.supabaseKey)return;
+const goHome=()=>{if($("home").hidden&&$("exam").hidden)view("home")};
+const firstTimer=setTimeout(goHome,6000); // never leave a blank screen if sign-in can't load
+(async()=>{try{const c=await(await fetch("/api/config")).json();if(!c.supabaseUrl||!c.supabaseKey){clearTimeout(firstTimer);return view("home")}
   await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
   SBC=supabase.createClient(c.supabaseUrl,c.supabaseKey);$("acct").hidden=false;
-  SBC.auth.onAuthStateChange((ev,ses)=>{const t=ses?ses.access_token:"";const was=TOKEN;TOKEN=t;if(!t){ME=null;showAcct()}else if(!was)loadMe()});
-  const {data}=await SBC.auth.getSession();if(data.session&&!TOKEN){TOKEN=data.session.access_token;loadMe()}}catch(e){}})();
-$("sendcode").onclick=async()=>{const em=$("email").value.trim();if(!/.+@.+\..+/.test(em)){$("amsg").textContent="Enter your email.";return}
-  $("sendcode").disabled=true;$("amsg").textContent="Sending…";
+  SBC.auth.onAuthStateChange((ev,ses)=>{const t=ses?ses.access_token:"";const was=TOKEN;TOKEN=t;if(!t){ME=null;showAcct()}else if(!was){loadMe();if(!$("signin").hidden)view("home")}});
+  const {data}=await SBC.auth.getSession();clearTimeout(firstTimer);
+  if(data.session){if(!TOKEN){TOKEN=data.session.access_token;loadMe()}view("home")}
+  else view(sessionStorage.getItem("dpe_guest")?"home":"signin")}catch(e){clearTimeout(firstTimer);goHome()}})();
+$("gosignin").onclick=()=>{view("signin");$("email").focus()};
+$("guestbtn").onclick=()=>{sessionStorage.setItem("dpe_guest","1");view("home")};
+$("changeemail").onclick=()=>{$("step2").hidden=true;$("step1").hidden=false;$("smsg").textContent="";$("email").focus()};
+$("resend").onclick=()=>$("sendcode").click();
+$("sendcode").onclick=async()=>{const em=$("email").value.trim();if(!/.+@.+\..+/.test(em)){$("smsg").textContent="Enter your email address.";return}
+  if(!SBC){$("smsg").textContent="Sign-in is still loading. Try again in a second.";return}
+  $("sendcode").disabled=true;$("smsg").textContent="Sending…";
   const {error}=await SBC.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin}});$("sendcode").disabled=false;
-  if(error){$("amsg").textContent="⚠ "+error.message;return}
-  $("out3").hidden=false;$("amsg").textContent="Check your email for a 6 digit code (or tap the link in it).";$("otp").focus()};
-$("verify").onclick=async()=>{$("verify").disabled=true;const {error}=await SBC.auth.verifyOtp({email:$("email").value.trim(),token:$("otp").value.trim(),type:"email"});$("verify").disabled=false;
-  $("amsg").textContent=error?"⚠ That code didn’t work. Check it or send a new one.":""};
+  if(error){$("smsg").textContent=/rate limit/i.test(error.message)?"Too many sign-in emails right now. Wait a few minutes and try again.":"⚠ "+error.message;return}
+  $("sentto").textContent=em;$("step1").hidden=true;$("step2").hidden=false;$("smsg").textContent="";$("otp").value="";$("otp").focus()};
+$("verify").onclick=async()=>{const t=$("otp").value.replace(/\D/g,"");if(t.length<6){$("smsg").textContent="Enter the 6 digit code from the email.";return}
+  $("verify").disabled=true;$("smsg").textContent="Signing in…";const {error}=await SBC.auth.verifyOtp({email:$("email").value.trim(),token:t,type:"email"});$("verify").disabled=false;
+  $("smsg").textContent=error?"That code didn’t work. Check it or send a new one.":""};
 $("otp").onkeydown=e=>{if(e.key==="Enter")$("verify").click()};$("email").onkeydown=e=>{if(e.key==="Enter")$("sendcode").click()};
-$("signout").onclick=async()=>{await SBC.auth.signOut();ME=null;TOKEN="";$("code").value="";localStorage.removeItem("dpe_code");$("amsg").textContent="Signed out.";showAcct()};
+$("signout").onclick=async()=>{await SBC.auth.signOut();ME=null;TOKEN="";$("code").value="";localStorage.removeItem("dpe_code");sessionStorage.removeItem("dpe_guest");$("amsg").textContent="";showAcct();
+  $("step2").hidden=true;$("step1").hidden=false;$("smsg").textContent="Signed out.";view("signin")};
 $("addcode").onclick=async()=>{const c=prompt("Paste your old access code (DPE-XXXX-XXXX-XXXX):");if(!c)return;localStorage.setItem("dpe_code",c.trim());await loadMe();if(ME&&!ME.merged)$("amsg").textContent="No questions were found on that code."};
 $("delacct").onclick=async()=>{if(!confirm("Delete your account? Your questions and progress will be gone for good."))return;
   const r=await fetch("/api/me",{method:"DELETE",headers:{Authorization:"Bearer "+TOKEN}});
-  if(r.ok){await SBC.auth.signOut();ME=null;TOKEN="";localStorage.removeItem("dpe_code");$("code").value="";showAcct();$("amsg").textContent="Your account was deleted."}else $("amsg").textContent="⚠ Couldn’t delete. Try again."};
+  if(r.ok){await SBC.auth.signOut();ME=null;TOKEN="";localStorage.removeItem("dpe_code");$("code").value="";showAcct();sessionStorage.removeItem("dpe_guest");view("signin");$("smsg").textContent="Your account was deleted."}else $("amsg").textContent="⚠ Couldn’t delete. Try again."};
 // ---------- Progress bars and rank ----------
 async function loadProgress(){if(!TOKEN){$("prog").hidden=true;return}
   try{const r=await fetch("/api/progress?cert="+$("cert").value,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(!r.ok)throw 0;
