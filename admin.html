@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>ChatDPE Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#0a1220;--panel:#111c2e;--ink:#e8eef7;--mute:#8da0b8;--line:#22314a;--acc:#ffb020;--ok:#3ddc97;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,sans-serif;padding:20px}
+h1{margin:0 0 4px;font-size:22px}h1 span{color:var(--acc)}h2{font-size:16px;margin:26px 0 10px}
+.sub{color:var(--mute);margin:0 0 18px;font-size:13px}a{color:var(--acc)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile b{display:block;font-size:24px}.tile small{color:var(--mute)}
+.wrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}tr:last-child td{border-bottom:0}
+td.n{text-align:right;font-variant-numeric:tabular-nums}th.n{text-align:right}
+input{font:inherit;color:var(--ink);background:#0d1829;border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:260px;max-width:100%}
+.mono{font-family:ui-monospace,monospace;font-size:12px;color:var(--mute)}#msg{color:var(--acc)}
+</style></head><body>
+<h1>Chat<span>DPE</span> Admin</h1>
+<p class="sub">Only visible to the owner account. <a href="/">Back to the app</a></p>
+<p id="msg">Loading…</p>
+<div id="main" hidden>
+  <div class="tiles">
+    <div class="tile"><b id="tUsers">0</b><small>accounts</small></div>
+    <div class="tile"><b id="tActive">0</b><small>active in the last 7 days</small></div>
+    <div class="tile"><b id="tAnswers">0</b><small>questions answered</small></div>
+    <div class="tile"><b id="tRev">$0</b><small>revenue (logged purchases)</small></div>
+  </div>
+  <h2>Users</h2>
+  <p><input id="q" placeholder="Search email or code"></p>
+  <div class="wrap"><table><thead><tr><th>Email</th><th class="n">Questions left</th><th class="n">Answered</th><th class="n">Accuracy</th><th>Last seen</th><th>Joined</th><th>Code</th></tr></thead><tbody id="users"></tbody></table></div>
+  <h2>Purchases</h2>
+  <div class="wrap"><table><thead><tr><th>Date</th><th>Email</th><th class="n">Amount</th><th>Code</th></tr></thead><tbody id="buys"></tbody></table></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ago=d=>{if(!d)return"never";const m=(Date.now()-new Date(d))/60000;return m<60?Math.round(m)+" min ago":m<1440?Math.round(m/60)+" hr ago":Math.round(m/1440)+" days ago"};
+const day=d=>d?new Date(d).toLocaleDateString():"";
+let USERS=[];
+function draw(){const q=$("q").value.trim().toLowerCase();
+  $("users").innerHTML=USERS.filter(u=>!q||(u.email||"").toLowerCase().includes(q)||(u.code||"").toLowerCase().includes(q)).map(u=>{
+    const acc=u.answers?Math.round(100*u.correct/u.answers)+"%":"";
+    return `<tr><td>${esc(u.email)}</td><td class="n">${u.credits==null?"":u.credits}</td><td class="n">${u.answers||0}</td><td class="n">${acc}</td><td>${ago(u.last_seen)}</td><td>${day(u.created_at)}</td><td class="mono">${esc(u.code)}</td></tr>`}).join("")||'<tr><td colspan="7">No users yet.</td></tr>'}
+$("q").oninput=draw;
+(async()=>{
+  try{
+    const c=await(await fetch("/api/config")).json();
+    if(!c.supabaseUrl)throw new Error("Accounts aren’t set up yet.");
+    await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    const sb=supabase.createClient(c.supabaseUrl,c.supabaseKey),{data}=await sb.auth.getSession();
+    if(!data.session)throw new Error("Sign in on the home page first, then come back here.");
+    const r=await fetch("/api/admin",{headers:{Authorization:"Bearer "+data.session.access_token}}),j=await r.json();
+    if(!r.ok)throw new Error(j.error||"Error");
+    USERS=j.users;const wk=Date.now()-7*864e5;
+    $("tUsers").textContent=USERS.length;
+    $("tActive").textContent=USERS.filter(u=>u.last_seen&&new Date(u.last_seen)>wk).length;
+    $("tAnswers").textContent=USERS.reduce((a,u)=>a+(u.answers||0),0);
+    $("tRev").textContent="$"+(j.purchases.reduce((a,p)=>a+(p.amount||0),0)/100).toFixed(2);
+    $("buys").innerHTML=j.purchases.map(p=>`<tr><td>${day(p.created_at)}</td><td>${esc(p.email)}</td><td class="n">${p.amount?"$"+(p.amount/100).toFixed(2):""}</td><td class="mono">${esc(p.code)}</td></tr>`).join("")||'<tr><td colspan="4">No purchases logged yet.</td></tr>';
+    draw();$("msg").hidden=true;$("main").hidden=false;
+  }catch(e){$("msg").textContent=e.message}
+})();
+</script></body></html>

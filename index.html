@@ -47,18 +47,28 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 #bug h3{margin:0}#bug textarea{font:inherit;color:var(--ink);background:#0d1829;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:110px;resize:vertical}
 #bug .row{display:flex;gap:8px;justify-content:flex-end}#bug label.c{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}#bug label.c input{padding:0}
 #bhp{position:absolute;left:-9999px}.fine a{color:var(--acc)}
+#acct .row{display:flex;gap:8px}#acct .row input{flex:1;min-width:0}#acct p{margin:0;font-size:14px;color:var(--mute)}
+#acct b{color:var(--ink)}#acct a{color:var(--acc);font-size:13px;cursor:pointer}.links{display:flex;gap:14px;flex-wrap:wrap}
 </style></head><body>
 <section id="home">
   <div class="logo"><i><svg viewBox="0 0 24 24"><path id="plane" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
   <h2>Walk into your checkride <b>ready</b>.</h2>
   <p class="tag">A talking mock oral exam built on the ACS. Answer out loud, get pushed with real follow ups, and finish with a debrief on what to study.</p>
+  <div class="card" id="acct" hidden>
+    <div id="out1"><p><b>Sign in</b> to keep your questions and progress on any device.</p></div>
+    <div class="row" id="out2"><input id="email" type="email" placeholder="Your email" autocomplete="email"><button class="btn" id="sendcode">Email me a code</button></div>
+    <div class="row" id="out3" hidden><input id="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="6 digit code" maxlength="10"><button class="btn" id="verify">Sign in</button></div>
+    <p id="amsg"></p>
+    <div id="in1" hidden><p>Signed in as <b id="who"></b></p><p id="qleft"></p>
+      <div class="links" style="margin-top:6px"><a id="admin" href="/admin.html" hidden>Admin</a><a id="addcode">Add an old code</a><a id="signout">Sign out</a><a id="delacct">Delete account</a></div></div>
+  </div>
   <div class="card">
     <label>Certificate<select id="cert"><option value="private">Private Pilot</option><option value="instrument">Instrument Rating</option><option value="commercial">Commercial Pilot</option></select></label>
     <label>Focus<select id="area"><option value="all">Everything (full oral)</option><option>Regulations and documents</option><option>Weather</option><option>Airspace</option><option>Aircraft systems</option><option>Performance and weight and balance</option><option>Navigation and flight planning</option><option>Aeromedical and ADM</option><option>Emergency procedures</option></select></label>
     <label>Difficulty<select id="level"><option value="friendly">Friendly (hints allowed)</option><option value="standard" selected>Standard checkride</option><option value="tough">Tough examiner</option></select></label>
     <label>Aircraft<select id="aircraft"><option value="Cessna 172 Skyhawk">Cessna 172 Skyhawk</option><option value="Cessna 152">Cessna 152</option><option value="Piper PA-28-161 Warrior">Piper Warrior (PA-28-161)</option><option value="Piper PA-28-181 Archer">Piper Archer (PA-28-181)</option><option value="Piper PA-28R Arrow (complex)">Piper Arrow (PA-28R, complex)</option><option value="Cessna 172RG Cutlass (complex)">Cessna 172RG Cutlass (complex)</option><option value="Diamond DA20">Diamond DA20</option><option value="Diamond DA40">Diamond DA40</option><option value="Cirrus SR20">Cirrus SR20</option><option value="">Other / generic trainer</option></select></label>
     <label>Home airport<input id="airport" list="aplist" autocomplete="off" placeholder="Type a code or name, like KAPA or Centennial" maxlength="80"><datalist id="aplist"></datalist></label>
-    <label>Access code (leave blank for the free trial)<input id="code" type="password" autocomplete="off" placeholder="Optional"></label>
+    <label id="codebox">Access code (leave blank for the free trial)<input id="code" type="password" autocomplete="off" placeholder="Optional"></label>
     <button class="btn" id="start">Start exam</button>
     <button class="btn ghost" id="buy" style="padding:11px">Buy 250 questions ($10)</button>
   </div>
@@ -104,7 +114,7 @@ function bubble(k,t){const d=document.createElement("div");d.className="b "+k;d.
 function setUI(){["txt","send","end","mic","repeat"].forEach(i=>$(i).disabled=!active||busy)}
 const tally=()=>$("score").textContent=`✓ ${sc.correct}  ~ ${sc.partial}  ✗ ${sc.wrong}`;
 let DEV="";try{DEV=localStorage.getItem("dpe_dev")||"";if(!DEV){DEV=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).toLowerCase();localStorage.setItem("dpe_dev",DEV)}}catch(e){}
-function api(p,b){return fetch(p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:$("code").value,voice:$("gender").value,device:DEV,...b})})}
+function api(p,b){return fetch(p,{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify({code:$("code").value,voice:$("gender").value,device:DEV,...b})})}
 let spkId=0;
 function stopAudio(){spkId++;player.pause();if(window.speechSynthesis)speechSynthesis.cancel();status("")}
 const vs=v=>{const f=$("gender").value==="f",fem=/samantha|karen|moira|tessa|zira|susan|victoria|fiona|serena|allison|ava|female/i.test(v.name);return(/premium|enhanced|natural|neural|siri/i.test(v.name)?50:0)+(/google/i.test(v.name)?15:0)+(f===fem?20:-20)+(!f&&/daniel|aaron|reed|alex|david|guy|mark/i.test(v.name)?10:0)};
@@ -161,12 +171,39 @@ async function turn(){
   busy=false;setUI();log.scrollTop=log.scrollHeight}
 function send(t,label){t=(t||"").trim();if(!t||busy||!active)return;stopAudio();if(retryBox){retryBox.remove();retryBox=null}bubble("me",label||t);
   const p=turns[turns.length-1];if(p&&p.role==="user")p.content+="\n"+t;else turns.push({role:"user",content:t});$("txt").value="";turn()}
+// ---------- Accounts (Supabase login by emailed code) ----------
+let SBC=null,TOKEN="",ME=null;
+function showAcct(){const on=!!ME;$("out1").hidden=$("out2").hidden=on;if(on)$("out3").hidden=true;$("in1").hidden=!on;$("codebox").hidden=on;
+  if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free trial (buy questions anytime, they’re added to your account)";$("admin").hidden=!ME.admin;$("code").value=ME.code}}
+async function loadMe(){try{const r=await fetch("/api/me",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({claim:localStorage.getItem("dpe_code")||""})}),j=await r.json();
+  if(!r.ok)throw new Error(j.error||"Error");ME=j;localStorage.setItem("dpe_code",j.code);showAcct();if(j.merged>0)$("amsg").textContent=j.merged+" questions from your old code were added to your account."}
+  catch(e){$("amsg").textContent="⚠ "+e.message}}
+(async()=>{try{const c=await(await fetch("/api/config")).json();if(!c.supabaseUrl||!c.supabaseKey)return;
+  await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  SBC=supabase.createClient(c.supabaseUrl,c.supabaseKey);$("acct").hidden=false;
+  SBC.auth.onAuthStateChange((ev,ses)=>{const t=ses?ses.access_token:"";const was=TOKEN;TOKEN=t;if(!t){ME=null;showAcct()}else if(!was)loadMe()});
+  const {data}=await SBC.auth.getSession();if(data.session&&!TOKEN){TOKEN=data.session.access_token;loadMe()}}catch(e){}})();
+$("sendcode").onclick=async()=>{const em=$("email").value.trim();if(!/.+@.+\..+/.test(em)){$("amsg").textContent="Enter your email.";return}
+  $("sendcode").disabled=true;$("amsg").textContent="Sending…";
+  const {error}=await SBC.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin}});$("sendcode").disabled=false;
+  if(error){$("amsg").textContent="⚠ "+error.message;return}
+  $("out3").hidden=false;$("amsg").textContent="Check your email for a 6 digit code (or tap the link in it).";$("otp").focus()};
+$("verify").onclick=async()=>{$("verify").disabled=true;const {error}=await SBC.auth.verifyOtp({email:$("email").value.trim(),token:$("otp").value.trim(),type:"email"});$("verify").disabled=false;
+  $("amsg").textContent=error?"⚠ That code didn’t work. Check it or send a new one.":""};
+$("otp").onkeydown=e=>{if(e.key==="Enter")$("verify").click()};$("email").onkeydown=e=>{if(e.key==="Enter")$("sendcode").click()};
+$("signout").onclick=async()=>{await SBC.auth.signOut();ME=null;TOKEN="";$("code").value="";localStorage.removeItem("dpe_code");$("amsg").textContent="Signed out.";showAcct()};
+$("addcode").onclick=async()=>{const c=prompt("Paste your old access code (DPE-XXXX-XXXX-XXXX):");if(!c)return;localStorage.setItem("dpe_code",c.trim());await loadMe();if(ME&&!ME.merged)$("amsg").textContent="No questions were found on that code."};
+$("delacct").onclick=async()=>{if(!confirm("Delete your account? Your questions and progress will be gone for good."))return;
+  const r=await fetch("/api/me",{method:"DELETE",headers:{Authorization:"Bearer "+TOKEN}});
+  if(r.ok){await SBC.auth.signOut();ME=null;TOKEN="";localStorage.removeItem("dpe_code");$("code").value="";showAcct();$("amsg").textContent="Your account was deleted."}else $("amsg").textContent="⚠ Couldn’t delete. Try again."};
+// keep the login token fresh for long exams
+setInterval(async()=>{if(SBC){const {data}=await SBC.auth.getSession();if(data.session)TOKEN=data.session.access_token}},240000);
 $("start").onclick=()=>{localStorage.setItem("dpe_code",$("code").value);
   cfg={cert:$("cert").value,area:$("area").value,level:$("level").value,plane:$("aircraft").value,airport:$("airport").value.trim()};
   try{localStorage.setItem("dpe_setup",JSON.stringify({plane:cfg.plane,airport:cfg.airport,gender:$("gender").value}))}catch(e){}
   turns=[{role:"user",content:"Begin the exam now."}];sc={correct:0,partial:0,wrong:0};areas={};asked=[];retryBox=null;tally();active=true;log.innerHTML="";
   unlock();view("exam");bubble("sys",[$("cert").selectedOptions[0].text,$("aircraft").selectedOptions[0].text,cfg.airport.split(" ")[0],$("area").value,$("level").value].filter(Boolean).join(" | "));turn()};
-$("exit").onclick=()=>{stopAudio();try{if(mr&&mr.state==="recording")mr.stop();else if(listening)rec.stop()}catch(e){}active=false;view("home")};
+$("exit").onclick=()=>{stopAudio();try{if(mr&&mr.state==="recording")mr.stop();else if(listening)rec.stop()}catch(e){}active=false;view("home");if(TOKEN)loadMe()};
 $("send").onclick=()=>send($("txt").value);
 $("txt").onkeydown=e=>{if(e.key==="Enter")send($("txt").value)};
 $("end").onclick=()=>send("END EXAM","End exam, give me my debrief.");
