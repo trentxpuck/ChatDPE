@@ -100,7 +100,7 @@ module.exports = async (req, res) => {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5", max_tokens: 4000, system, messages: clean })
+      body: JSON.stringify({ model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5", max_tokens: 1500, system, messages: clean })
     });
     const data = await r.json();
     if (!r.ok) throw new Error((data.error && data.error.message) || "AI error");
@@ -127,7 +127,7 @@ module.exports = async (req, res) => {
       try {
         const sk = acct ? "s:u:" + acct.id : dev ? "s:d:" + dev : "s:" + ip;
         const n = await L.rd("INCR", sk); if (n === 1) await L.rd("EXPIRE", sk, "2592000");
-        if (n <= SAMPLES) pro = L.proToken();
+        if (n <= SAMPLES) pro = L.proToken(text.replace(/\[\[SCORE:[^\]]*\]\]/g, "").trim().length);
         sampleLeft = Math.max(0, SAMPLES - n);
       } catch (e) {}
     }

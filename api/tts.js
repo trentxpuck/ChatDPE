@@ -6,8 +6,8 @@ const oa = (model, input, extra, voice) => fetch("https://api.openai.com/v1/audi
 module.exports = async (req, res) => {
   const { code, text, voice, pro } = req.body || {};
   const L = require("./_lib");
-  if (!L.proOk(pro) && !(await L.canUse(code))) return res.status(501).end();
   const input = String(text || "").slice(0, 1500), fem = voice === "f";
+  if (!(await L.canUse(code)) && !(await L.proOk(pro, input.length))) return res.status(501).end();
   try {
     let r = null;
     if (process.env.ELEVENLABS_API_KEY) {

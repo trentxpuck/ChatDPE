@@ -100,7 +100,14 @@ async function getUser(req) {
 }
 const isAdmin = u => !!(u && u.email && process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.toLowerCase().split(",").map(x => x.trim()).includes(u.email));
 // PRO voice sample: a short-lived signed pass that lets a free user's reply use the paid voice.
-const proToken = () => { const exp = Date.now() + 180000; return exp + "." + c.createHmac("sha256", process.env.CODE_SECRET || "x").update("pro:" + exp).digest("hex").slice(0, 32); };
-const proOk = t => { const [exp, sig] = String(t || "").split("."); if (!exp || !sig || +exp < Date.now()) return false;
-  return sig === c.createHmac("sha256", process.env.CODE_SECRET || "x").update("pro:" + exp).digest("hex").slice(0, 32); };
+// The pass is good for 3 minutes and only for as many characters as that one reply has, so it can't be reused
+// to voice other text.
+const proSig = (exp, max) => c.createHmac("sha256", process.env.CODE_SECRET || "x").update("pro:" + exp + ":" + max).digest("hex").slice(0, 32);
+const proToken = max => { const exp = Date.now() + 180000; max = Math.max(1, Math.min(2000, max | 0)); return exp + "." + max + "." + proSig(exp, max); };
+const proOk = async (t, chars) => {
+  const [exp, max, sig] = String(t || "").split(".");
+  if (!exp || !max || !sig || +exp < Date.now() || sig !== proSig(exp, max)) return false;
+  try { const used = await rd("INCRBY", "pt:" + sig, String(chars)); if (used <= chars) await rd("EXPIRE", "pt:" + sig, "300"); return used <= +max + 50; }
+  catch (e) { return false; }
+};
 module.exports = { proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
