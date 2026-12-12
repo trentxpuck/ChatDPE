@@ -97,7 +97,7 @@ body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",
 .avatar{width:38px;height:38px;border-radius:50%;background:#2c2c2e;border:0;color:var(--ink);display:grid;place-items:center;cursor:pointer;font-weight:700}
 .avatar svg{width:20px;height:20px;color:#aeaeb2}.avatar.lg{width:54px;height:54px;font-size:22px;background:linear-gradient(135deg,#ffc24a,#ff9a1a);color:#1a1200}
 .widget{flex-direction:row;align-items:center;gap:14px;border:0;color:var(--ink);cursor:pointer;text-align:left;font:inherit;padding:14px 18px}
-.widget .badge{width:46px;height:46px;flex:none}.wt{flex:1}.wt b{font-size:17px}
+.widget .badge{width:46px;height:46px;flex:none}.wt .cap{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin:0 0 1px}.wt{flex:1}.wt b{font-size:17px}
 .offer{background:linear-gradient(160deg,#2a2110 0%,#1c1c1e 55%);gap:10px}
 .otop{display:flex;align-items:center;justify-content:space-between}.pro{background:var(--acc);color:#1a1200;font-weight:800;font-size:12px;letter-spacing:.08em;padding:4px 9px;border-radius:7px}
 .oprice{font-size:28px;font-weight:800}.oprice small{font-size:14px;color:var(--mute);font-weight:500}
@@ -161,7 +161,7 @@ label{gap:6px}
    <button class="btn big" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 5 3.5z" fill="currentColor"/></svg>Start exam</button>
    <p class="hint center" id="leftline"></p>
   </div>
-  <button class="sq widget" id="rankWidget" hidden><svg id="rwIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span class="wt"><b id="rwName"></b><small id="rwSub"></small></span><span class="chev">›</span></button>
+  <button class="sq widget" id="rankWidget" hidden><svg id="rwIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span class="wt"><small class="cap">Rank</small><b id="rwName"></b><small id="rwSub"></small></span><span class="chev">›</span></button>
   <div class="sq offer" id="offer">
    <div class="otop"><span class="pro">PRO</span><span class="oprice">$10 <small>one-time</small></span></div>
    <p class="ohead">250 questions + the realistic examiner voice</p>
@@ -176,6 +176,7 @@ label{gap:6px}
   <h1 class="large">Progress</h1>
   <div class="seg" data-for="cert" role="radiogroup" aria-label="Checkride"><button data-v="private">Private</button><button data-v="instrument">Instrument</button><button data-v="commercial">Commercial</button></div>
   <div class="sq" id="prog" hidden>
+   <div class="lbl">Rank</div>
    <div class="rank"><b><svg id="rankIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span id="rankName"></span></b><span id="rankPct"></span></div>
    <div class="bar big" title=""><i id="rankBar" style="width:0"></i></div>
    <p class="tip" id="rankTip"></p>

@@ -18,7 +18,7 @@ const RANKS = [
   [0, "Iron"], [15, "Bronze"], [30, "Silver"], [50, "Gold"], [70, "Platinum"], [85, "Diamond"]
 ];
 const RECENT = 10; // bars use each area's last 10 answers, so improvement shows up fast
-const FULL = 5;    // an area needs 5 answers before it counts fully toward rank
+const FULL = 20;   // an area needs 20 answers before it counts fully toward rank, so a few lucky answers barely move it
 
 const bucket = a => {
   a = String(a || "").toLowerCase();
