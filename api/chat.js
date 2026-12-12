@@ -117,8 +117,18 @@ module.exports = async (req, res) => {
     const m = text.match(/\[\[SCORE:(correct|partial|wrong)\|AREA:([^\]]*)\]\]/);
     if (m && userP) {
       const u = await userP;
-      if (u) await L.sb("answers", { method: "POST", body: { user_id: u.id, cert: one(cert, 20) || "private", area: one(m[2], 40).toLowerCase() || "general", result: m[1] } })
-        .catch(e => console.error("answer save failed:", e.message));
+      if (u) {
+        // Keep the question that was asked and what the student said, so they (and their CFI) can review misses.
+        const last = clean[clean.length - 1], prev = clean[clean.length - 2];
+        const row = { user_id: u.id, cert: one(cert, 20) || "private", area: one(m[2], 40).toLowerCase() || "general", result: m[1],
+          question: prev && prev.role === "assistant" ? String(prev.content).replace(/\[\[SCORE:[^\]]*\]\]/g, "").trim().slice(0, 600) : null,
+          answer: last && last.role === "user" ? String(last.content).slice(0, 800) : null };
+        await L.sb("answers", { method: "POST", body: row }).catch(async e => {
+          // Database not updated yet for question text: save the grade alone.
+          delete row.question; delete row.answer;
+          await L.sb("answers", { method: "POST", body: row }).catch(e2 => console.error("answer save failed:", e2.message));
+        });
+      }
     }
     // PRO voice teaser: a free user's first few examiner replies use the paid voice.
     let pro = null, sampleLeft = null;

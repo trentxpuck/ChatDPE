@@ -69,6 +69,9 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 #buy{height:48px;font-size:16px}.free a,.fine a{color:var(--acc)}.free{margin:0;font-size:13px;color:var(--mute);text-align:center}
 @media(max-width:430px){.top{gap:6px;padding:10px;flex-wrap:wrap}.top:after{content:"";flex-basis:100%;order:3;height:0}#pro,#left{order:4}#exit{order:2}.top .logo{order:0}#score{order:1}.top .logo em{display:none}.chip{font-size:12px;padding:3px 8px}.top .btn.ghost{padding:5px 9px}}
 #score{display:flex;gap:9px;font-weight:600}.s-ok{color:#3ddc97}.s-mid{color:#f5d547}.s-bad{color:#ff6b5e}
+#share .row{display:flex;gap:8px}#share .row input{flex:1;min-width:0}.ctitle{margin:0;font-size:13px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.lk{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0d1829;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}.lk a,.cfibox a{color:var(--acc);font-size:13px}
+.cfibox{border-top:1px solid var(--line);padding-top:10px;font-size:14px;color:var(--mute)}.cfibox b{color:var(--ink);letter-spacing:.05em}
 </style></head><body>
 <section id="signin" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
@@ -109,6 +112,15 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
     <p id="amsg"></p>
     <div id="in1" hidden><p>Signed in as <b id="who"></b></p><p id="qleft"></p>
       <div class="links" style="margin-top:6px"><a id="admin" href="/admin.html" hidden>Admin</a><a id="addcode" href="#">Add an old code</a><a id="signout" href="#">Sign out</a><a id="delacct" href="#">Delete account</a></div></div>
+  </div>
+  <div class="card" id="share" hidden>
+    <h3 class="ctitle">Share progress with your CFI</h3>
+    <p class="tip">Your CFI sees your rank, weak ACS areas and the questions you missed, so ground lessons hit the right stuff.</p>
+    <div id="linked"></div>
+    <label>Your name (what your CFI sees)<input id="myname" maxlength="60" placeholder="First and last name" autocomplete="name"></label>
+    <div class="row"><input id="cficode" placeholder="CFI code, like CFI-7K2MQ" maxlength="20" autocapitalize="characters"><button class="btn" id="linkbtn">Share</button></div>
+    <p class="tip" id="smsg2"></p>
+    <div class="cfibox"><span id="cfiyes" hidden>You're a CFI. Your code: <b id="mycfi"></b> · <a href="/cfi.html">Open CFI Hub →</a></span><a id="becfi" href="#">I'm a CFI: set up my CFI Hub</a></div>
   </div>
   <div class="card">
     <label>Certificate<select id="cert"><option value="private">Private Pilot</option><option value="instrument">Instrument Rating</option><option value="commercial">Commercial Pilot</option></select></label>
@@ -259,7 +271,23 @@ function send(t,label){t=(t||"").trim();if(!t||busy||!active)return;stopAudio();
 // ---------- Accounts (Supabase login by emailed code) ----------
 let SBC=null,TOKEN="",ME=null;
 function showAcct(){const on=!!ME;$("out1").hidden=on;$("in1").hidden=!on;$("codebox").hidden=on;if(!on)$("prog").hidden=true;
-  if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free trial (buy questions anytime, they’re added to your account)";$("admin").hidden=!ME.admin;$("code").value=ME.code}$("offer").hidden=!!(ME&&ME.credits>0)}
+  if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free trial (buy questions anytime, they’re added to your account)";$("admin").hidden=!ME.admin;$("code").value=ME.code}$("offer").hidden=!!(ME&&ME.credits>0);showShare()}
+// ---------- Share with CFI / CFI setup ----------
+function showShare(){const on=!!ME&&ME.cfis!==undefined;$("share").hidden=!on;if(!on)return;
+  if(document.activeElement!==$("myname"))$("myname").value=ME.name||"";
+  $("linked").innerHTML="";(ME.cfis||[]).forEach(c=>{const d=document.createElement("div");d.className="lk";const s=document.createElement("span");s.textContent="Sharing with "+c.name;
+    const a=document.createElement("a");a.href="#";a.textContent="Stop sharing";a.onclick=e=>{e.preventDefault();if(confirm("Stop sharing your progress with "+c.name+"?"))meCall({unlinkCfi:c.id})};d.append(s,a);$("linked").appendChild(d)});
+  $("cfiyes").hidden=!ME.isCfi;$("becfi").hidden=!!ME.isCfi;if(ME.isCfi)$("mycfi").textContent=ME.cfiCode||""}
+async function meCall(extra){try{const r=await fetch("/api/me",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify(extra)}),j=await r.json();
+  if(!r.ok)throw new Error(j.error||"Error");ME=j;showAcct();$("smsg2").textContent=j.notice||"";return j}catch(e){$("smsg2").textContent="⚠ "+e.message}}
+$("linkbtn").onclick=async()=>{const code=$("cficode").value.trim(),nm=$("myname").value.trim();if(!code){$("smsg2").textContent="Enter your CFI's code.";return}
+  if(!nm){$("smsg2").textContent="Add your name so your CFI knows who you are.";$("myname").focus();return}
+  $("linkbtn").disabled=true;const j=await meCall({name:nm,linkCfi:code});$("linkbtn").disabled=false;if(j&&/now shared/.test(j.notice||""))$("cficode").value=""};
+$("myname").onchange=()=>meCall({name:$("myname").value.trim()});
+$("becfi").onclick=async e=>{e.preventDefault();let nm=$("myname").value.trim()||(ME&&ME.name)||"";
+  if(!nm){nm=(prompt("Your name, as students will see it (like \"Jake Smith, CFI\"):")||"").trim();if(!nm)return;await meCall({name:nm})}
+  try{const r=await fetch("/api/cfi",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({action:"become",name:nm})}),j=await r.json();
+    if(!r.ok)throw new Error(j.error||"Error");await meCall({});$("smsg2").textContent="You're set up. Give students your code "+j.cfiCode+", then open your CFI Hub."}catch(e){$("smsg2").textContent="⚠ "+e.message}};
 async function loadMe(){try{const r=await fetch("/api/me",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({claim:localStorage.getItem("dpe_code")||""})}),j=await r.json();
   if(!r.ok)throw new Error(j.error||"Error");ME=j;localStorage.setItem("dpe_code",j.code);showAcct();loadProgress();if(j.merged>0)$("amsg").textContent=j.merged+" questions from your old code were added to your account."}
   catch(e){$("amsg").textContent="⚠ "+e.message}}

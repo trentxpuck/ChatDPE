@@ -43,8 +43,32 @@ module.exports = async (req, res) => {
       if (left > 0) await L.rd("INCRBY", "c:" + prof.code, String(left));
       merged = left;
     }
-    L.sb("profiles?id=eq." + u.id, { method: "PATCH", body: { last_seen: new Date().toISOString(), email: u.email } }).catch(() => {});
-    res.json({ email: u.email, code: prof.code, credits: (await L.credits(prof.code)) || 0, merged, admin: L.isAdmin(u) });
+    const body = req.body || {};
+    const patch = { last_seen: new Date().toISOString(), email: u.email };
+    if (typeof body.name === "string") patch.display_name = body.name.replace(/[<>\r\n]/g, "").trim().slice(0, 60) || null;
+    await L.sb("profiles?id=eq." + u.id, { method: "PATCH", body: patch }).catch(() => {});
+    let notice = null;
+    // Link this student to a CFI by the CFI's code (the student chooses to share their progress).
+    if (body.linkCfi) {
+      const cc = String(body.linkCfi).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20);
+      const c = await L.sb("profiles?select=id&is_cfi=eq.true&cfi_code=eq." + encodeURIComponent(cc)).catch(() => []);
+      if (!c || !c[0]) notice = "No CFI found with that code. Check it and try again.";
+      else if (c[0].id === u.id) notice = "That's your own CFI code.";
+      else { await L.sb("cfi_links", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: { student_id: u.id, cfi_id: c[0].id } }); notice = "Your progress is now shared with that CFI."; }
+    }
+    if (body.unlinkCfi) await L.sb("cfi_links?student_id=eq." + u.id + "&cfi_id=eq." + encodeURIComponent(String(body.unlinkCfi).slice(0, 40)), { method: "DELETE" }).catch(() => {});
+    // Extra account details (fall back quietly if the database hasn't been updated for the CFI Hub yet).
+    let extra = {}, cfis = [];
+    try {
+      const p2 = (await L.sb("profiles?select=display_name,is_cfi,cfi_code&id=eq." + u.id))[0] || {};
+      extra = { name: p2.display_name || "", isCfi: !!p2.is_cfi, cfiCode: p2.cfi_code || null };
+      const links = await L.sb("cfi_links?select=cfi_id&student_id=eq." + u.id);
+      if (links.length) {
+        const ids = links.map(l => l.cfi_id).join(",");
+        cfis = (await L.sb("profiles?select=id,display_name,email&id=in.(" + ids + ")")).map(c => ({ id: c.id, name: c.display_name || c.email }));
+      }
+    } catch (e) {}
+    res.json({ email: u.email, code: prof.code, credits: (await L.credits(prof.code)) || 0, merged, admin: L.isAdmin(u), ...extra, cfis, notice });
   } catch (e) {
     console.error("me failed:", e.message);
     res.status(500).json({ error: "Couldn’t load your account. Try again." });

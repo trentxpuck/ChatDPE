@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>CFI Hub | ChatDPE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#0a1220;--panel:#111c2e;--ink:#e8eef7;--mute:#8da0b8;--line:#22314a;--acc:#ffb020;--ok:#3ddc97;--mid:#f5d547;--bad:#ff6b5e;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#14284a 0%,#0a1220 60%) fixed,var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--acc)}button{font:inherit;cursor:pointer}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;font-size:18px}
+.logo i{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#ffc24a,#ff9a1a);display:grid;place-items:center}.logo span span{color:var(--acc)}
+h1{font-size:26px;margin:18px 0 4px}.sub{color:var(--mute);margin:0 0 16px}
+.codebar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.code{font-size:22px;font-weight:800;letter-spacing:.06em;color:var(--acc)}.btn{background:var(--acc);color:#1a1200;border:0;border-radius:10px;padding:9px 14px;font-weight:700}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.tile b{display:block;font-size:26px}.tile small{color:var(--mute)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 12px}
+input,select{font:inherit;color:var(--ink);background:#0d1829;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.list{display:flex;flex-direction:column;gap:10px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.st>button{all:unset;cursor:pointer;display:grid;grid-template-columns:44px 1.4fr 1fr 1fr 1.4fr 20px;gap:14px;align-items:center;padding:14px 16px;width:100%;box-sizing:border-box}
+.st>button:focus-visible{outline:2px solid var(--acc)}
+.nm b{display:block}.nm small,.cell small{color:var(--mute);display:block;font-size:12px}
+.bar{height:8px;border-radius:6px;background:#0d1829;border:1px solid var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--acc)}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;margin:2px 4px 2px 0}
+.chip.bad{border-color:rgba(255,107,94,.5);color:var(--bad)}.chip.mid{border-color:rgba(245,213,71,.45);color:var(--mid)}.chip.ok{border-color:rgba(61,220,151,.45);color:var(--ok)}
+.stale{color:var(--bad)!important}.chev{color:var(--mute);transition:transform .15s}.open .chev{transform:rotate(90deg)}
+.det{display:none;border-top:1px solid var(--line);padding:16px;gap:20px;grid-template-columns:1fr 1.3fr}.open .det{display:grid}
+.ar{margin-bottom:10px;font-size:14px}.ar .row{display:flex;justify-content:space-between}.ar small{color:var(--mute)}
+h3{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:0 0 10px}
+.miss{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#0d1829}
+.miss .q{font-weight:600}.miss .a{color:var(--mute);margin-top:4px;font-size:14px}.miss .m{font-size:12px;color:var(--mute);margin-bottom:4px}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.tabs button{background:#0d1829;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px}.tabs button.on{color:var(--ink);border-color:var(--acc)}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute)}
+.empty ol{text-align:left;display:inline-block;margin:10px 0 0}
+#msg{color:var(--acc)}.rm{font-size:13px;color:var(--mute);background:none;border:0;text-decoration:underline;padding:0;margin-top:12px}
+.mob{display:none!important}
+@media(max-width:820px){.st>button{grid-template-columns:40px 1fr 20px;row-gap:8px}.st>button .cell{display:none}.st>button .cell.weak{display:block;grid-column:1/4;grid-row:2}.chev{grid-row:1;grid-column:3}.mob{display:block!important;margin-top:2px}.det{grid-template-columns:1fr}}
+</style></head><body><main>
+<div class="top"><a class="logo" href="/"><i><svg viewBox="0 0 24 24" width="22" height="22"><path fill="#1a1200" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></i><span>Chat<span>DPE</span></span></a></div>
+<h1>CFI Hub</h1>
+<p class="sub" id="hello">Every student who shares their progress with you, in one place.</p>
+<p id="msg">Loading…</p>
+<div id="main" hidden>
+  <div class="codebar"><div><small style="color:var(--mute)">Your CFI code</small><div class="code" id="code"></div></div>
+    <button class="btn" id="copy">Copy invite</button><span style="color:var(--mute);font-size:14px">Students enter it on the ChatDPE home page under <b>Share progress with your CFI</b>.</span></div>
+  <div class="tiles">
+    <div class="tile"><b id="tN">0</b><small>students</small></div>
+    <div class="tile"><b id="tActive">0</b><small>practiced this week</small></div>
+    <div class="tile"><b id="tStale">0</b><small>inactive 7+ days</small></div>
+    <div class="tile"><b id="tReady">0</b><small>Platinum or Diamond</small></div>
+  </div>
+  <div class="tools"><input id="q" placeholder="Search students"><select id="sort"><option value="recent">Most recently active</option><option value="attention">Needs attention first</option><option value="ready">Most ready first</option><option value="name">Name</option></select></div>
+  <div class="list" id="list"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ago=d=>{if(!d)return"never";const m=(Date.now()-new Date(d))/60000;return m<60?Math.max(1,Math.round(m))+" min ago":m<1440?Math.round(m/60)+" hr ago":(Math.round(m/1440)===1?"1 day ago":Math.round(m/1440)+" days ago")};
+const TIERS={Iron:["#9aa1ab","#5d636c"],Bronze:["#e09a5f","#8a4f22"],Silver:["#eef2f7","#8d97a5"],Gold:["#ffe08a","#c48a12"],Platinum:["#b8f1ea","#3f9e96"],Diamond:["#cfe4ff","#4f8cff"]};
+let gid=0;function badge(t){const c=TIERS[t]||TIERS.Iron,id="g"+(gid++);
+  return `<svg viewBox="0 0 32 32" width="40" height="40" aria-label="${t} rank"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs><path d="M16 2 28 9v14L16 30 4 23V9z" fill="url(#${id})" stroke="rgba(0,0,0,.35)"/><path d="M16 2v28M4 9l12 7 12-7M4 23l12-7 12 7" stroke="rgba(255,255,255,.35)" fill="none"/><path d="M16 7 23 11v10l-7 4-7-4V11z" fill="rgba(255,255,255,.18)"/></svg>`}
+const cls=p=>p==null?"":p<50?"bad":p<70?"mid":"ok";
+let S=[],TOKEN="",openId=null,certSel={};
+const main=s=>s.mainCert&&s.byCert[s.mainCert];
+const stale=s=>!s.lastActive||Date.now()-new Date(s.lastActive)>7*864e5;
+function score(s){const m=main(s);return m?m.readiness:-1}
+function draw(){
+  const q=$("q").value.trim().toLowerCase(),sort=$("sort").value;
+  let L=S.filter(s=>!q||(s.name+" "+s.email).toLowerCase().includes(q));
+  if(sort==="ready")L.sort((a,b)=>score(b)-score(a));
+  else if(sort==="attention")L.sort((a,b)=>(stale(b)-stale(a))||((main(a)?.weak?.length?0:1)-(main(b)?.weak?.length?0:1))||(score(a)-score(b)));
+  else if(sort==="name")L.sort((a,b)=>(a.name||a.email).localeCompare(b.name||b.email));
+  $("list").innerHTML=L.map(s=>{const m=main(s);const weak=m?(m.weak||[]):[];
+    return `<div class="st${openId===s.id?" open":""}" data-id="${s.id}"><button aria-expanded="${openId===s.id}">
+      <span>${badge(m?m.rank:"Iron")}</span>
+      <span class="nm"><b>${esc(s.name||s.email)}</b><small>${esc(s.name?s.email:"")}${m?" · "+esc(m.label):""}</small><small class="mob">${m?esc(m.rank)+" · "+m.readiness+"% ready · ":""}<span class="${stale(s)?"stale":""}">${ago(s.lastActive)}</span></small></span>
+      <span class="cell"><b>${m?m.rank:"No answers yet"}</b><small>${m?m.readiness+"% ready":""}</small>${m?`<div class="bar"><i style="width:${m.readiness}%"></i></div>`:""}</span>
+      <span class="cell"><b class="${stale(s)?"stale":""}">${ago(s.lastActive)}</b><small>${s.thisWeek} answered this week · ${s.total} total</small></span>
+      <span class="cell weak">${weak.length?weak.map(a=>`<span class="chip ${cls(a.pct)}">${esc(a.name)} ${a.pct}%</span>`).join(""):m&&m.total?`<span class="chip ok">No weak areas</span>`:`<small>Hasn't practiced yet</small>`}</span>
+      <span class="chev">›</span></button><div class="det">${openId===s.id?detail(s):""}</div></div>`}).join("")||`<div class="empty">No students match.</div>`;
+}
+function detail(s){const certs=Object.keys(s.byCert);if(!certs.length)return `<div><p style="color:var(--mute)">${esc(s.name||s.email)} hasn't answered any questions yet.</p><button class="rm" data-rm="${s.id}">Remove student</button></div><div></div>`;
+  const c=certSel[s.id]||s.mainCert,m=s.byCert[c];
+  const tabs=certs.length>1?`<div class="tabs">${certs.map(k=>`<button data-cert="${k}" class="${k===c?"on":""}">${esc(s.byCert[k].label)}</button>`).join("")}</div>`:"";
+  const bars=m.areas.map(a=>`<div class="ar"><div class="row"><span>${esc(a.name)}</span><small>${a.pct==null?"not tried":a.pct+"% · "+a.answered}</small></div><div class="bar"><i style="width:${a.pct||0}%;background:${a.pct==null?"transparent":a.pct<50?"var(--bad)":a.pct<70?"var(--mid)":"var(--acc)"}"></i></div></div>`).join("");
+  const miss=s.missed.length?s.missed.map(x=>`<div class="miss"><div class="m"><span class="chip ${x.result==="wrong"?"bad":"mid"}">${x.result==="wrong"?"Wrong":"Partial"}</span>${esc(x.area)} · ${esc(x.cert)} · ${ago(x.when)}</div><div class="q">${esc(x.question)}</div>${x.answer?`<div class="a">Their answer: “${esc(x.answer)}”</div>`:""}</div>`).join(""):`<p style="color:var(--mute)">No missed questions saved yet.</p>`;
+  return `<div>${tabs}<h3>ACS areas (recent answers)</h3>${bars}<button class="rm" data-rm="${s.id}">Remove student</button></div><div><h3>Recently missed questions</h3>${miss}</div>`}
+$("list").addEventListener("click",async e=>{
+  const rm=e.target.closest("[data-rm]");if(rm){const s=S.find(x=>x.id===rm.dataset.rm);if(!confirm("Remove "+(s.name||s.email)+" from your CFI Hub? They can share with you again later."))return;
+    await fetch("/api/cfi",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({action:"remove",student:rm.dataset.rm})});S=S.filter(x=>x.id!==rm.dataset.rm);tiles();draw();return}
+  const ct=e.target.closest("[data-cert]");if(ct){const id=ct.closest(".st").dataset.id;certSel[id]=ct.dataset.cert;draw();return}
+  const b=e.target.closest(".st>button");if(b){const id=b.parentNode.dataset.id;openId=openId===id?null:id;draw()}});
+$("q").oninput=draw;$("sort").onchange=draw;
+function tiles(){$("tN").textContent=S.length;$("tActive").textContent=S.filter(s=>s.thisWeek>0).length;$("tStale").textContent=S.filter(stale).length;
+  $("tReady").textContent=S.filter(s=>{const m=main(s);return m&&(m.rank==="Platinum"||m.rank==="Diamond")}).length}
+(async()=>{try{
+  const c=await(await fetch("/api/config")).json();if(!c.supabaseUrl)throw new Error("Accounts aren’t set up yet.");
+  await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  const sb=supabase.createClient(c.supabaseUrl,c.supabaseKey),{data}=await sb.auth.getSession();
+  if(!data.session){$("msg").innerHTML='Sign in on the <a href="/">ChatDPE home page</a> first, then come back here.';return}
+  TOKEN=data.session.access_token;
+  const r=await fetch("/api/cfi",{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();
+  if(r.status===403){$("msg").innerHTML='This account isn’t a CFI account yet. On the <a href="/">home page</a>, tap <b>I’m a CFI: set up my CFI Hub</b>.';return}
+  if(!r.ok)throw new Error(j.error||"Error");
+  S=j.students;$("code").textContent=j.cfiCode;if(j.name)$("hello").textContent="Welcome back, "+j.name+". Every student who shares their progress with you, in one place.";
+  $("copy").onclick=()=>{const t=`Practice your checkride oral on ChatDPE and share your progress with me: go to chatdpe.io, sign in, and enter my CFI code ${j.cfiCode} under "Share progress with your CFI".`;
+    navigator.clipboard.writeText(t).then(()=>{$("copy").textContent="Copied!";setTimeout(()=>$("copy").textContent="Copy invite",1500)})};
+  tiles();$("msg").hidden=true;$("main").hidden=false;
+  if(!S.length){$("list").innerHTML=`<div class="empty"><b style="color:var(--ink)">No students yet.</b><br>Give them your code <b style="color:var(--acc)">${esc(j.cfiCode)}</b>:<ol><li>They sign in at chatdpe.io</li><li>Under <b>Share progress with your CFI</b>, they enter your code</li><li>They show up here with their rank, weak areas and missed questions</li></ol></div>`;$("sort").parentNode.hidden=true}
+  else draw();
+}catch(e){$("msg").textContent=e.message}})();
+</script></main></body></html>
