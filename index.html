@@ -66,7 +66,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 .perks{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;font-size:15px}
 .perks li{padding-left:24px;position:relative;color:var(--mute)}.perks li b{color:var(--ink);font-weight:600}
 .perks li:before{content:"✓";position:absolute;left:2px;color:var(--ok);font-weight:700}
-#buy{height:48px;font-size:16px}.free{margin:0;font-size:13px;color:var(--mute);text-align:center}
+#buy{height:48px;font-size:16px}.free a,.fine a{color:var(--acc)}.free{margin:0;font-size:13px;color:var(--mute);text-align:center}
 @media(max-width:430px){.top{gap:6px;padding:10px;flex-wrap:wrap}.top:after{content:"";flex-basis:100%;order:3;height:0}#pro,#left{order:4}#exit{order:2}.top .logo{order:0}#score{order:1}.top .logo em{display:none}.chip{font-size:12px;padding:3px 8px}.top .btn.ghost{padding:5px 9px}}
 #score{display:flex;gap:9px;font-weight:600}.s-ok{color:#3ddc97}.s-mid{color:#f5d547}.s-bad{color:#ff6b5e}
 </style></head><body>
@@ -85,6 +85,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
     <p class="sm"><a id="resend" href="#">Send a new code</a> · <a id="changeemail" href="#">Use a different email</a></p>
   </div>
   <p id="smsg"></p>
+  <p class="sm" style="font-size:13px">By continuing, you agree to the <a href="/terms.html">Terms</a> and <a href="/privacy.html">Privacy Policy</a>.</p>
   <p class="guest">Just looking? <a id="guestbtn" href="#">Try a few free questions without an account</a></p>
 </section>
 <section id="home" hidden>
@@ -100,6 +101,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
     </ul>
     <button class="btn" id="buy">Get 250 questions for $10</button>
     <p class="free">Free trial: a few questions a day, plus a free taste of the PRO voice.</p>
+    <p class="free" style="font-size:12px">By purchasing you agree to our <a href="/terms.html">Terms</a> and <a href="/refunds.html">Refund Policy</a>. 7-day refund if you've used 25 or fewer questions.</p>
   </div>
   <div class="card" id="acct" hidden>
     <div id="out1"><p>You’re using the free trial without an account. <b>Sign in</b> to save your questions and progress.</p>
@@ -124,7 +126,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
     <p class="tip" id="rankTip"></p>
     <div class="areas" id="areas"></div>
   </div>
-  <p class="fine">Study tool only, not FAA-endorsed. Always verify with your CFI.<br><a href="#" id="bug1">Report a bug</a></p>
+  <p class="fine">Study tool only, not FAA-endorsed. Always verify with your CFI.<br><a href="#" id="bug1">Report a bug</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="/refunds.html">Refunds</a></p>
 </section>
 <section id="exam" hidden>
   <div class="top"><div class="logo" id="homeBtn" role="button" tabindex="0" title="Back to home" style="cursor:pointer"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
