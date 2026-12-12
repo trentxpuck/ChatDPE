@@ -68,6 +68,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 .perks li:before{content:"✓";position:absolute;left:2px;color:var(--ok);font-weight:700}
 #buy{height:48px;font-size:16px}.free{margin:0;font-size:13px;color:var(--mute);text-align:center}
 @media(max-width:430px){.top{gap:6px;padding:10px;flex-wrap:wrap}.top:after{content:"";flex-basis:100%;order:3;height:0}#pro,#left{order:4}#exit{order:2}.top .logo{order:0}#score{order:1}.top .logo em{display:none}.chip{font-size:12px;padding:3px 8px}.top .btn.ghost{padding:5px 9px}}
+#score{display:flex;gap:9px;font-weight:600}.s-ok{color:#3ddc97}.s-mid{color:#f5d547}.s-bad{color:#ff6b5e}
 </style></head><body>
 <section id="signin" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
@@ -127,7 +128,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 </section>
 <section id="exam" hidden>
   <div class="top"><div class="logo" id="homeBtn" role="button" tabindex="0" title="Back to home" style="cursor:pointer"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
-    <span class="chip" id="score">✓ 0  ~ 0  ✗ 0</span><span class="chip" id="pro" hidden style="color:var(--acc)"></span><span class="chip" id="left" hidden></span><button class="btn ghost" id="exit">Exit</button></div>
+    <span class="chip" id="score"><span class="s-ok">✓ 0</span><span class="s-mid">~ 0</span><span class="s-bad">✗ 0</span></span><span class="chip" id="pro" hidden style="color:var(--acc)"></span><span class="chip" id="left" hidden></span><button class="btn ghost" id="exit">Exit</button></div>
   <div id="log"></div><div id="status"></div>
   <div class="tools"><label><input type="checkbox" id="speak" checked> Voice</label>
     <label><input type="checkbox" id="auto" checked> Auto-send when I pause</label>
@@ -163,7 +164,8 @@ const view=v=>{$("home").hidden=v!=="home";$("exam").hidden=v!=="exam";$("signin
 const status=t=>$("status").textContent=t;
 function bubble(k,t){const d=document.createElement("div");d.className="b "+k;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 function setUI(){["txt","send","end","mic","repeat"].forEach(i=>$(i).disabled=!active||busy)}
-const tally=()=>$("score").textContent=`✓ ${sc.correct}  ~ ${sc.partial}  ✗ ${sc.wrong}`;
+const tally=()=>{$("score").innerHTML=`<span class="s-ok">✓ ${sc.correct}</span><span class="s-mid">~ ${sc.partial}</span><span class="s-bad">✗ ${sc.wrong}</span>`;
+  $("score").title=`${sc.correct} correct, ${sc.partial} partial, ${sc.wrong} wrong`};
 let DEV="";try{DEV=localStorage.getItem("dpe_dev")||"";if(!DEV){DEV=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).toLowerCase();localStorage.setItem("dpe_dev",DEV)}}catch(e){}
 function api(p,b){return fetch(p,{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify({code:$("code").value,voice:$("gender").value,device:DEV,...b})})}
 let spkId=0;
