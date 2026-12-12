@@ -72,6 +72,61 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 #share .row{display:flex;gap:8px}#share .row input{flex:1;min-width:0}.ctitle{margin:0;font-size:13px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .lk{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0d1829;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}.lk a,.cfibox a{color:var(--acc);font-size:13px}
 .cfibox{border-top:1px solid var(--line);padding-top:10px;font-size:14px;color:var(--mute)}.cfibox b{color:var(--ink);letter-spacing:.05em}
+
+/* ===== iOS-style redesign ===== */
+:root{--bg:#000;--panel:#1c1c1e;--panel2:#2c2c2e;--ink:#fff;--mute:#8e8e93;--line:#38383a;--ex:#2c2c2e;--me:#0a84ff;--sep:rgba(84,84,88,.6)}
+body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#home{max-width:560px;margin:0 auto;padding:12px 16px calc(96px + env(safe-area-inset-bottom))}
+.tp{display:flex;flex-direction:column;gap:14px}
+.topline{display:flex;align-items:center;justify-content:space-between;padding-top:6px}
+.large{font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:10px 0 0}.large b{color:var(--acc)}
+.sub{margin:-6px 0 4px;color:var(--mute);font-size:16px}
+.sq{background:var(--panel);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;border:0}
+@supports (corner-shape:squircle){.sq,.btn.big,.seg,.avatar,.rowbtn{corner-shape:squircle}.sq{border-radius:34px}.btn.big{border-radius:26px}.seg{border-radius:18px}.rowbtn{border-radius:22px}}
+.lbl{font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:-4px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#2c2c2e;border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--ink);font:600 15px/1 inherit;font-family:inherit;padding:10px 4px;border-radius:9px;cursor:pointer;transition:background .15s}
+.seg button.on{background:#636366;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.hint{margin:-4px 0 0;color:var(--mute);font-size:14px}.hint.center{text-align:center;margin:0}
+.rowbtn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:#2c2c2e;border:0;color:var(--ink);border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit}
+.rowbtn b{display:block;font-size:16px}.rowbtn small,.wt small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.chev{color:#636366;font-size:24px;line-height:1}
+.btn{border-radius:14px;font-family:inherit}
+.btn.big{height:58px;font-size:19px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 8px 30px rgba(255,176,32,.25)}
+.btn.big svg{width:18px;height:18px}.btn.small{width:auto;height:44px;padding:0 18px;font-size:16px}
+.avatar{width:38px;height:38px;border-radius:50%;background:#2c2c2e;border:0;color:var(--ink);display:grid;place-items:center;cursor:pointer;font-weight:700}
+.avatar svg{width:20px;height:20px;color:#aeaeb2}.avatar.lg{width:54px;height:54px;font-size:22px;background:linear-gradient(135deg,#ffc24a,#ff9a1a);color:#1a1200}
+.widget{flex-direction:row;align-items:center;gap:14px;border:0;color:var(--ink);cursor:pointer;text-align:left;font:inherit;padding:14px 18px}
+.widget .badge{width:46px;height:46px;flex:none}.wt{flex:1}.wt b{font-size:17px}
+.offer{background:linear-gradient(160deg,#2a2110 0%,#1c1c1e 55%);gap:10px}
+.otop{display:flex;align-items:center;justify-content:space-between}.pro{background:var(--acc);color:#1a1200;font-weight:800;font-size:12px;letter-spacing:.08em;padding:4px 9px;border-radius:7px}
+.oprice{font-size:28px;font-weight:800}.oprice small{font-size:14px;color:var(--mute);font-weight:500}
+.ohead{margin:0;font-size:17px;font-weight:600}
+.offer .perks{gap:5px;font-size:15px}.offer .perks li{color:var(--mute)}
+.offer .free{text-align:left;font-size:12px}
+.fine{text-align:center;color:#636366;font-size:12px;margin:6px 0 0}
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(22,22,24,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);z-index:20}
+.tabbar button{flex:1;max-width:140px;border:0;background:none;color:#8e8e93;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px/1 inherit;font-family:inherit;cursor:pointer;padding:4px 0}
+.tabbar svg{width:25px;height:25px}.tabbar button.on{color:var(--acc)}
+#prog .rank b{font-size:28px}#prog .badge{width:52px;height:52px}
+.empty{align-items:center;text-align:center;padding:28px 22px}.empty p{color:var(--mute);margin:0}.empty b{font-size:19px}.badge.big{width:72px;height:72px}
+.group p{margin:0}.meRow{display:flex;align-items:center;gap:14px}.meRow b{font-size:17px;display:block;word-break:break-all}.meRow small{color:var(--mute);font-size:14px}
+.list{padding:0;gap:0;overflow:hidden}
+.li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 18px;color:var(--ink);text-decoration:none;font-size:16px;border-bottom:.5px solid var(--sep);cursor:pointer}
+.list>.li:last-child{border-bottom:0}.li[hidden]{display:none!important}.li a{color:var(--acc);text-decoration:none}.li b{color:var(--acc);letter-spacing:.05em}
+.li.stack{flex-direction:column;align-items:stretch;color:var(--mute);font-size:13px}.li.danger{color:#ff453a}
+#share .row{display:flex;gap:8px}#share .row input{flex:1}
+select,input{background:#2c2c2e;border:0;border-radius:12px;padding:12px 14px;font-size:16px;color:var(--ink)}
+label{gap:6px}
+.sheet{position:fixed;inset:0;z-index:40}.sheet .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);animation:fade .2s}
+.sheet .panel{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:#1c1c1e;border-radius:22px 22px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;animation:up .28s cubic-bezier(.2,.9,.3,1)}
+.grab{width:38px;height:5px;border-radius:3px;background:#48484a;margin:0 auto 2px}.sheethead{display:flex;justify-content:space-between;align-items:center;font-size:17px}
+.link{background:none;border:0;color:var(--acc);font:600 17px/1 inherit;font-family:inherit;cursor:pointer}
+.hidden-selects{display:none}.panel label,#share label{flex-direction:column;align-items:stretch;color:var(--mute);font-size:13px}.panel input,.panel select,#share input{width:100%}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.sheet .panel,.sheet .scrim{animation:none}}
+/* exam screen polish */
+.b{border-radius:20px}.b.me{background:var(--me)}#signin .card{background:var(--panel);border:0;border-radius:22px}
 </style></head><body>
 <section id="signin" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
@@ -92,53 +147,98 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
   <p class="guest">Just looking? <a id="guestbtn" href="#">Try a few free questions without an account</a></p>
 </section>
 <section id="home" hidden>
-  <div class="logo"><i><svg viewBox="0 0 24 24"><path id="plane" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
-  <h2>Walk into your checkride <b>ready</b>.</h2>
-  <p class="tag">A talking mock oral exam built on the ACS. Answer out loud, get pushed with real follow ups, and finish with a debrief on what to study.</p>
-  <div class="card" id="offer">
-    <div class="price"><b>$10</b><span>one-time · no subscription</span></div>
-    <ul class="perks">
-      <li><b>250 exam questions</b> that never expire. Buy again anytime and they stack.</li>
-      <li><b>Realistic examiner voice</b> that sounds like a real DPE.</li>
-      <li><b>Answer out loud</b> with accurate voice-to-text.</li>
-    </ul>
-    <button class="btn" id="buy">Get 250 questions for $10</button>
-    <p class="free">Free trial: a few questions a day, plus a free taste of the PRO voice.</p>
-    <p class="free" style="font-size:12px">By purchasing you agree to our <a href="/terms.html">Terms</a> and <a href="/refunds.html">Refund Policy</a>. 6-day refund if you've used 15 or fewer questions.</p>
+ <div class="tp" id="tab-practice">
+  <div class="topline"><div class="logo"><i><svg viewBox="0 0 24 24"><path id="plane" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div><button class="avatar" id="avatarBtn" aria-label="Account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg></button></div>
+  <h1 class="large">Ready for your <b>oral</b>?</h1>
+  <p class="sub">A talking mock checkride that pushes back like a real DPE.</p>
+  <div class="sq hero">
+   <div class="lbl">Checkride</div>
+   <div class="seg" data-for="cert" role="radiogroup" aria-label="Checkride"><button data-v="private">Private</button><button data-v="instrument">Instrument</button><button data-v="commercial">Commercial</button></div>
+   <div class="lbl">Examiner</div>
+   <div class="seg" data-for="level" role="radiogroup" aria-label="Examiner difficulty"><button data-v="friendly">Friendly</button><button data-v="standard">Standard</button><button data-v="tough">Tough</button></div>
+   <p class="hint" id="lvlhint"></p>
+   <button class="rowbtn" id="opensetup"><span><b>Aircraft, airport &amp; focus</b><small id="setupSum"></small></span><span class="chev">›</span></button>
+   <button class="btn big" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 5 3.5z" fill="currentColor"/></svg>Start exam</button>
+   <p class="hint center" id="leftline"></p>
   </div>
-  <div class="card" id="acct" hidden>
-    <div id="out1"><p>You’re using the free trial without an account. <b>Sign in</b> to save your questions and progress.</p>
-      <button class="btn" id="gosignin" style="margin-top:8px;width:100%">Sign in</button></div>
-    <p id="amsg"></p>
-    <div id="in1" hidden><p>Signed in as <b id="who"></b></p><p id="qleft"></p>
-      <div class="links" style="margin-top:6px"><a id="admin" href="/admin.html" hidden>Admin</a><a id="addcode" href="#">Add an old code</a><a id="signout" href="#">Sign out</a><a id="delacct" href="#">Delete account</a></div></div>
+  <button class="sq widget" id="rankWidget" hidden><svg id="rwIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span class="wt"><b id="rwName"></b><small id="rwSub"></small></span><span class="chev">›</span></button>
+  <div class="sq offer" id="offer">
+   <div class="otop"><span class="pro">PRO</span><span class="oprice">$10 <small>one-time</small></span></div>
+   <p class="ohead">250 questions + the realistic examiner voice</p>
+   <ul class="perks"><li>Questions never expire, and packs stack</li><li>Answer out loud with accurate voice-to-text</li><li>6-day refund if you've used 15 or fewer</li></ul>
+   <button class="btn" id="buy">Get PRO for $10</button>
+   <p class="free">Free trial: a few questions a day, plus a taste of the PRO voice. By purchasing you agree to the <a href="/terms.html">Terms</a> and <a href="/refunds.html">Refund Policy</a>.</p>
   </div>
-  <div class="card" id="share" hidden>
-    <h3 class="ctitle">Share progress with your CFI</h3>
-    <p class="tip">Your CFI sees your rank, weak ACS areas and the questions you missed, so ground lessons hit the right stuff.</p>
-    <div id="linked"></div>
-    <label>Your name (what your CFI sees)<input id="myname" maxlength="60" placeholder="First and last name" autocomplete="name"></label>
-    <div class="row"><input id="cficode" placeholder="CFI code, like CFI-7K2MQ" maxlength="20" autocapitalize="characters"><button class="btn" id="linkbtn">Share</button></div>
-    <p class="tip" id="smsg2"></p>
-    <div class="cfibox"><span id="cfiyes" hidden>You're a CFI. Your code: <b id="mycfi"></b> · <a href="/cfi.html">Open CFI Hub →</a></span><a id="becfi" href="#">I'm a CFI: set up my CFI Hub</a></div>
+  <p class="fine">Study tool only, not FAA-endorsed. Always verify with your CFI.</p>
+ </div>
+
+ <div class="tp" id="tab-progress" hidden>
+  <h1 class="large">Progress</h1>
+  <div class="seg" data-for="cert" role="radiogroup" aria-label="Checkride"><button data-v="private">Private</button><button data-v="instrument">Instrument</button><button data-v="commercial">Commercial</button></div>
+  <div class="sq" id="prog" hidden>
+   <div class="rank"><b><svg id="rankIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span id="rankName"></span></b><span id="rankPct"></span></div>
+   <div class="bar big" title=""><i id="rankBar" style="width:0"></i></div>
+   <p class="tip" id="rankTip"></p>
   </div>
-  <div class="card">
-    <label>Certificate<select id="cert"><option value="private">Private Pilot</option><option value="instrument">Instrument Rating</option><option value="commercial">Commercial Pilot</option></select></label>
-    <label>Focus<select id="area"><option value="all">Everything (full oral)</option><option>Regulations and documents</option><option>Weather</option><option>Airspace</option><option>Aircraft systems</option><option>Performance and weight and balance</option><option>Navigation and flight planning</option><option>Aeromedical and ADM</option><option>Emergency procedures</option></select></label>
-    <label>Difficulty<select id="level"><option value="friendly">Friendly (hints, answer after 2 tries)</option><option value="standard" selected>Standard (answer after 4 tries)</option><option value="tough">Tough (no answers, 7 wrong fails)</option></select></label>
-    <label>Aircraft<select id="aircraft"><option value="Cessna 172 Skyhawk">Cessna 172 Skyhawk</option><option value="Cessna 152">Cessna 152</option><option value="Piper PA-28-161 Warrior">Piper Warrior (PA-28-161)</option><option value="Piper PA-28-181 Archer">Piper Archer (PA-28-181)</option><option value="Piper PA-28R Arrow (complex)">Piper Arrow (PA-28R, complex)</option><option value="Cessna 172RG Cutlass (complex)">Cessna 172RG Cutlass (complex)</option><option value="Diamond DA20">Diamond DA20</option><option value="Diamond DA40">Diamond DA40</option><option value="Cirrus SR20">Cirrus SR20</option><option value="">Other / generic trainer</option></select></label>
-    <label>Home airport<input id="airport" list="aplist" autocomplete="off" placeholder="Type an airport code, like KAPA" maxlength="80"><datalist id="aplist"></datalist></label>
-    <label id="codebox">Access code (leave blank for the free trial)<input id="code" type="password" autocomplete="off" placeholder="Optional"></label>
-    <button class="btn" id="start">Start exam</button>
+  <div class="sq" id="areasCard" hidden><div class="lbl">ACS areas</div><div class="areas" id="areas"></div></div>
+  <div class="sq empty" id="progEmpty"><svg class="badge big" viewBox="0 0 32 32" id="emptyBadge" aria-hidden="true"></svg><b>Rank up from Iron to Diamond</b><p>Sign in and answer questions to see your rank and a score for every ACS area.</p><button class="btn" id="progSignin">Sign in</button></div>
+ </div>
+
+ <div class="tp" id="tab-account" hidden>
+  <h1 class="large">Account</h1>
+  <div class="sq group" id="acct" hidden>
+   <div id="out1"><p>You're on the free trial without an account. Sign in to keep your questions and progress on any device.</p>
+    <button class="btn" id="gosignin">Sign in</button></div>
+   <div id="in1" hidden>
+    <div class="meRow"><div class="avatar lg" id="meInit"></div><div><b id="who"></b><small id="qleft"></small></div></div>
+   </div>
+   <p id="amsg"></p>
   </div>
-  <div class="card" id="prog" hidden>
-    <h3>My progress</h3>
-    <div class="rank"><b><svg id="rankIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span id="rankName"></span></b><span id="rankPct"></span></div>
-    <div class="bar big" title=""><i id="rankBar" style="width:0"></i></div>
-    <p class="tip" id="rankTip"></p>
-    <div class="areas" id="areas"></div>
+  <div class="sq group" id="share" hidden>
+   <div class="lbl">Share progress with your CFI</div>
+   <p class="tip">Your CFI sees your rank, weak ACS areas and the questions you missed.</p>
+   <div id="linked"></div>
+   <label>Your name<input id="myname" maxlength="60" placeholder="First and last name" autocomplete="name"></label>
+   <div class="row"><input id="cficode" placeholder="CFI code, like CFI-7K2MQ" maxlength="20" autocapitalize="characters" aria-label="CFI code"><button class="btn small" id="linkbtn">Share</button></div>
+   <p class="tip" id="smsg2"></p>
   </div>
-  <p class="fine">Study tool only, not FAA-endorsed. Always verify with your CFI.<br><a href="#" id="bug1">Report a bug</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="/refunds.html">Refunds</a></p>
+  <div class="sq list">
+   <span class="li" id="cfiyes" hidden><span>CFI code <b id="mycfi"></b></span><a href="/cfi.html">Open CFI Hub ›</a></span>
+   <a class="li" id="becfi" href="#"><span>I'm a CFI: set up my CFI Hub</span><span class="chev">›</span></a>
+   <a class="li" id="admin" href="/admin.html" hidden><span>Admin dashboard</span><span class="chev">›</span></a>
+   <a class="li" id="addcode" href="#"><span>Add an old access code</span><span class="chev">›</span></a>
+   <label class="li stack" id="codebox">Access code (for guests who bought one)<input id="code" type="password" autocomplete="off" placeholder="DPE-XXXX-XXXX-XXXX"></label>
+  </div>
+  <div class="sq list">
+   <a class="li" href="#" id="bug1"><span>Report a bug</span><span class="chev">›</span></a>
+   <a class="li" href="/terms.html"><span>Terms of Service</span><span class="chev">›</span></a>
+   <a class="li" href="/privacy.html"><span>Privacy Policy</span><span class="chev">›</span></a>
+   <a class="li" href="/refunds.html"><span>Refund Policy</span><span class="chev">›</span></a>
+  </div>
+  <div class="sq list" id="acctDanger" hidden>
+   <a class="li" id="signout" href="#"><span>Sign out</span></a>
+   <a class="li danger" id="delacct" href="#"><span>Delete account</span></a>
+  </div>
+  <p class="fine">Study tool only, not FAA-endorsed. Always verify with your CFI.</p>
+ </div>
+
+ <nav class="tabbar" aria-label="Sections">
+  <button data-tab="practice" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor"/></svg><span>Practice</span></button>
+  <button data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16V10M12 16V5M17 16v-8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg><span>Progress</span></button>
+  <button data-tab="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg><span>Account</span></button>
+ </nav>
+
+ <div class="sheet" id="setupSheet" hidden>
+  <div class="scrim" data-close></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-label="Exam setup">
+   <div class="grab"></div>
+   <div class="sheethead"><b>Exam setup</b><button class="link" data-close>Done</button></div>
+   <div class="hidden-selects"><select id="cert"><option value="private">Private Pilot</option><option value="instrument">Instrument Rating</option><option value="commercial">Commercial Pilot</option></select><select id="level"><option value="friendly">Friendly (hints, answer after 2 tries)</option><option value="standard" selected>Standard (answer after 4 tries)</option><option value="tough">Tough (no answers, 7 wrong fails)</option></select></div>
+   <label>Aircraft<select id="aircraft"><option value="Cessna 172 Skyhawk">Cessna 172 Skyhawk</option><option value="Cessna 152">Cessna 152</option><option value="Piper PA-28-161 Warrior">Piper Warrior (PA-28-161)</option><option value="Piper PA-28-181 Archer">Piper Archer (PA-28-181)</option><option value="Piper PA-28R Arrow (complex)">Piper Arrow (PA-28R, complex)</option><option value="Cessna 172RG Cutlass (complex)">Cessna 172RG Cutlass (complex)</option><option value="Diamond DA20">Diamond DA20</option><option value="Diamond DA40">Diamond DA40</option><option value="Cirrus SR20">Cirrus SR20</option><option value="">Other / generic trainer</option></select></label>
+   <label>Home airport<input id="airport" list="aplist" autocomplete="off" placeholder="Type an airport code, like KAPA" maxlength="80"><datalist id="aplist"></datalist></label>
+   <label>Focus<select id="area"><option value="all">Everything (full oral)</option><option>Regulations and documents</option><option>Weather</option><option>Airspace</option><option>Aircraft systems</option><option>Performance and weight and balance</option><option>Navigation and flight planning</option><option>Aeromedical and ADM</option><option>Emergency procedures</option></select></label>
+  </div>
+ </div>
 </section>
 <section id="exam" hidden>
   <div class="top"><div class="logo" id="homeBtn" role="button" tabindex="0" title="Back to home" style="cursor:pointer"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
@@ -165,7 +265,7 @@ const player=new Audio(),log=$("log");
 player.defaultPlaybackRate=1.15;
 let turns=[],cfg={},active=false,busy=false,rec=null,listening=false,ttsOK=null,last="",sc={correct:0,partial:0,wrong:0};
 $("code").value=localStorage.getItem("dpe_code")||"";
-try{const s=JSON.parse(localStorage.getItem("dpe_setup")||"{}");if(s.plane!=null)$("aircraft").value=s.plane;if(s.airport)$("airport").value=s.airport;if(s.gender)$("gender").value=s.gender}catch(e){}
+try{const s=JSON.parse(localStorage.getItem("dpe_setup")||"{}");if(s.plane!=null)$("aircraft").value=s.plane;if(s.cert)$("cert").value=s.cert;if(s.level)$("level").value=s.level;if(s.area)$("area").value=s.area;if(s.airport)$("airport").value=s.airport;if(s.gender)$("gender").value=s.gender}catch(e){}
 $("gender").onchange=()=>{try{const s=JSON.parse(localStorage.getItem("dpe_setup")||"{}");s.gender=$("gender").value;localStorage.setItem("dpe_setup",JSON.stringify(s))}catch(e){}};
 // Home airport autocomplete: loads the airport list once, then shows the 20 best matches as you type.
 let APS=null;
@@ -233,7 +333,7 @@ $("buy").onclick=buy;
 function paywall(kind){const out=kind==="credits_out";
   const d=bubble("sys",out?"You’ve used all your questions. Buy "+PACK+" more for "+PRICE+". They’re added to your code.":"Free trial used up. Buy "+PACK+" questions for "+PRICE+" and get the realistic examiner voice with no daily limit.");
   const a=document.createElement("button");a.className="btn";a.textContent=out?"Buy "+PACK+" more ("+PRICE+")":"Buy "+PACK+" questions ("+PRICE+")";a.onclick=buy;d.appendChild(a);
-  const b=document.createElement("button");b.className="btn ghost";b.textContent="I have a code";b.onclick=()=>{view("home");$("code").focus()};d.appendChild(b)}
+  const b=document.createElement("button");b.className="btn ghost";b.textContent="I have a code";b.onclick=()=>{view("home");tab("account");$("code").focus()};d.appendChild(b)}
 // Short running summary of the whole exam. Only the last few turns are sent to the AI,
 // so this is how the examiner remembers older questions and scores for the debrief.
 let areas={},asked=[],retryBox=null,TIER="free",lastPro=null,hadSample=false,proHello=false,upsold=false; // TIER: free trial or paid, from the server
@@ -270,7 +370,10 @@ function send(t,label){t=(t||"").trim();if(!t||busy||!active)return;stopAudio();
   const p=turns[turns.length-1];if(p&&p.role==="user")p.content+="\n"+t;else turns.push({role:"user",content:t});$("txt").value="";turn()}
 // ---------- Accounts (Supabase login by emailed code) ----------
 let SBC=null,TOKEN="",ME=null;
-function showAcct(){const on=!!ME;$("out1").hidden=on;$("in1").hidden=!on;$("codebox").hidden=on;if(!on)$("prog").hidden=true;
+function showAcct(){const on=!!ME;$("out1").hidden=on;$("in1").hidden=!on;$("codebox").hidden=on;$("acctDanger").hidden=!on;if(!on)progOff();
+  $("meInit").textContent=on?((ME.name||ME.email||"?").trim()[0]||"?").toUpperCase():"";
+  $("avatarBtn").innerHTML=on?`<span style="font-size:16px">${(((ME.name||ME.email||"?").trim()[0])||"?").toUpperCase().replace(/[<>&]/g,"")}</span>`:$("avatarBtn").dataset.icon||$("avatarBtn").innerHTML;
+  leftLine();
   if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free trial (buy questions anytime, they’re added to your account)";$("admin").hidden=!ME.admin;$("code").value=ME.code}$("offer").hidden=!!(ME&&ME.credits>0);showShare()}
 // ---------- Share with CFI / CFI setup ----------
 function showShare(){const on=!!ME&&ME.cfis!==undefined;$("share").hidden=!on;if(!on)return;
@@ -321,15 +424,37 @@ $("addcode").onclick=async()=>{const c=prompt("Paste your old access code (DPE-X
 $("delacct").onclick=async()=>{if(!confirm("Delete your account? Your questions and progress will be gone for good."))return;
   const r=await fetch("/api/me",{method:"DELETE",headers:{Authorization:"Bearer "+TOKEN}});
   if(r.ok){await SBC.auth.signOut();ME=null;TOKEN="";localStorage.removeItem("dpe_code");$("code").value="";showAcct();sessionStorage.removeItem("dpe_guest");view("signin");$("smsg").textContent="Your account was deleted."}else $("amsg").textContent="⚠ Couldn’t delete. Try again."};
+// ---------- Tabs, segmented controls, setup sheet ----------
+$("avatarBtn").dataset.icon=$("avatarBtn").innerHTML;
+function tab(n){document.querySelectorAll(".tp").forEach(t=>t.hidden=t.id!=="tab-"+n);
+  document.querySelectorAll(".tabbar button").forEach(b=>{const on=b.dataset.tab===n;b.classList.toggle("on",on);b.setAttribute("aria-current",on?"page":"false")});
+  try{sessionStorage.setItem("dpe_tab",n)}catch(e){}scrollTo(0,0);if(n==="progress"&&TOKEN)loadProgress()}
+document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$("avatarBtn").onclick=()=>tab("account");$("rankWidget").onclick=()=>tab("progress");
+$("progSignin").onclick=()=>{view("signin");$("email").focus()};
+const LV={friendly:"Gives hints, and the answer after 2 tries.",standard:"Like a real checkride. Gives the answer after 4 tries.",tough:"No hints, no answers. 7 wrong and you fail."};
+function syncSeg(){document.querySelectorAll(".seg").forEach(g=>{const v=$(g.dataset.for).value;g.querySelectorAll("button").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);b.setAttribute("role","radio");b.setAttribute("aria-checked",on)})});
+  $("lvlhint").textContent=LV[$("level").value]||""}
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{const sel=$(b.closest(".seg").dataset.for);if(sel.value===b.dataset.v)return;sel.value=b.dataset.v;sel.dispatchEvent(new Event("change"));syncSeg()});
+["cert","level"].forEach(id=>$(id).addEventListener("change",syncSeg));
+function setupSum(){const pl=$("aircraft").selectedOptions[0].text.replace(/\s*\(.*\)/,""),ap=($("airport").value.trim().split(" ")[0]||"No home airport"),fo=$("area").value==="all"?"Full oral":$("area").value;
+  $("setupSum").textContent=[pl,ap,fo].join(" · ")}
+$("opensetup").onclick=()=>{$("setupSheet").hidden=false;setTimeout(()=>$("aircraft").focus(),50)};
+$("setupSheet").addEventListener("click",e=>{if(e.target.closest("[data-close]")){$("setupSheet").hidden=true;setupSum();$("opensetup").focus()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("setupSheet").hidden){$("setupSheet").hidden=true;setupSum()}});
+["aircraft","area"].forEach(id=>$(id).addEventListener("change",setupSum));$("airport").addEventListener("change",setupSum);
+function leftLine(){$("leftline").textContent=ME&&ME.credits>0?ME.credits+" PRO questions left":"Free trial · a few questions a day"}
+syncSeg();setupSum();leftLine();try{const t=sessionStorage.getItem("dpe_tab");if(t)tab(t)}catch(e){}
 // ---------- Progress bars and rank ----------
 // Rank badge: a faceted gem in the tier's metal color.
 const TIERS={Iron:["#9aa1ab","#5d636c"],Bronze:["#e09a5f","#8a4f22"],Silver:["#eef2f7","#8d97a5"],Gold:["#ffe08a","#c48a12"],Platinum:["#b8f1ea","#3f9e96"],Diamond:["#cfe4ff","#4f8cff"]};
-function badge(t){const c=TIERS[t]||TIERS.Iron,id="g"+t;
+let BID=0;function badge(t){const c=TIERS[t]||TIERS.Iron,id="g"+t+(BID++);
   return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs>`+
   `<path d="M16 2 28 9v14L16 30 4 23V9z" fill="url(#${id})" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`+
   `<path d="M16 2v28M4 9l12 7 12-7M4 23l12-7 12 7" stroke="rgba(255,255,255,.35)" stroke-width="1" fill="none"/>`+
   `<path d="M16 7 23 11v10l-7 4-7-4V11z" fill="rgba(255,255,255,.18)"/>`}
-async function loadProgress(){if(!TOKEN){$("prog").hidden=true;return}
+function progOff(){$("prog").hidden=true;$("areasCard").hidden=true;$("progEmpty").hidden=false;$("rankWidget").hidden=true}
+async function loadProgress(){if(!TOKEN){progOff();return}
   try{const r=await fetch("/api/progress?cert="+$("cert").value,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(!r.ok)throw 0;
     $("prog").hidden=false;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);$("rankPct").textContent=j.readiness+"% ready";$("rankBar").style.width=j.readiness+"%";
     $("rankBar").parentNode.title="Overall readiness "+j.readiness+"% ("+j.total+" answers)";
@@ -339,14 +464,17 @@ async function loadProgress(){if(!TOKEN){$("prog").hidden=true;return}
     j.areas.forEach(a=>{const d=document.createElement("div");d.className="ar"+(a.pct==null?" none":"");
       const n=document.createElement("span");n.textContent=a.name;const v=document.createElement("small");v.textContent=a.pct==null?"not tried":a.pct+"%  ·  "+a.answered+" answered";
       const b=document.createElement("div");b.className="bar";b.title=a.name+": "+(a.pct==null?"no answers yet":a.pct+"% on recent answers, "+a.answered+" answered");const f=document.createElement("i");f.style.width=(a.pct||0)+"%";b.appendChild(f);
-      d.append(n,v,b);$("areas").appendChild(d)})}
-  catch(e){$("prog").hidden=true}}
+      d.append(n,v,b);$("areas").appendChild(d)});
+    $("areasCard").hidden=false;$("progEmpty").hidden=true;
+    $("rankWidget").hidden=false;$("rwIcon").innerHTML=badge(j.rank);$("rwName").textContent=j.rank+" · "+j.readiness+"% ready";
+    $("rwSub").textContent=!j.total?"Answer a few questions to start ranking up":j.weakest&&j.weakest.pct<70?"Work on "+j.weakest.name.toLowerCase():j.next?"Next: "+j.next.name+" at "+j.next.at+"%":"Top rank"}
+  catch(e){progOff()}}
 $("cert").addEventListener("change",loadProgress);
 // keep the login token fresh for long exams
 setInterval(async()=>{if(SBC){const {data}=await SBC.auth.getSession();if(data.session)TOKEN=data.session.access_token}},240000);
 $("start").onclick=()=>{localStorage.setItem("dpe_code",$("code").value);
   cfg={cert:$("cert").value,area:$("area").value,level:$("level").value,plane:$("aircraft").value,airport:$("airport").value.trim()};
-  try{localStorage.setItem("dpe_setup",JSON.stringify({plane:cfg.plane,airport:cfg.airport,gender:$("gender").value}))}catch(e){}
+  try{localStorage.setItem("dpe_setup",JSON.stringify({plane:cfg.plane,airport:cfg.airport,gender:$("gender").value,cert:cfg.cert,level:cfg.level,area:cfg.area}))}catch(e){}
   turns=[{role:"user",content:"Begin the exam now."}];TIER="free";hadSample=proHello=upsold=false;lastPro=null;$("pro").hidden=true;sc={correct:0,partial:0,wrong:0};areas={};asked=[];retryBox=null;tally();active=true;log.innerHTML="";
   unlock();view("exam");bubble("sys",[$("cert").selectedOptions[0].text,$("aircraft").selectedOptions[0].text,cfg.airport.split(" ")[0],$("area").value,$("level").value].filter(Boolean).join(" | "));turn()};
 $("exit").onclick=()=>{stopAudio();try{if(mr&&mr.state==="recording")mr.stop();else if(listening)rec.stop()}catch(e){}active=false;view("home");if(TOKEN)loadMe()};
