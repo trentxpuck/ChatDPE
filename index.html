@@ -339,17 +339,19 @@ function paywall(kind){const out=kind==="credits_out";
   const b=document.createElement("button");b.className="btn ghost";b.textContent="I have a code";b.onclick=()=>{view("home");tab("account");$("code").focus()};d.appendChild(b)}
 // Short running summary of the whole exam. Only the last few turns are sent to the AI,
 // so this is how the examiner remembers older questions and scores for the debrief.
-let areas={},asked=[],retryBox=null,TIER="free",lastPro=null,hadSample=false,proHello=false,upsold=false; // TIER: free trial or paid, from the server
+let tasks={},areas={},asked=[],retryBox=null,TIER="free",lastPro=null,hadSample=false,proHello=false,upsold=false; // TIER: free trial or paid, from the server
 function summary(){
   const a=Object.entries(areas).map(([k,v])=>`${k}: ${v.correct} correct, ${v.partial} partial, ${v.wrong} wrong`).join("; ");
-  return(a?"Results by area: "+a+"\n":"")+(asked.length>6?"Questions already asked (do not repeat): "+asked.slice(0,-6).slice(-40).join(" | "):"")}
+  const tk=Object.entries(tasks).map(([k,n])=>n>1?k+" x"+n:k).join(", ");
+  return(a?"Results by area: "+a+"\n":"")+(tk?"ACS tasks covered: "+tk+"\n":"")+(asked.length>6?"Questions already asked (do not repeat): "+asked.slice(0,-6).slice(-40).join(" | "):"")}
 async function turn(){
   busy=true;setUI();const d=bubble("ex","…");
   try{const r=await api("/api/chat",{...cfg,messages:turns.slice(-13),summary:summary(),wrongs:sc.wrong});let j;try{j=await r.json()}catch(e){j={error:"retry"}}
     if(r.status===402){d.remove();turns.pop();active=false;busy=false;setUI();return paywall(j.error)}
     if(!r.ok||!j.text)throw new Error(j.error||"retry");
     turns.push({role:"assistant",content:j.text});
-    const m=j.text.match(/\[\[SCORE:(\w+)\|AREA:([^\]]*)\]\]/);
+    const m=j.text.match(/\[\[SCORE:(\w+)\|AREA:([^\]|]*)(?:\|TASK:([^\]]*))?\]\]/);
+    if(m&&m[3]){const tk=m[3].trim().toUpperCase().replace(/[^IVX.A-H]/g,"").slice(0,8);if(tk)tasks[tk]=(tasks[tk]||0)+1}
     if(m&&sc[m[1]]!==undefined){sc[m[1]]++;tally();const k=m[2].trim().toLowerCase().slice(0,40)||"general";(areas[k]=areas[k]||{correct:0,partial:0,wrong:0})[m[1]]++}
     last=j.text.replace(/\[\[SCORE:[^\]]*\]\]/g,"").trim();d.textContent=last;
     const q=last.match(/[^.!?]*\?/g);if(q)asked.push(q[q.length-1].trim().slice(0,120));
@@ -482,7 +484,7 @@ setInterval(async()=>{if(SBC){const {data}=await SBC.auth.getSession();if(data.s
 $("start").onclick=()=>{localStorage.setItem("dpe_code",$("code").value);
   cfg={cert:$("cert").value,area:$("area").value,level:$("level").value,plane:$("aircraft").value,airport:$("airport").value.trim()};
   try{localStorage.setItem("dpe_setup",JSON.stringify({plane:cfg.plane,airport:cfg.airport,gender:$("gender").value,cert:cfg.cert,level:cfg.level,area:cfg.area}))}catch(e){}
-  turns=[{role:"user",content:"Begin the exam now."}];TIER="free";hadSample=proHello=upsold=false;lastPro=null;$("pro").hidden=true;sc={correct:0,partial:0,wrong:0};areas={};asked=[];retryBox=null;tally();active=true;log.innerHTML="";
+  turns=[{role:"user",content:"Begin the exam now."}];TIER="free";hadSample=proHello=upsold=false;lastPro=null;$("pro").hidden=true;sc={correct:0,partial:0,wrong:0};areas={};asked=[];tasks={};retryBox=null;tally();active=true;log.innerHTML="";
   unlock();view("exam");bubble("sys",[$("cert").selectedOptions[0].text,$("aircraft").selectedOptions[0].text,cfg.airport.split(" ")[0],$("area").value,$("level").value].filter(Boolean).join(" | "));turn()};
 $("exit").onclick=()=>{stopAudio();try{if(mr&&mr.state==="recording")mr.stop();else if(listening)rec.stop()}catch(e){}active=false;view("home");if(TOKEN)loadMe()};
 $("send").onclick=()=>send($("txt").value);
