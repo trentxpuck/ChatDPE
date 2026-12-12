@@ -21,7 +21,7 @@ input,select{font:inherit;color:var(--ink);background:#0d1829;border:1px solid v
 .st{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .st>button{all:unset;cursor:pointer;display:grid;grid-template-columns:44px 1.4fr 1fr 1fr 1.4fr 20px;gap:14px;align-items:center;padding:14px 16px;width:100%;box-sizing:border-box}
 .st>button:focus-visible{outline:2px solid var(--acc)}
-.nm b{display:block}.nm small,.cell small{color:var(--mute);display:block;font-size:12px}
+.nm b{display:flex;align-items:center;gap:8px}.pfp{flex:none;width:26px;height:26px;border-radius:50%;background:#2c2c2e center/cover;display:inline-grid;place-items:center;font-size:12px;color:var(--mute)}.nm small,.cell small{color:var(--mute);display:block;font-size:12px}
 .bar{height:8px;border-radius:6px;background:#0d1829;border:1px solid var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--acc)}
 .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;margin:2px 4px 2px 0}
 .chip.bad{border-color:rgba(255,107,94,.5);color:var(--bad)}.chip.mid{border-color:rgba(245,213,71,.45);color:var(--mid)}.chip.ok{border-color:rgba(61,220,151,.45);color:var(--ok)}
@@ -75,7 +75,7 @@ function draw(){
   $("list").innerHTML=L.map(s=>{const m=main(s);const weak=m?(m.weak||[]):[];
     return `<div class="st${openId===s.id?" open":""}" data-id="${s.id}"><button aria-expanded="${openId===s.id}">
       <span>${badge(m?m.rank:"Iron")}</span>
-      <span class="nm"><b>${esc(s.name||s.email)}</b><small>${esc(s.name?s.email:"")}${m?" · "+esc(m.label):""}</small><small class="mob">${m?esc(m.rank)+" · ":""}<span class="${stale(s)?"stale":""}">${ago(s.lastActive)}</span></small></span>
+      <span class="nm"><b><span class="pfp" style="${s.avatar&&/^data:image\//.test(s.avatar)?`background-image:url('${s.avatar}')`:""}">${s.avatar?"":esc(((s.name||s.email||"?").trim()[0]||"?").toUpperCase())}</span>${esc(s.name||s.email)}</b><small>${esc(s.name?s.email:"")}${m?" · "+esc(m.label):""}</small><small class="mob">${m?esc(m.rank)+" · ":""}<span class="${stale(s)?"stale":""}">${ago(s.lastActive)}</span></small></span>
       <span class="cell"><b>${m?m.rank:"No answers yet"}</b><small>${m?(m.next?m.readiness+"% to "+esc(m.next.name):"Top rank"):""}</small>${m?`<div class="bar"><i style="width:${m.readiness}%"></i></div>`:""}</span>
       <span class="cell"><b class="${stale(s)?"stale":""}">${ago(s.lastActive)}</b><small>${s.thisWeek} answered this week · ${s.total} total</small></span>
       <span class="cell weak">${weak.length?weak.map(a=>`<span class="chip ${cls(a.acc)}">${esc(a.name)} ${a.acc}%</span>`).join(""):m&&m.total?`<span class="chip ok">No weak areas</span>`:`<small>Hasn't practiced yet</small>`}</span>

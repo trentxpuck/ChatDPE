@@ -35,7 +35,7 @@ module.exports = async (req, res) => {
     if (!links.length) return res.json({ cfiCode: me.cfi_code, name: me.display_name || "", students: [] });
     const ids = links.map(l => l.student_id);
     const [profs, rows] = await Promise.all([
-      L.sb("profiles?select=id,email,display_name,last_seen&id=in.(" + ids.join(",") + ")"),
+      L.sb("profiles?select=id,email,display_name,last_seen,avatar&id=in.(" + ids.join(",") + ")").catch(() => L.sb("profiles?select=id,email,display_name,last_seen&id=in.(" + ids.join(",") + ")")),
       P.rowsFor("user_id=in.(" + ids.join(",") + ")")
     ]);
     const byUser = {};
@@ -53,7 +53,7 @@ module.exports = async (req, res) => {
         when: r.created_at, cert: CERTS[r.cert] || r.cert, area: (P.AREAS.find(a => a[0] === P.bucket(r.area)) || [0, r.area])[1],
         result: r.result, question: r.question, answer: r.answer }));
       const lastActive = mine[0] ? mine[0].created_at : p.last_seen;
-      return { id: p.id, name: p.display_name || "", email: p.email, linkedAt: (links.find(l => l.student_id === p.id) || {}).created_at,
+      return { id: p.id, name: p.display_name || "", email: p.email, avatar: p.avatar || null, linkedAt: (links.find(l => l.student_id === p.id) || {}).created_at,
         lastActive, thisWeek: mine.filter(r => new Date(r.created_at) > weekAgo).length, total: mine.length,
         mainCert: order[0] || null, byCert, missed };
     }).sort((a, b) => new Date(b.lastActive || 0) - new Date(a.lastActive || 0));

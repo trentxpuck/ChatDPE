@@ -82,7 +82,7 @@ body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",
 .large{font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:10px 0 0}.large b{color:var(--acc)}
 .sub{margin:-6px 0 4px;color:var(--mute);font-size:16px}
 .sq{background:var(--panel);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;border:0}
-@supports (corner-shape:squircle){.sq,.btn.big,.seg,.avatar,.rowbtn{corner-shape:squircle}.sq{border-radius:34px}.btn.big{border-radius:26px}.seg{border-radius:18px}.rowbtn{border-radius:22px}}
+@supports (corner-shape:squircle){.sq,.btn.big,.seg,.rowbtn{corner-shape:squircle}.avatar{corner-shape:round}.sq{border-radius:34px}.btn.big{border-radius:26px}.seg{border-radius:18px}.rowbtn{border-radius:22px}}
 .lbl{font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:-4px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#2c2c2e;border-radius:12px;padding:3px;gap:2px}
 .seg button{border:0;background:transparent;color:var(--ink);font:600 15px/1 inherit;font-family:inherit;padding:10px 4px;border-radius:9px;cursor:pointer;transition:background .15s}
@@ -94,8 +94,8 @@ body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",
 .btn{border-radius:14px;font-family:inherit}
 .btn.big{height:58px;font-size:19px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 8px 30px rgba(255,176,32,.25)}
 .btn.big svg{width:18px;height:18px}.btn.small{width:auto;height:44px;padding:0 18px;font-size:16px}
-.avatar{width:38px;height:38px;border-radius:50%;background:#2c2c2e;border:0;color:var(--ink);display:grid;place-items:center;cursor:pointer;font-weight:700}
-.avatar svg{width:20px;height:20px;color:#aeaeb2}.avatar.lg{width:54px;height:54px;font-size:22px;background:linear-gradient(135deg,#ffc24a,#ff9a1a);color:#1a1200}
+.avatar{flex:none;aspect-ratio:1/1;overflow:hidden;background-size:cover;background-position:center;width:38px;height:38px;border-radius:50%;background:#2c2c2e;border:0;color:var(--ink);display:grid;place-items:center;cursor:pointer;font-weight:700}
+.avatar svg{width:20px;height:20px;color:#aeaeb2}.avatar.lg{width:64px;height:64px;min-width:64px;font-size:26px;background:linear-gradient(135deg,#ffc24a,#ff9a1a);color:#1a1200}
 .widget{flex-direction:row;align-items:center;gap:14px;border:0;color:var(--ink);cursor:pointer;text-align:left;font:inherit;padding:14px 18px}
 .widget .badge{width:46px;height:46px;flex:none}.wt .cap{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin:0 0 1px}.wt{flex:1}.wt b{font-size:17px}
 .offer{background:linear-gradient(160deg,#2a2110 0%,#1c1c1e 55%);gap:10px}
@@ -196,7 +196,9 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <div id="out1"><p>You're on the free trial without an account. Sign in to keep your questions and progress on any device.</p>
     <button class="btn" id="gosignin">Sign in</button></div>
    <div id="in1" hidden>
-    <div class="meRow"><div class="avatar lg" id="meInit"></div><div><b id="who"></b><small id="qleft"></small></div></div>
+    <div class="meRow"><button class="avatar lg" id="meInit" aria-label="Change profile photo"></button><div><b id="who"></b><small id="qleft"></small>
+      <div class="links" style="margin-top:4px"><a href="#" id="photoBtn">Add photo</a><a href="#" id="photoDel" hidden>Remove</a></div></div></div>
+    <input type="file" id="photoIn" accept="image/*" hidden>
    </div>
    <p id="amsg"></p>
   </div>
@@ -379,8 +381,8 @@ function send(t,label){t=(t||"").trim();if(!t||busy||!active)return;stopAudio();
 // ---------- Accounts (Supabase login by emailed code) ----------
 let SBC=null,TOKEN="",ME=null;
 function showAcct(){const on=!!ME;$("out1").hidden=on;$("in1").hidden=!on;$("codebox").hidden=on;$("acctDanger").hidden=!on;if(!on)progOff();
-  $("meInit").textContent=on?((ME.name||ME.email||"?").trim()[0]||"?").toUpperCase():"";
-  $("avatarBtn").innerHTML=on?`<span style="font-size:16px">${(((ME.name||ME.email||"?").trim()[0])||"?").toUpperCase().replace(/[<>&]/g,"")}</span>`:$("avatarBtn").dataset.icon||$("avatarBtn").innerHTML;
+  paintAvatar($("meInit"),on);paintAvatar($("avatarBtn"),on);
+  if(on){$("photoBtn").textContent=ME.avatar?"Change photo":"Add photo";$("photoDel").hidden=!ME.avatar}
   leftLine();
   if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free trial (buy questions anytime, they’re added to your account)";$("admin").hidden=!ME.admin;$("code").value=ME.code}$("offer").hidden=!!(ME&&ME.credits>0);showShare()}
 // ---------- Share with CFI / CFI setup ----------
@@ -432,6 +434,22 @@ $("addcode").onclick=async()=>{const c=prompt("Paste your old access code (DPE-X
 $("delacct").onclick=async()=>{if(!confirm("Delete your account? Your questions and progress will be gone for good."))return;
   const r=await fetch("/api/me",{method:"DELETE",headers:{Authorization:"Bearer "+TOKEN}});
   if(r.ok){await SBC.auth.signOut();ME=null;TOKEN="";localStorage.removeItem("dpe_code");$("code").value="";showAcct();sessionStorage.removeItem("dpe_guest");view("signin");$("smsg").textContent="Your account was deleted."}else $("amsg").textContent="⚠ Couldn’t delete. Try again."};
+// ---------- Profile photo ----------
+function paintAvatar(el,on){const ini=on?(((ME.name||ME.email||"?").trim()[0])||"?").toUpperCase():"";
+  if(on&&ME.avatar){el.style.background=`#2c2c2e url("${ME.avatar}") center/cover no-repeat`;el.textContent=""}
+  else{el.style.background="";if(on){el.textContent=ini}else if(el.id==="avatarBtn"&&el.dataset.icon)el.innerHTML=el.dataset.icon;else el.textContent=""}}
+// Crop to a square, shrink to 192px and compress, all in the browser, so uploads are tiny.
+async function squarePhoto(file){const url=URL.createObjectURL(file);try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+  const n=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement("canvas");c.width=c.height=192;const x=c.getContext("2d");
+  x.drawImage(img,(img.naturalWidth-n)/2,(img.naturalHeight-n)/2,n,n,0,0,192,192);
+  let q=.85,d=c.toDataURL("image/jpeg",q);while(d.length>85000&&q>.4){q-=.1;d=c.toDataURL("image/jpeg",q)}return d}finally{URL.revokeObjectURL(url)}}
+const pickPhoto=e=>{if(e)e.preventDefault();if(ME)$("photoIn").click()};
+$("photoBtn").onclick=pickPhoto;$("meInit").onclick=pickPhoto;
+$("photoIn").onchange=async()=>{const f=$("photoIn").files[0];$("photoIn").value="";if(!f)return;
+  if(!/^image\//.test(f.type)){$("amsg").textContent="Pick a photo file.";return}
+  $("amsg").textContent="Uploading photo…";try{const d=await squarePhoto(f);const j=await meCall({avatar:d});
+    $("amsg").textContent=j&&j.avatar?"":"⚠ Couldn’t save the photo. Try again."}catch(e){$("amsg").textContent="⚠ That photo couldn’t be opened. Try a JPG or PNG."}};
+$("photoDel").onclick=async e=>{e.preventDefault();if(!confirm("Remove your profile photo?"))return;await meCall({avatar:null})};
 // ---------- Tabs, segmented controls, setup sheet ----------
 $("avatarBtn").dataset.icon=$("avatarBtn").innerHTML;
 function tab(n){document.querySelectorAll(".tp").forEach(t=>t.hidden=t.id!=="tab-"+n);

@@ -45,8 +45,12 @@ module.exports = async (req, res) => {
     }
     const body = req.body || {};
     const patch = { last_seen: new Date().toISOString(), email: u.email };
+    // Profile picture: a small square JPEG made in the browser (data URL), or null to remove it.
+    if (body.avatar === null) patch.avatar = null;
+    else if (typeof body.avatar === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(body.avatar) && body.avatar.length < 90000) patch.avatar = body.avatar;
     if (typeof body.name === "string") patch.display_name = body.name.replace(/[<>\r\n]/g, "").trim().slice(0, 60) || null;
-    await L.sb("profiles?id=eq." + u.id, { method: "PATCH", body: patch }).catch(() => {});
+    await L.sb("profiles?id=eq." + u.id, { method: "PATCH", body: patch }).catch(async () => {
+      delete patch.avatar; await L.sb("profiles?id=eq." + u.id, { method: "PATCH", body: patch }).catch(() => {}); });
     let notice = null;
     // Link this student to a CFI by the CFI's code (the student chooses to share their progress).
     if (body.linkCfi) {
@@ -62,6 +66,8 @@ module.exports = async (req, res) => {
     try {
       const p2 = (await L.sb("profiles?select=display_name,is_cfi,cfi_code&id=eq." + u.id))[0] || {};
       extra = { name: p2.display_name || "", isCfi: !!p2.is_cfi, cfiCode: p2.cfi_code || null };
+      const av = await L.sb("profiles?select=avatar&id=eq." + u.id).catch(() => null);
+      extra.avatar = av && av[0] ? av[0].avatar || null : null;
       const links = await L.sb("cfi_links?select=cfi_id&student_id=eq." + u.id);
       if (links.length) {
         const ids = links.map(l => l.cfi_id).join(",");
