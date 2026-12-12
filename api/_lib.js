@@ -54,7 +54,7 @@ async function fulfill(sid) {
     await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "content-type": "application/json" },
-      body: JSON.stringify({ from: process.env.RESEND_FROM, to: email, subject: "Your Chat DPE access code",
+      body: JSON.stringify({ from: process.env.RESEND_FROM, reply_to: process.env.SUPPORT_EMAIL || "support@chatdpe.io", to: email, subject: "Your Chat DPE access code",
         text: `Thanks for your purchase!\n\nYour access code: ${code}\n\n${PER} questions were added. Open Chat DPE, paste the code on the home screen, and start your mock oral. When you run out, buy more with the same code and they stack.\n\nStudy tool only. Always verify with your CFI.` })
     }).catch(() => {});
   }
