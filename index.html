@@ -108,7 +108,7 @@ body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",
 .tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(22,22,24,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);z-index:20}
 .tabbar button{flex:1;max-width:140px;border:0;background:none;color:#8e8e93;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px/1 inherit;font-family:inherit;cursor:pointer;padding:4px 0}
 .tabbar svg{width:25px;height:25px}.tabbar button.on{color:var(--acc)}
-#prog .rank b{font-size:28px}#prog .badge{width:52px;height:52px}
+#prog .rank b{font-size:28px}#rankName{font-size:26px;font-weight:800;color:var(--ink)}#prog .badge{width:52px;height:52px}
 .empty{align-items:center;text-align:center;padding:28px 22px}.empty p{color:var(--mute);margin:0}.empty b{font-size:19px}.badge.big{width:72px;height:72px}
 .group p{margin:0}.meRow{display:flex;align-items:center;gap:14px}.meRow b{font-size:17px;display:block;word-break:break-all}.meRow small{color:var(--mute);font-size:14px}
 .list{padding:0;gap:0;overflow:hidden}
@@ -122,7 +122,9 @@ label{gap:6px}
 .sheet .panel{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:#1c1c1e;border-radius:22px 22px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;animation:up .28s cubic-bezier(.2,.9,.3,1)}
 .grab{width:38px;height:5px;border-radius:3px;background:#48484a;margin:0 auto 2px}.sheethead{display:flex;justify-content:space-between;align-items:center;font-size:17px}
 .link{background:none;border:0;color:var(--acc);font:600 17px/1 inherit;font-family:inherit;cursor:pointer}
-.hidden-selects{display:none}.panel label,#share label{flex-direction:column;align-items:stretch;color:var(--mute);font-size:13px}.panel input,.panel select,#share input{width:100%}
+.hidden-selects{display:none}
+.bar.tick{position:relative;overflow:visible}.bar.tick i{border-radius:6px}.bar.tick:after{content:"";position:absolute;left:75%;top:-3px;bottom:-3px;width:2px;background:#fff;opacity:.55;border-radius:1px}
+.ar.done span{color:var(--ok)}.ar.done .bar i{background:var(--ok)}.panel label,#share label{flex-direction:column;align-items:stretch;color:var(--mute);font-size:13px}.panel input,.panel select,#share input{width:100%}
 @keyframes up{from{transform:translateY(100%)}to{transform:none}}@keyframes fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.sheet .panel,.sheet .scrim{animation:none}}
 /* exam screen polish */
@@ -181,7 +183,7 @@ label{gap:6px}
    <div class="bar big" title=""><i id="rankBar" style="width:0"></i></div>
    <p class="tip" id="rankTip"></p>
   </div>
-  <div class="sq" id="areasCard" hidden><div class="lbl">ACS areas</div><div class="areas" id="areas"></div></div>
+  <div class="sq" id="areasCard" hidden><div class="lbl">ACS areas · rank up at 75%</div><div class="areas" id="areas"></div></div>
   <div class="sq empty" id="progEmpty"><svg class="badge big" viewBox="0 0 32 32" id="emptyBadge" aria-hidden="true"></svg><b>Rank up from Iron to Diamond</b><p>Sign in and answer questions to see your rank and a score for every ACS area.</p><button class="btn" id="progSignin">Sign in</button></div>
  </div>
 
@@ -457,18 +459,22 @@ let BID=0;function badge(t){const c=TIERS[t]||TIERS.Iron,id="g"+t+(BID++);
 function progOff(){$("prog").hidden=true;$("areasCard").hidden=true;$("progEmpty").hidden=false;$("rankWidget").hidden=true}
 async function loadProgress(){if(!TOKEN){progOff();return}
   try{const r=await fetch("/api/progress?cert="+$("cert").value,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(!r.ok)throw 0;
-    $("prog").hidden=false;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);$("rankPct").textContent=j.readiness+"% ready";$("rankBar").style.width=j.readiness+"%";
-    $("rankBar").parentNode.title="Overall readiness "+j.readiness+"% ("+j.total+" answers)";
-    $("rankTip").textContent=!j.total?"Answer questions to start ranking up. Your bars fill in as you go.":
-      (j.next?"Next rank: "+j.next.name+" at "+j.next.at+"%. ":"Diamond means you may be ready for your oral. Verify with your CFI. ")+(j.untried.length?"Not tried yet: "+j.untried.slice(0,3).join(", ")+(j.untried.length>3?" and more":"")+".":j.weakest?"Weakest area: "+j.weakest.name+" ("+j.weakest.pct+"%).":"");
+    $("prog").hidden=false;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);
+    $("rankPct").textContent=j.next?j.readiness+"% to "+j.next.name:"Top rank";$("rankBar").style.width=j.readiness+"%";
+    $("rankBar").parentNode.title=j.next?j.readiness+"% of the way to "+j.next.name:"Top rank";
+    const pp=j.perAnswer||{friendly:1,standard:2,tough:3};
+    $("rankTip").textContent=j.maxed?"Diamond means you may be ready for your oral. Verify with your CFI.":
+      "Get every area to 75% to reach "+j.next.name+". "+(j.left.length?j.left.length+(j.left.length===1?" area":" areas")+" to go. ":"")+
+      "Correct answers earn "+pp.friendly+" pt on Friendly, "+pp.standard+" on Standard, "+pp.tough+" on Tough.";
     $("areas").innerHTML="";
-    j.areas.forEach(a=>{const d=document.createElement("div");d.className="ar"+(a.pct==null?" none":"");
-      const n=document.createElement("span");n.textContent=a.name;const v=document.createElement("small");v.textContent=a.pct==null?"not tried":a.pct+"%  ·  "+a.answered+" answered";
-      const b=document.createElement("div");b.className="bar";b.title=a.name+": "+(a.pct==null?"no answers yet":a.pct+"% on recent answers, "+a.answered+" answered");const f=document.createElement("i");f.style.width=(a.pct||0)+"%";b.appendChild(f);
-      d.append(n,v,b);$("areas").appendChild(d)});
+    j.areas.forEach(a=>{const d=document.createElement("div");d.className="ar"+(a.answered?"":" none")+(a.ready?" done":"");
+      const n=document.createElement("span");n.textContent=(a.ready?"✓ ":"")+a.name;const v=document.createElement("small");
+      v.textContent=a.answered?a.pct+"%"+(a.acc!=null?"  ·  "+a.acc+"% right":""):"not tried";
+      const b=document.createElement("div");b.className="bar tick";b.title=a.name+": "+a.points+" of "+a.need+" points for "+(j.next?j.next.name:"Diamond")+(a.acc!=null?", "+a.acc+"% right on recent answers":"");
+      const f=document.createElement("i");f.style.width=a.pct+"%";b.appendChild(f);d.append(n,v,b);$("areas").appendChild(d)});
     $("areasCard").hidden=false;$("progEmpty").hidden=true;
-    $("rankWidget").hidden=false;$("rwIcon").innerHTML=badge(j.rank);$("rwName").textContent=j.rank+" · "+j.readiness+"% ready";
-    $("rwSub").textContent=!j.total?"Answer a few questions to start ranking up":j.weakest&&j.weakest.pct<70?"Work on "+j.weakest.name.toLowerCase():j.next?"Next: "+j.next.name+" at "+j.next.at+"%":"Top rank"}
+    $("rankWidget").hidden=false;$("rwIcon").innerHTML=badge(j.rank);$("rwName").textContent=j.rank+(j.next?" · "+j.readiness+"% to "+j.next.name:"");
+    $("rwSub").textContent=!j.total?"Answer a few questions to start ranking up":j.maxed?"Top rank":j.left.length?j.left.length+(j.left.length===1?" area":" areas")+" left to reach 75%":"Ranking up"}
   catch(e){progOff()}}
 $("cert").addEventListener("change",loadProgress);
 // keep the login token fresh for long exams

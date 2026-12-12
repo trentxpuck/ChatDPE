@@ -36,7 +36,7 @@ module.exports = async (req, res) => {
     const ids = links.map(l => l.student_id);
     const [profs, rows] = await Promise.all([
       L.sb("profiles?select=id,email,display_name,last_seen&id=in.(" + ids.join(",") + ")"),
-      L.sb("answers?select=user_id,cert,area,result,question,answer,created_at&user_id=in.(" + ids.join(",") + ")&order=created_at.desc&limit=10000")
+      P.rowsFor("user_id=in.(" + ids.join(",") + ")")
     ]);
     const byUser = {};
     for (const r of rows) (byUser[r.user_id] = byUser[r.user_id] || []).push(r);

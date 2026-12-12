@@ -65,7 +65,7 @@ const cls=p=>p==null?"":p<50?"bad":p<70?"mid":"ok";
 let S=[],TOKEN="",openId=null,certSel={};
 const main=s=>s.mainCert&&s.byCert[s.mainCert];
 const stale=s=>!s.lastActive||Date.now()-new Date(s.lastActive)>7*864e5;
-function score(s){const m=main(s);return m?m.readiness:-1}
+const RK=["Iron","Bronze","Silver","Gold","Platinum","Diamond"];function score(s){const m=main(s);return m?RK.indexOf(m.rank)*1000+m.readiness:-1}
 function draw(){
   const q=$("q").value.trim().toLowerCase(),sort=$("sort").value;
   let L=S.filter(s=>!q||(s.name+" "+s.email).toLowerCase().includes(q));
@@ -75,18 +75,18 @@ function draw(){
   $("list").innerHTML=L.map(s=>{const m=main(s);const weak=m?(m.weak||[]):[];
     return `<div class="st${openId===s.id?" open":""}" data-id="${s.id}"><button aria-expanded="${openId===s.id}">
       <span>${badge(m?m.rank:"Iron")}</span>
-      <span class="nm"><b>${esc(s.name||s.email)}</b><small>${esc(s.name?s.email:"")}${m?" · "+esc(m.label):""}</small><small class="mob">${m?esc(m.rank)+" · "+m.readiness+"% ready · ":""}<span class="${stale(s)?"stale":""}">${ago(s.lastActive)}</span></small></span>
-      <span class="cell"><b>${m?m.rank:"No answers yet"}</b><small>${m?m.readiness+"% ready":""}</small>${m?`<div class="bar"><i style="width:${m.readiness}%"></i></div>`:""}</span>
+      <span class="nm"><b>${esc(s.name||s.email)}</b><small>${esc(s.name?s.email:"")}${m?" · "+esc(m.label):""}</small><small class="mob">${m?esc(m.rank)+" · ":""}<span class="${stale(s)?"stale":""}">${ago(s.lastActive)}</span></small></span>
+      <span class="cell"><b>${m?m.rank:"No answers yet"}</b><small>${m?(m.next?m.readiness+"% to "+esc(m.next.name):"Top rank"):""}</small>${m?`<div class="bar"><i style="width:${m.readiness}%"></i></div>`:""}</span>
       <span class="cell"><b class="${stale(s)?"stale":""}">${ago(s.lastActive)}</b><small>${s.thisWeek} answered this week · ${s.total} total</small></span>
-      <span class="cell weak">${weak.length?weak.map(a=>`<span class="chip ${cls(a.pct)}">${esc(a.name)} ${a.pct}%</span>`).join(""):m&&m.total?`<span class="chip ok">No weak areas</span>`:`<small>Hasn't practiced yet</small>`}</span>
+      <span class="cell weak">${weak.length?weak.map(a=>`<span class="chip ${cls(a.acc)}">${esc(a.name)} ${a.acc}%</span>`).join(""):m&&m.total?`<span class="chip ok">No weak areas</span>`:`<small>Hasn't practiced yet</small>`}</span>
       <span class="chev">›</span></button><div class="det">${openId===s.id?detail(s):""}</div></div>`}).join("")||`<div class="empty">No students match.</div>`;
 }
 function detail(s){const certs=Object.keys(s.byCert);if(!certs.length)return `<div><p style="color:var(--mute)">${esc(s.name||s.email)} hasn't answered any questions yet.</p><button class="rm" data-rm="${s.id}">Remove student</button></div><div></div>`;
   const c=certSel[s.id]||s.mainCert,m=s.byCert[c];
   const tabs=certs.length>1?`<div class="tabs">${certs.map(k=>`<button data-cert="${k}" class="${k===c?"on":""}">${esc(s.byCert[k].label)}</button>`).join("")}</div>`:"";
-  const bars=m.areas.map(a=>`<div class="ar"><div class="row"><span>${esc(a.name)}</span><small>${a.pct==null?"not tried":a.pct+"% · "+a.answered}</small></div><div class="bar"><i style="width:${a.pct||0}%;background:${a.pct==null?"transparent":a.pct<50?"var(--bad)":a.pct<70?"var(--mid)":"var(--acc)"}"></i></div></div>`).join("");
+  const bars=m.areas.map(a=>`<div class="ar"><div class="row"><span>${esc(a.name)}</span><small>${a.acc==null?"not tried":a.acc+"% right · "+a.answered+" answered"}</small></div><div class="bar"><i style="width:${a.acc||0}%;background:${a.acc==null?"transparent":a.acc<50?"var(--bad)":a.acc<70?"var(--mid)":"var(--ok)"}"></i></div></div>`).join("");
   const miss=s.missed.length?s.missed.map(x=>`<div class="miss"><div class="m"><span class="chip ${x.result==="wrong"?"bad":"mid"}">${x.result==="wrong"?"Wrong":"Partial"}</span>${esc(x.area)} · ${esc(x.cert)} · ${ago(x.when)}</div><div class="q">${esc(x.question)}</div>${x.answer?`<div class="a">Their answer: “${esc(x.answer)}”</div>`:""}</div>`).join(""):`<p style="color:var(--mute)">No missed questions saved yet.</p>`;
-  return `<div>${tabs}<h3>ACS areas (recent answers)</h3>${bars}<button class="rm" data-rm="${s.id}">Remove student</button></div><div><h3>Recently missed questions</h3>${miss}</div>`}
+  return `<div>${tabs}<h3>Accuracy by ACS area (last 10 answers each)</h3>${bars}<button class="rm" data-rm="${s.id}">Remove student</button></div><div><h3>Recently missed questions</h3>${miss}</div>`}
 $("list").addEventListener("click",async e=>{
   const rm=e.target.closest("[data-rm]");if(rm){const s=S.find(x=>x.id===rm.dataset.rm);if(!confirm("Remove "+(s.name||s.email)+" from your CFI Hub? They can share with you again later."))return;
     await fetch("/api/cfi",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({action:"remove",student:rm.dataset.rm})});S=S.filter(x=>x.id!==rm.dataset.rm);tiles();draw();return}
