@@ -122,7 +122,7 @@ label{gap:6px}
 .sheet .panel{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:#1c1c1e;border-radius:22px 22px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;animation:up .28s cubic-bezier(.2,.9,.3,1)}
 .grab{width:38px;height:5px;border-radius:3px;background:#48484a;margin:0 auto 2px}.sheethead{display:flex;justify-content:space-between;align-items:center;font-size:17px}
 .link{background:none;border:0;color:var(--acc);font:600 17px/1 inherit;font-family:inherit;cursor:pointer}
-.hidden-selects{display:none}
+.hidden-selects{display:none}.guestnote{margin:-2px 0 0;text-align:center;font-size:13px;color:#ff9f0a;background:rgba(255,159,10,.1);border-radius:12px;padding:9px 12px}.guestnote a{color:var(--acc);font-weight:600}
 .bar.tick{position:relative;overflow:visible}.bar.tick i{border-radius:6px}.bar.tick:after{content:"";position:absolute;left:75%;top:-3px;bottom:-3px;width:2px;background:#fff;opacity:.55;border-radius:1px}
 .ar.done span{color:var(--ok)}.ar.done .bar i{background:var(--ok)}.panel label,#share label{flex-direction:column;align-items:stretch;color:var(--mute);font-size:13px}.panel input,.panel select,#share input{width:100%}
 @keyframes up{from{transform:translateY(100%)}to{transform:none}}@keyframes fade{from{opacity:0}}
@@ -165,6 +165,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <button class="rowbtn" id="opensetup"><span><b>Aircraft, airport &amp; focus</b><small id="setupSum"></small></span><span class="chev">›</span></button>
    <button class="btn big" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 5 3.5z" fill="currentColor"/></svg>Start exam</button>
    <p class="hint center" id="leftline"></p>
+   <p class="guestnote" id="guestNote" hidden>You're not signed in, so your rank and progress won't be saved. <a href="#" id="guestSignin">Sign in</a></p>
   </div>
   <button class="sq widget" id="rankWidget" hidden><svg id="rwIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span class="wt"><small class="cap">Rank</small><b id="rwName"></b><small id="rwSub"></small></span><span class="chev">›</span></button>
   <div class="sq offer" id="offer">
@@ -409,7 +410,7 @@ const goHome=()=>{if($("home").hidden&&$("exam").hidden)view("home")};
 const firstTimer=setTimeout(goHome,6000); // never leave a blank screen if sign-in can't load
 (async()=>{try{const c=await(await fetch("/api/config")).json();if(!c.supabaseUrl||!c.supabaseKey){clearTimeout(firstTimer);return view("home")}
   await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-  SBC=supabase.createClient(c.supabaseUrl,c.supabaseKey);$("acct").hidden=false;
+  SBC=supabase.createClient(c.supabaseUrl,c.supabaseKey);leftLine();$("acct").hidden=false;
   SBC.auth.onAuthStateChange((ev,ses)=>{const t=ses?ses.access_token:"";const was=TOKEN;TOKEN=t;if(!t){ME=null;showAcct()}else if(!was){loadMe();if(!$("signin").hidden)view("home")}});
   const {data}=await SBC.auth.getSession();clearTimeout(firstTimer);
   if(data.session){if(!TOKEN){TOKEN=data.session.access_token;loadMe()}view("home")}
@@ -459,6 +460,7 @@ function tab(n){document.querySelectorAll(".tp").forEach(t=>t.hidden=t.id!=="tab
 document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 $("avatarBtn").onclick=()=>tab("account");$("rankWidget").onclick=()=>tab("progress");
 $("progSignin").onclick=()=>{view("signin");$("email").focus()};
+$("guestSignin").onclick=e=>{e.preventDefault();view("signin");$("email").focus()};
 const LV={friendly:"Learning mode. Hints along the way, and the answer after 2 tries.",standard:"Practice mode. Pushes you to work it out, then gives the answer after 4 tries.",tough:"Closest to the real checkride. No hints, no answers, and 7 misses fails the oral."};
 function syncSeg(){document.querySelectorAll(".seg").forEach(g=>{const v=$(g.dataset.for).value;g.querySelectorAll("button").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);b.setAttribute("role","radio");b.setAttribute("aria-checked",on)})});
   $("lvlhint").textContent=LV[$("level").value]||""}
@@ -470,7 +472,7 @@ $("opensetup").onclick=()=>{$("setupSheet").hidden=false;setTimeout(()=>$("aircr
 $("setupSheet").addEventListener("click",e=>{if(e.target.closest("[data-close]")){$("setupSheet").hidden=true;setupSum();$("opensetup").focus()}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("setupSheet").hidden){$("setupSheet").hidden=true;setupSum()}});
 ["aircraft","area"].forEach(id=>$(id).addEventListener("change",setupSum));$("airport").addEventListener("change",setupSum);
-function leftLine(){$("leftline").textContent=ME&&ME.credits>0?ME.credits+" PRO questions left":"Free trial · a few questions a day"}
+function leftLine(){$("guestNote").hidden=!!ME||!SBC;$("leftline").textContent=ME&&ME.credits>0?ME.credits+" PRO questions left":"Free trial · a few questions a day"}
 syncSeg();setupSum();leftLine();try{const t=sessionStorage.getItem("dpe_tab");if(t)tab(t)}catch(e){}
 // ---------- Progress bars and rank ----------
 // Rank badge: a faceted gem in the tier's metal color.
@@ -506,6 +508,7 @@ setInterval(async()=>{if(SBC){const {data}=await SBC.auth.getSession();if(data.s
 $("start").onclick=()=>{localStorage.setItem("dpe_code",$("code").value);
   cfg={cert:$("cert").value,area:$("area").value,level:$("level").value,plane:$("aircraft").value,airport:$("airport").value.trim()};
   try{localStorage.setItem("dpe_setup",JSON.stringify({plane:cfg.plane,airport:cfg.airport,gender:$("gender").value,cert:cfg.cert,level:cfg.level,area:cfg.area}))}catch(e){}
+  if(!ME&&SBC)setTimeout(()=>bubble("sys","Guest mode: this exam won't count toward your rank. Sign in to save your progress."),50);
   turns=[{role:"user",content:"Begin the exam now."}];TIER="free";hadSample=proHello=upsold=false;lastPro=null;$("pro").hidden=true;sc={correct:0,partial:0,wrong:0};areas={};asked=[];tasks={};retryBox=null;tally();active=true;log.innerHTML="";
   unlock();view("exam");bubble("sys",[$("cert").selectedOptions[0].text,$("aircraft").selectedOptions[0].text,cfg.airport.split(" ")[0],$("area").value,$("level").value].filter(Boolean).join(" | "));turn()};
 $("exit").onclick=()=>{stopAudio();try{if(mr&&mr.state==="recording")mr.stop();else if(listening)rec.stop()}catch(e){}active=false;view("home");if(TOKEN)loadMe()};
