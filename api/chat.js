@@ -7,8 +7,8 @@ const CERTS = {
 };
 const LEVELS = {
   friendly: "Be warm and encouraging. Offer a small hint when the applicant struggles.",
-  standard: "Be professional and fair, like a typical checkride.",
-  tough: "Be a strict, exacting examiner. Ask tricky follow ups and push for precise regs, numbers and ACS standards."
+  standard: "Be professional and fair. Coach a little: push the applicant to reason it out before you help.",
+  tough: "Act exactly like a real DPE on checkride day: strict, exacting and neutral. Ask tricky follow ups and push for precise regs, numbers and ACS standards."
 };
 // What the examiner does when an answer is wrong. An "attempt" is one applicant answer to the same question.
 const WRONG = {

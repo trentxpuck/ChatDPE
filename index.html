@@ -127,6 +127,9 @@ label{gap:6px}
 .ar.done span{color:var(--ok)}.ar.done .bar i{background:var(--ok)}.panel label,#share label{flex-direction:column;align-items:stretch;color:var(--mute);font-size:13px}.panel input,.panel select,#share input{width:100%}
 @keyframes up{from{transform:translateY(100%)}to{transform:none}}@keyframes fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.sheet .panel,.sheet .scrim{animation:none}}
+/* smooth fixed tab bar on iPhone: the page itself scrolls, and the bar sits on its own layer */
+html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{min-height:100vh;min-height:100dvh}
+.tabbar{transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
 /* exam screen polish */
 .b{border-radius:20px}.b.me{background:var(--me)}#signin .card{background:var(--panel);border:0;border-radius:22px}
 </style></head><body>
@@ -145,7 +148,7 @@ label{gap:6px}
     <p class="sm"><a id="resend" href="#">Send a new code</a> · <a id="changeemail" href="#">Use a different email</a></p>
   </div>
   <p id="smsg"></p>
-  <p class="sm" style="font-size:13px">By continuing, you agree to the <a href="/terms.html">Terms</a> and <a href="/privacy.html">Privacy Policy</a>.</p>
+  <p class="sm" style="font-size:13px;margin-top:14px">By continuing, you agree to the <a href="/terms.html">Terms</a> and <a href="/privacy.html">Privacy Policy</a>.</p>
   <p class="guest">Just looking? <a id="guestbtn" href="#">Try a few free questions without an account</a></p>
 </section>
 <section id="home" hidden>
@@ -236,7 +239,7 @@ label{gap:6px}
   <div class="panel" role="dialog" aria-modal="true" aria-label="Exam setup">
    <div class="grab"></div>
    <div class="sheethead"><b>Exam setup</b><button class="link" data-close>Done</button></div>
-   <div class="hidden-selects"><select id="cert"><option value="private">Private Pilot</option><option value="instrument">Instrument Rating</option><option value="commercial">Commercial Pilot</option></select><select id="level"><option value="friendly">Friendly (hints, answer after 2 tries)</option><option value="standard" selected>Standard (answer after 4 tries)</option><option value="tough">Tough (no answers, 7 wrong fails)</option></select></div>
+   <div class="hidden-selects"><select id="cert"><option value="private">Private Pilot</option><option value="instrument">Instrument Rating</option><option value="commercial">Commercial Pilot</option></select><select id="level"><option value="friendly">Friendly (learning mode)</option><option value="standard" selected>Standard (practice mode)</option><option value="tough">Tough (closest to the real checkride)</option></select></div>
    <label>Aircraft<select id="aircraft"><option value="Cessna 172 Skyhawk">Cessna 172 Skyhawk</option><option value="Cessna 152">Cessna 152</option><option value="Piper PA-28-161 Warrior">Piper Warrior (PA-28-161)</option><option value="Piper PA-28-181 Archer">Piper Archer (PA-28-181)</option><option value="Piper PA-28R Arrow (complex)">Piper Arrow (PA-28R, complex)</option><option value="Cessna 172RG Cutlass (complex)">Cessna 172RG Cutlass (complex)</option><option value="Diamond DA20">Diamond DA20</option><option value="Diamond DA40">Diamond DA40</option><option value="Cirrus SR20">Cirrus SR20</option><option value="">Other / generic trainer</option></select></label>
    <label>Home airport<input id="airport" list="aplist" autocomplete="off" placeholder="Type an airport code, like KAPA" maxlength="80"><datalist id="aplist"></datalist></label>
    <label>Focus<select id="area"><option value="all">Everything (full oral)</option><option>Regulations and documents</option><option>Weather</option><option>Airspace</option><option>Aircraft systems</option><option>Performance and weight and balance</option><option>Navigation and flight planning</option><option>Aeromedical and ADM</option><option>Emergency procedures</option></select></label>
@@ -437,7 +440,7 @@ function tab(n){document.querySelectorAll(".tp").forEach(t=>t.hidden=t.id!=="tab
 document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 $("avatarBtn").onclick=()=>tab("account");$("rankWidget").onclick=()=>tab("progress");
 $("progSignin").onclick=()=>{view("signin");$("email").focus()};
-const LV={friendly:"Gives hints, and the answer after 2 tries.",standard:"Like a real checkride. Gives the answer after 4 tries.",tough:"No hints, no answers. 7 wrong and you fail."};
+const LV={friendly:"Learning mode. Hints along the way, and the answer after 2 tries.",standard:"Practice mode. Pushes you to work it out, then gives the answer after 4 tries.",tough:"Closest to the real checkride. No hints, no answers, and 7 misses fails the oral."};
 function syncSeg(){document.querySelectorAll(".seg").forEach(g=>{const v=$(g.dataset.for).value;g.querySelectorAll("button").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);b.setAttribute("role","radio");b.setAttribute("aria-checked",on)})});
   $("lvlhint").textContent=LV[$("level").value]||""}
 document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{const sel=$(b.closest(".seg").dataset.for);if(sel.value===b.dataset.v)return;sel.value=b.dataset.v;sel.dispatchEvent(new Event("change"));syncSeg()});
