@@ -67,7 +67,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 .perks li{padding-left:24px;position:relative;color:var(--mute)}.perks li b{color:var(--ink);font-weight:600}
 .perks li:before{content:"✓";position:absolute;left:2px;color:var(--ok);font-weight:700}
 #buy{height:48px;font-size:16px}.free{margin:0;font-size:13px;color:var(--mute);text-align:center}
-@media(max-width:430px){.top{gap:6px;padding:10px}.top .logo em{display:none}.chip{font-size:12px;padding:3px 8px}.top .btn.ghost{padding:5px 9px}}
+@media(max-width:430px){.top{gap:6px;padding:10px;flex-wrap:wrap}.top:after{content:"";flex-basis:100%;order:3;height:0}#pro,#left{order:4}#exit{order:2}.top .logo{order:0}#score{order:1}.top .logo em{display:none}.chip{font-size:12px;padding:3px 8px}.top .btn.ghost{padding:5px 9px}}
 </style></head><body>
 <section id="signin" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
@@ -239,7 +239,7 @@ async function turn(){
       if(!proHello){proHello=true;bubble("sys","🎧 You’re testing the PRO voice. Free sample: "+(j.sampleLeft+1)+" answers.")}}
     else{$("pro").hidden=true;if(hadSample&&!upsold&&TIER==="free"){upsold=true;const u=bubble("sys","PRO voice sample is over. Keep the PRO voice and get 250 more questions for $10.");
       const ub=document.createElement("button");ub.className="btn";ub.textContent="Unlock PRO for $10";ub.onclick=buy;u.appendChild(ub)}}
-    if(j.left!=null){$("left").hidden=false;$("left").textContent=(j.tier==="paid"?"Questions left: ":"Free left: ")+j.left}else $("left").hidden=true;
+    if(j.left!=null){$("left").hidden=false;$("left").textContent=(j.tier==="paid"?"Questions left: ":"Free responses remaining: ")+j.left}else $("left").hidden=true;
     speak(last,j.pro);
     // Tough mode: 7 wrong answers fails the oral.
     if(cfg.level==="tough"&&sc.wrong>=7){active=false;const f=bubble("sys","Oral failed: 7 wrong answers. Review your weak areas and try again.");
