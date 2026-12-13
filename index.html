@@ -110,7 +110,11 @@ body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",
 .ready{background:linear-gradient(160deg,#10223a 0%,#1c1c1e 60%);gap:10px;border:1px solid rgba(100,160,255,.25)!important}
 .rtag{background:linear-gradient(135deg,#cfe4ff,#4f8cff);color:#061226;font-weight:800;font-size:11px;letter-spacing:.08em;padding:4px 9px;border-radius:7px}
 .ready .rowbtn.locked b::after{content:" 🔒";font-size:13px}.ready.on .oprice{display:none}
-#readyBuyBox{display:flex;flex-direction:column;gap:12px;margin-top:4px}#out1{display:flex;flex-direction:column;gap:14px}.cdline{margin:0;font-size:15px;font-weight:700;color:#9cc3ff}
+#readyBuyBox{display:flex;flex-direction:column;gap:12px;margin-top:4px}#out1{display:flex;flex-direction:column;gap:14px}.cficard{flex-direction:column!important;align-items:stretch!important;gap:10px;cursor:default}.cficard .cap{color:var(--mute);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.cficode{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#2c2c2e;border:1.5px dashed rgba(255,176,32,.6);border-radius:14px;padding:14px 16px;color:var(--ink);font:inherit;cursor:pointer;width:100%}
+.cficode b{font-size:24px;letter-spacing:.08em;color:var(--acc)!important;font-family:ui-monospace,Menlo,monospace}.cficode span{font-size:13px;color:var(--mute);font-weight:600}.cficode.ok{border-color:var(--ok)}.cficode.ok span{color:var(--ok)}
+.cficard .tip b{color:var(--ink)!important;letter-spacing:0}.cfibtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cfibtns .btn{text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;padding:12px;font-size:15px;border-radius:12px}.cfibtns .btn.ghost{color:var(--ink)!important;font-size:15px}
+.cdline{margin:0;font-size:15px;font-weight:700;color:#9cc3ff}
 .seg button.locked::after{content:" 🔒";font-size:11px}
 .lockhint{margin:0;color:var(--acc)!important}.lockhint a{color:var(--acc);font-weight:700}
 #cdPlan{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:55vh}
@@ -369,7 +373,12 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <p class="tip" id="smsg2"></p>
   </div>
   <div class="sq list">
-   <span class="li" id="cfiyes" hidden><span>CFI code <b id="mycfi"></b></span><a href="/cfi.html">Open CFI Hub ›</a></span>
+   <div class="li cficard" id="cfiyes" hidden>
+    <small class="cap">Your CFI code</small>
+    <button class="cficode" id="mycfiBtn" type="button"><b id="mycfi"></b><span id="cfiCopyT">Tap to copy</span></button>
+    <p class="tip">Share this with your students so they can send you their progress. They sign in to ChatDPE and enter it under <b>Share progress with your CFI</b> in Account.</p>
+    <div class="cfibtns"><button class="btn" id="cfiShare" type="button">Share invite</button><a class="btn ghost" href="/cfi.html">Open CFI Hub ›</a></div>
+   </div>
    <a class="li" id="becfi" href="#"><span>I'm a CFI: set up my CFI Hub</span><span class="chev">›</span></a>
    <a class="li" id="admin" href="/admin.html" hidden><span>Admin dashboard</span><span class="chev">›</span></a>
    <a class="li" id="addcode" href="#"><span>Add an old access code</span><span class="chev">›</span></a>
@@ -710,6 +719,12 @@ async function openChart(id){$("chartSheet").hidden=false;
 $("chartBtn").onclick=()=>openChart();
 document.querySelectorAll("[data-cclose]").forEach(b=>b.onclick=()=>$("chartSheet").hidden=true);
 $("chartSeg").onclick=e=>{const b=e.target.closest("button");if(b)chartLayer(b.dataset.l)};
+
+// ---------- CFI code: one-tap copy and share ----------
+const cfiInvite=()=>"Practice your checkride oral on ChatDPE and share your progress with me: go to chatdpe.io, sign in, and enter my CFI code "+(ME&&ME.cfiCode||"")+" under Share progress with your CFI in Account.";
+$("mycfiBtn").onclick=()=>{const c=ME&&ME.cfiCode;if(!c)return;navigator.clipboard.writeText(c).then(()=>{$("mycfiBtn").classList.add("ok");$("cfiCopyT").textContent="✓ Copied";setTimeout(()=>{$("mycfiBtn").classList.remove("ok");$("cfiCopyT").textContent="Tap to copy"},1600)}).catch(()=>{})};
+$("cfiShare").onclick=async()=>{const t=cfiInvite();try{if(navigator.share){await navigator.share({title:"ChatDPE",text:t});return}}catch(e){if(e&&e.name==="AbortError")return}
+  navigator.clipboard.writeText(t).then(()=>{$("cfiShare").textContent="✓ Invite copied";setTimeout(()=>$("cfiShare").textContent="Share invite",1600)}).catch(()=>{})};
 
 // ---------- Share with CFI / CFI setup ----------
 function showCfiHome(){const cfi=!!(ME&&ME.isCfi);$("cfiWidget").hidden=!cfi;$("hubPill").hidden=!cfi;$("cfiAsk").hidden=cfi;
