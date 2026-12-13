@@ -106,6 +106,20 @@ body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",
 .rowbtn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:#2c2c2e;border:0;color:var(--ink);border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit}
 .rowbtn b{display:block;font-size:16px}.rowbtn small,.wt small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
 .chev{color:#636366;font-size:24px;line-height:1}
+.lbhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.lbhead small{color:var(--mute);font-size:13px}
+#lbList{display:flex;flex-direction:column}
+.lbr{display:grid;grid-template-columns:28px 32px 1fr auto;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid var(--sep)}
+.lbr:last-child{border-bottom:0}.lbr.you{background:rgba(255,176,32,.1);margin:0 -10px;padding:10px;border-radius:12px;border-bottom:0}
+.lbr .ps{font-weight:800;color:var(--mute);text-align:center;font-size:15px}.lbr .ps.p1{color:#ffd54a}.lbr .ps.p2{color:#d7dde6}.lbr .ps.p3{color:#e09a5f}
+.lbr .pf{width:32px;height:32px;border-radius:50%;background:#2c2c2e center/cover;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--mute)}
+.lbr .nm{min-width:0}.lbr .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lbr .nm small{display:flex;align-items:center;gap:4px;color:var(--mute);font-size:12px}.lbr .nm small svg{width:16px;height:16px}
+.lbr .sc{text-align:right}.lbr .sc b{display:block;font-size:16px}.lbr .sc small{color:var(--mute);font-size:11px}
+.lbsub{margin:14px 0 4px;font-size:13px;font-weight:700;color:var(--acc)}
+.lbtgl{display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between;gap:12px;border-top:.5px solid var(--sep);padding-top:12px;cursor:pointer}
+.lbtgl b{display:block;font-size:15px;color:var(--ink)}.lbtgl small{color:var(--mute);font-size:12px}
+.lbtgl input{position:absolute;opacity:0;width:1px;height:1px}.lbtgl i{flex:none;width:51px;height:31px;border-radius:999px;background:#39393d;position:relative;transition:background .2s}
+.lbtgl i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.lbtgl input:checked+i{background:#34c759}.lbtgl input:checked+i::after{transform:translateX(20px)}.lbtgl input:focus-visible+i{outline:2px solid var(--acc)}
 .hubpill{margin-left:auto;margin-right:10px;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;background:rgba(255,176,32,.14);color:var(--acc);font-weight:700;font-size:14px;text-decoration:none;border:1px solid rgba(255,176,32,.35)}.hubpill svg{width:17px;height:17px}
 .cfiw{text-decoration:none;background:linear-gradient(135deg,rgba(255,176,32,.16),rgba(255,176,32,.04)),var(--panel);border:1px solid rgba(255,176,32,.35)!important}
 .cfiw .cfiic{flex:none;width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#ffc24a,#ff9a1a);color:#1a1200;display:grid;place-items:center}.cfiw .cfiic svg{width:26px;height:26px}
@@ -272,6 +286,11 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <p class="tip" id="rankTip"></p>
   </div>
   <div class="sq" id="areasCard" hidden><div class="lbl">ACS areas · rank up at 75%</div><div class="areas" id="areas"></div></div>
+  <div class="sq" id="lbCard" hidden>
+   <div class="lbhead"><div class="lbl">Leaderboard</div><small id="lbCfi"></small></div>
+   <div id="lbList"></div>
+   <label class="lbtgl"><span><b>Show me on the leaderboard</b><small>Other students with your CFI see your name, rank and score</small></span><input type="checkbox" id="lbShow" role="switch"><i></i></label>
+  </div>
   <div class="sq" id="reviewCard" hidden>
    <div class="lbl">Review your answers</div>
    <div class="seg" id="revSeg" role="radiogroup" aria-label="Show"><button data-r="missed" class="on">Missed</button><button data-r="all">All</button></div>
@@ -297,7 +316,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
   </div>
   <div class="sq group" id="share" hidden>
    <div class="lbl">Share progress with your CFI</div>
-   <p class="tip">Your CFI sees your rank, weak ACS areas and the questions you missed.</p>
+   <p class="tip">Your CFI sees your rank, weak ACS areas and the questions you missed. You also join their student leaderboard (you can turn that off in Progress).</p>
    <div id="linked"></div>
    <div id="sharelock" hidden><p class="tip">🔒 CFI sharing is a Pro feature. Upgrade to Pro for 250 questions, progress tracking, and CFI sharing.</p><button class="btn" id="shareunlock">Upgrade to Pro for $10</button></div>
    <div id="shareform">
@@ -645,12 +664,32 @@ let BID=0;function badge(t){const c=TIERS[t]||TIERS.Iron,id="g"+t+(BID++);
   `<path d="M16 2 28 9v14L16 30 4 23V9z" fill="url(#${id})" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`+
   `<path d="M16 2v28M4 9l12 7 12-7M4 23l12-7 12 7" stroke="rgba(255,255,255,.35)" stroke-width="1" fill="none"/>`+
   `<path d="M16 7 23 11v10l-7 4-7-4V11z" fill="rgba(255,255,255,.18)"/>`}
-function progOff(){$("reviewCard").hidden=true;$("prog").hidden=true;$("areasCard").hidden=true;$("progEmpty").hidden=false;$("progLock").hidden=true;$("rankWidget").hidden=true}
+function progOff(){$("lbCard").hidden=true;$("reviewCard").hidden=true;$("prog").hidden=true;$("areasCard").hidden=true;$("progEmpty").hidden=false;$("progLock").hidden=true;$("rankWidget").hidden=true}
 function progLocked(){progOff();$("progEmpty").hidden=true;$("progLock").hidden=false;$("lockBadge").innerHTML=badge("Iron");
   $("rankWidget").hidden=false;$("rwIcon").innerHTML=badge("Iron");$("rwName").textContent="🔒 Unlock ranks with Pro";$("rwSub").textContent="250 questions, progress tracking, and CFI sharing"}
+// ---------- Leaderboard (students who share with the same CFI) ----------
+async function loadBoard(){if(!TOKEN){$("lbCard").hidden=true;return}
+  try{const r=await fetch("/api/leaderboard?cert="+$("cert").value,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(!r.ok)throw 0;
+    const bs=(j.boards||[]).filter(b=>!b.own);if(!bs.length){$("lbCard").hidden=true;return}
+    $("lbCard").hidden=false;$("lbShow").checked=!j.hidden;
+    $("lbCfi").textContent=bs.length===1?bs[0].cfi+"'s students":"";
+    const L=$("lbList");L.innerHTML="";
+    bs.forEach(b=>{if(bs.length>1){const h=document.createElement("div");h.className="lbsub";h.textContent=b.cfi+"'s students";L.appendChild(h)}
+      if(!b.entries.length){const p=document.createElement("p");p.className="tip";p.textContent="No scores yet. Answer some questions to get on the board.";L.appendChild(p)}
+      b.entries.forEach(e=>{const d=document.createElement("div");d.className="lbr"+(e.me?" you":"");
+        const ps=document.createElement("span");ps.className="ps"+(e.pos&&e.pos<4?" p"+e.pos:"");ps.textContent=e.pos?e.pos:"–";
+        const pf=document.createElement("span");pf.className="pf";if(e.avatar)pf.style.backgroundImage="url("+JSON.stringify(e.avatar)+")";else pf.textContent=(e.name||"?")[0];
+        const nm=document.createElement("span");nm.className="nm";const b1=document.createElement("b");b1.textContent=e.name+(e.me?" (you)":"");
+        const sm=document.createElement("small");sm.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true">'+badge(e.rank)+"</svg>";sm.append(e.rank+(e.hidden?" · hidden from others":""));nm.append(b1,sm);
+        const sc=document.createElement("span");sc.className="sc";const s1=document.createElement("b");s1.textContent=e.score;const s2=document.createElement("small");s2.textContent="pts";sc.append(s1,s2);
+        d.append(ps,pf,nm,sc);L.appendChild(d)});
+      if(b.hiddenCount){const p=document.createElement("p");p.className="tip";p.style.marginTop="8px";p.textContent=b.hiddenCount+(b.hiddenCount===1?" student keeps their score":" students keep their scores")+" private.";L.appendChild(p)}});
+  }catch(e){$("lbCard").hidden=true}}
+$("lbShow").onchange=async()=>{const hide=!$("lbShow").checked;$("lbShow").disabled=true;
+  try{await fetch("/api/leaderboard",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({hide})});await loadBoard()}catch(e){}$("lbShow").disabled=false};
 async function loadProgress(){if(!TOKEN){progOff();return}
   try{const r=await fetch("/api/progress?cert="+$("cert").value,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(r.status===402)return progLocked();if(!r.ok)throw 0;
-    $("prog").hidden=false;$("progLock").hidden=true;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);
+    loadBoard();$("prog").hidden=false;$("progLock").hidden=true;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);
     $("rankPct").textContent=j.next?j.readiness+"% to "+j.next.name:"Top rank";$("rankBar").style.width=j.readiness+"%";
     $("rankBar").parentNode.title=j.next?j.readiness+"% of the way to "+j.next.name:"Top rank";
     const pp=j.perAnswer||{friendly:1,standard:2,tough:3};

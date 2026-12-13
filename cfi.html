@@ -36,6 +36,11 @@ h3{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.05e
 .empty ol{text-align:left;display:inline-block;margin:10px 0 0}
 #msg{color:var(--acc)}.rm{font-size:13px;color:var(--mute);background:none;border:0;text-decoration:underline;padding:0;margin-top:12px}
 .mob{display:none!important}
+.lb{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px}
+.lbh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.lbn{color:var(--mute);font-size:13px;margin:6px 0 8px}
+.lbr{display:grid;grid-template-columns:30px 30px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.lbr .ps{font-weight:800;text-align:center;color:var(--mute)}.lbr .p1{color:#ffd54a}.lbr .p2{color:#d7dde6}.lbr .p3{color:#e09a5f}
+.lbr small{color:var(--mute);font-size:12px}.lbr .sc{text-align:right;font-weight:800}.lbr .sc small{display:block;font-weight:400}
 @media(max-width:820px){.st>button{grid-template-columns:40px 1fr 20px;row-gap:8px}.st>button .cell{display:none}.st>button .cell.weak{display:block;grid-column:1/4;grid-row:2}.chev{grid-row:1;grid-column:3}.mob{display:block!important;margin-top:2px}.det{grid-template-columns:1fr}}
 .wfull{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px}.wgrid{display:grid;grid-template-columns:1fr 1.3fr;gap:20px}.wtests{display:flex;flex-wrap:wrap;gap:6px}@media(max-width:700px){.wgrid{grid-template-columns:1fr}}
 .back{display:inline-flex;align-items:center;gap:4px;color:var(--ink);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px 7px 10px;font-weight:600;font-size:14px;margin-left:auto}.back:hover{border-color:var(--acc)}
@@ -71,6 +76,8 @@ h3{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.05e
     <div class="tile"><b id="tStale">0</b><small>inactive 7+ days</small></div>
     <div class="tile"><b id="tReady">0</b><small>Platinum or Diamond</small></div>
   </div>
+  <div class="lb" id="lb" hidden><div class="lbh"><h3 style="margin:0">🏆 Leaderboard</h3><div class="tabs" id="lbTabs" style="margin:0"><button data-c="private" class="on">Private</button><button data-c="instrument">Instrument</button><button data-c="commercial">Commercial</button></div></div>
+    <p class="lbn">Your students see this board too, ranked by rank then points. Students can hide themselves from it.</p><div id="lbList"></div></div>
   <div class="tools"><input id="q" placeholder="Search students"><select id="sort"><option value="recent">Most recently active</option><option value="attention">Needs attention first</option><option value="ready">Most ready first</option><option value="name">Name</option></select></div>
   <div class="list" id="list"></div>
 </div>
@@ -125,6 +132,15 @@ $("list").addEventListener("click",async e=>{
     await fetch("/api/cfi",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({action:"remove",student:rm.dataset.rm})});S=S.filter(x=>x.id!==rm.dataset.rm);tiles();draw();return}
   const ct=e.target.closest("[data-cert]");if(ct){const id=ct.closest(".st").dataset.id;certSel[id]=ct.dataset.cert;draw();return}
   const b=e.target.closest(".st>button");if(b){const id=b.parentNode.dataset.id;openId=openId===id?null:id;draw()}});
+let LBC="private";
+async function loadLb(c){LBC=c;document.querySelectorAll("#lbTabs button").forEach(b=>b.classList.toggle("on",b.dataset.c===c));
+  try{const r=await fetch("/api/leaderboard?cert="+c,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(!r.ok)throw 0;
+    const b=(j.boards||[]).find(x=>x.own);if(!b){$("lb").hidden=true;return}$("lb").hidden=false;
+    $("lbList").innerHTML=b.entries.length?b.entries.map(e=>`<div class="lbr"><span class="ps${e.pos<4?" p"+e.pos:""}">${e.pos}</span><span class="pfp" ${e.avatar?`style="background-image:url('${esc(e.avatar)}')"`:""}>${e.avatar?"":esc((e.name||"?")[0])}</span><span><b>${esc(e.name)}</b><br><small>${esc(e.rank)} · ${e.readiness}% to next rank · ${e.answered} answered</small></span><span class="sc">${e.score}<small>pts</small></span></div>`).join("")
+      :`<p class="lbn">No ${c} scores yet.</p>`;
+    if(b.hiddenCount)$("lbList").insertAdjacentHTML("beforeend",`<p class="lbn" style="margin-top:8px">${b.hiddenCount} hidden from the leaderboard (still in your list below).</p>`)
+  }catch(e){$("lb").hidden=true}}
+$("lbTabs").onclick=e=>{const b=e.target.closest("button");if(b)loadLb(b.dataset.c)};
 $("q").oninput=draw;$("sort").onchange=draw;
 function tiles(){$("tN").textContent=S.length;$("tActive").textContent=S.filter(s=>s.thisWeek>0).length;$("tStale").textContent=S.filter(stale).length;
   $("tReady").textContent=S.filter(s=>{const m=main(s);return m&&(m.rank==="Platinum"||m.rank==="Diamond")}).length}
@@ -140,7 +156,7 @@ function tiles(){$("tN").textContent=S.length;$("tActive").textContent=S.filter(
   S=j.students;$("code").textContent=j.cfiCode;if(j.name)$("hello").textContent="Welcome back, "+j.name+". Every student who shares their progress with you, in one place.";
   $("copy").onclick=()=>{const t=`Practice your checkride oral on ChatDPE and share your progress with me: go to chatdpe.io, sign in, and enter my CFI code ${j.cfiCode} under "Share progress with your CFI".`;
     navigator.clipboard.writeText(t).then(()=>{$("copy").textContent="Copied!";setTimeout(()=>$("copy").textContent="Copy invite",1500)})};
-  tiles();$("msg").hidden=true;$("main").hidden=false;introDone(j.name);
+  tiles();$("msg").hidden=true;$("main").hidden=false;loadLb("private");introDone(j.name);
   if(!S.length){$("list").innerHTML=`<div class="empty"><b style="color:var(--ink)">No students yet.</b><br>Give them your code <b style="color:var(--acc)">${esc(j.cfiCode)}</b>:<ol><li>They sign in at chatdpe.io</li><li>Under <b>Share progress with your CFI</b>, they enter your code</li><li>They show up here with their rank, weak areas and missed questions</li></ol></div>`;$("sort").parentNode.hidden=true}
   else draw();
 }catch(e){$("msg").textContent=e.message}finally{introDone()}})();
