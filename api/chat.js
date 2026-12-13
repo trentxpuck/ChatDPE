@@ -79,7 +79,7 @@ module.exports = async (req, res) => {
   if (arr.length >= 150) return res.status(429).json({ error: "Slow down, try again in a bit" });
   arr.push(now); hits.set(ip, arr);
   if (!Array.isArray(messages) || !messages.length || messages.length > 60) return res.status(400).json({ error: "Bad request" });
-  const master = L.isMaster(code), dpe = !master && /^DPE-/i.test(String(code || "").trim());
+  const master = L.isMaster(code) || (userP ? L.isAdmin(await userP) : false), dpe = !master && /^DPE-/i.test(String(code || "").trim());
   let left = null, tier = master ? "master" : "free", charged = false, trialKey = null;
   let free = !master;
   if (dpe) {

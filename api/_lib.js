@@ -99,6 +99,8 @@ async function getUser(req) {
   } catch (e) { return null; }
 }
 const isAdmin = u => !!(u && u.email && process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.toLowerCase().split(",").map(x => x.trim()).includes(u.email));
+// The owner's signed-in account (ADMIN_EMAIL) gets master access automatically, no code needed.
+const ownerReq = async req => { try { return isAdmin(await getUser(req)); } catch (e) { return false; } };
 // PRO voice sample: a short-lived signed pass that lets a free user's reply use the paid voice.
 // The pass is good for 3 minutes and only for as many characters as that one reply has, so it can't be reused
 // to voice other text.
@@ -110,4 +112,4 @@ const proOk = async (t, chars) => {
   try { const used = await rd("INCRBY", "pt:" + sig, String(chars)); if (used <= chars) await rd("EXPIRE", "pt:" + sig, "300"); return used <= +max + 50; }
   catch (e) { return false; }
 };
-module.exports = { proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
+module.exports = { ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
