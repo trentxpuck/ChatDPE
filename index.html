@@ -679,7 +679,15 @@ $("revGo").onclick=()=>{$("qmode").value="review";$("qmode").dispatchEvent(new E
 let W=null,WL=false,WS={missed:{},seen:{},tests:[]},WR=null;
 try{WS=Object.assign(WS,JSON.parse(localStorage.getItem("dpe_w_private")||"{}"))}catch(e){}
 const wSave=()=>{try{localStorage.setItem("dpe_w_private",JSON.stringify(WS))}catch(e){}};
-async function wLoad(force){if(WL&&!force&&W&&W.pro===isPro())return;WL=true;
+// Signed-in students: written answers sync to their account (and their CFI's Hub).
+function wSync(body){if(!TOKEN)return;fetch("/api/written",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({cert:"private",action:"save",...body})}).catch(()=>{})}
+async function wPull(){if(!TOKEN)return;try{const r=await fetch("/api/written",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({cert:"private",action:"load"})});if(!r.ok)return;
+  const j=await r.json();const m={};j.missed.forEach(id=>m[id]=1);
+  const seen=new Set(j.seen);Object.keys(WS.missed).forEach(id=>{if(!seen.has(id))m[id]=1}); // keep local misses not synced yet
+  WS.missed=m;j.seen.forEach(id=>WS.seen[id]=1);
+  const all=WS.tests.concat(j.tests||[]),seenT=new Set();WS.tests=all.filter(t=>{const k=Math.round(t.date/60000)+":"+t.pct;if(seenT.has(k))return false;seenT.add(k);return true}).sort((a,b)=>a.date-b.date).slice(-20);
+  wSave();wMenu()}catch(e){}}
+async function wLoad(force){if(WL&&!force&&W&&W.pro===isPro())return;WL=true;wPull();
   try{const r=await fetch("/api/written",{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify({cert:"private",code:$("code").value})});
     W=await r.json();if(!r.ok)throw 0}catch(e){$("wStats").textContent="Couldn't load questions. Check your connection.";return}
   const sel=$("wArea"),v=sel.value;sel.innerHTML='<option value="all">All topics ('+W.total+')</option>';
@@ -716,14 +724,15 @@ function wShow(){const r=WR,q=r.qs[r.i],ch=$("wCh"),ex=$("wEx");$("wPos").textCo
 function wExplain(q,ok){const ex=$("wEx");ex.hidden=false;ex.className="wex"+(ok===true?" ok":ok===false?" no":"");ex.innerHTML="";
   const h=document.createElement("b");h.textContent=ok===true?"Correct. ":ok===false?"Not quite. ":"Answer: "+"ABC"[q.a]+". ";
   const t=document.createTextNode(q.x+" ");const rf=document.createElement("b");rf.textContent="("+q.r+")";rf.style.fontWeight="500";ex.append(h,t,rf)}
-function wAnswer(q,k){WR.ans[q.id]=k;WS.seen[q.id]=1;if(k===q.a)delete WS.missed[q.id];else WS.missed[q.id]=1;wSave();wShow()}
+function wAnswer(q,k){WR.ans[q.id]=k;WS.seen[q.id]=1;if(k===q.a)delete WS.missed[q.id];else WS.missed[q.id]=1;wSave();wSync({answers:[{id:q.id,picked:k}]});wShow()}
 function wFinish(){clearInterval(wTimerId);const r=WR;$("wTimer").hidden=true;
   const ans=r.qs.filter(q=>r.ans[q.id]!=null);let right=0;const by={};
   r.qs.forEach(q=>{const ok=r.ans[q.id]===q.a;if(r.mode==="test"){if(ok)delete WS.missed[q.id];else WS.missed[q.id]=1;WS.seen[q.id]=1}
     if(ok)right++;const a=by[q.area]=by[q.area]||{n:0,r:0};a.n++;if(ok)a.r++});
   if(r.mode==="study"){wExit();return}
   const total=r.mode==="test"?r.qs.length:ans.length,pct=total?Math.round(100*right/total):0,pass=pct>=W.pass;
-  if(r.mode==="test"){WS.tests.push({pct,date:Date.now()});WS.tests=WS.tests.slice(-20)}wSave();
+  if(r.mode==="test"){WS.tests.push({pct,date:Date.now()});WS.tests=WS.tests.slice(-20);
+    wSync({answers:r.qs.filter(q=>r.ans[q.id]!=null).map(q=>({id:q.id,picked:r.ans[q.id]})),test:{pct,right,total}})}wSave();
   const d=$("wDone");d.hidden=false;d.innerHTML="";document.querySelector(".wcard").hidden=true;document.querySelector(".wnav").hidden=true;
   const big=document.createElement("div");big.className="big "+(pass?"pass":"fail");big.textContent=pct+"%";
   const p=document.createElement("p");p.className="tip";p.textContent=right+" of "+total+" correct"+(r.mode==="test"?(pass?" · Passing score":" · Below the 70% needed to pass"):"");d.append(big,p);

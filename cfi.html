@@ -37,6 +37,7 @@ h3{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.05e
 #msg{color:var(--acc)}.rm{font-size:13px;color:var(--mute);background:none;border:0;text-decoration:underline;padding:0;margin-top:12px}
 .mob{display:none!important}
 @media(max-width:820px){.st>button{grid-template-columns:40px 1fr 20px;row-gap:8px}.st>button .cell{display:none}.st>button .cell.weak{display:block;grid-column:1/4;grid-row:2}.chev{grid-row:1;grid-column:3}.mob{display:block!important;margin-top:2px}.det{grid-template-columns:1fr}}
+.wfull{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px}.wgrid{display:grid;grid-template-columns:1fr 1.3fr;gap:20px}.wtests{display:flex;flex-wrap:wrap;gap:6px}@media(max-width:700px){.wgrid{grid-template-columns:1fr}}
 </style></head><body><main>
 <div class="top"><a class="logo" href="/"><i><svg viewBox="0 0 24 24" width="22" height="22"><path fill="#1a1200" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></i><span>Chat<span>DPE</span></span></a></div>
 <h1>CFI Hub</h1>
@@ -77,16 +78,22 @@ function draw(){
       <span>${badge(m?m.rank:"Iron")}</span>
       <span class="nm"><b><span class="pfp" style="${s.avatar&&/^data:image\//.test(s.avatar)?`background-image:url('${s.avatar}')`:""}">${s.avatar?"":esc(((s.name||s.email||"?").trim()[0]||"?").toUpperCase())}</span>${esc(s.name||s.email)}</b><small>${esc(s.name?s.email:"")}${m?" · "+esc(m.label):""}</small><small class="mob">${m?esc(m.rank)+" · ":""}<span class="${stale(s)?"stale":""}">${ago(s.lastActive)}</span></small></span>
       <span class="cell"><b>${m?m.rank:"No answers yet"}</b><small>${m?(m.next?m.readiness+"% to "+esc(m.next.name):"Top rank"):""}</small>${m?`<div class="bar"><i style="width:${m.readiness}%"></i></div>`:""}</span>
-      <span class="cell"><b class="${stale(s)?"stale":""}">${ago(s.lastActive)}</b><small>${s.thisWeek} answered this week · ${s.total} total</small></span>
+      <span class="cell"><b class="${stale(s)?"stale":""}">${ago(s.lastActive)}</b><small>${s.thisWeek} answered this week · ${s.total} total</small>${s.written&&s.written.tests.length?`<small>Written: last test ${esc(s.written.tests[0].score.split(" ")[0])}</small>`:""}</span>
       <span class="cell weak">${weak.length?weak.map(a=>`<span class="chip ${cls(a.acc)}">${esc(a.name)} ${a.acc}%</span>`).join(""):m&&m.total?`<span class="chip ok">No weak areas</span>`:`<small>Hasn't practiced yet</small>`}</span>
       <span class="chev">›</span></button><div class="det">${openId===s.id?detail(s):""}</div></div>`}).join("")||`<div class="empty">No students match.</div>`;
 }
-function detail(s){const certs=Object.keys(s.byCert);if(!certs.length)return `<div><p style="color:var(--mute)">${esc(s.name||s.email)} hasn't answered any questions yet.</p><button class="rm" data-rm="${s.id}">Remove student</button></div><div></div>`;
+function detail(s){const certs=Object.keys(s.byCert);if(!certs.length)return `<div><p style="color:var(--mute)">${esc(s.name||s.email)} hasn't done any oral practice yet.</p><button class="rm" data-rm="${s.id}">Remove student</button></div><div></div>`+writtenDetail(s);
   const c=certSel[s.id]||s.mainCert,m=s.byCert[c];
   const tabs=certs.length>1?`<div class="tabs">${certs.map(k=>`<button data-cert="${k}" class="${k===c?"on":""}">${esc(s.byCert[k].label)}</button>`).join("")}</div>`:"";
   const bars=m.areas.map(a=>`<div class="ar"><div class="row"><span>${esc(a.name)}</span><small>${a.acc==null?"not tried":a.acc+"% right · "+a.answered+" answered"}</small></div><div class="bar"><i style="width:${a.acc||0}%;background:${a.acc==null?"transparent":a.acc<50?"var(--bad)":a.acc<70?"var(--mid)":"var(--ok)"}"></i></div></div>`).join("");
   const miss=s.missed.length?s.missed.map(x=>`<div class="miss"><div class="m"><span class="chip ${x.result==="wrong"?"bad":"mid"}">${x.result==="wrong"?"Wrong":"Partial"}</span>${esc(x.area)} · ${esc(x.cert)} · ${ago(x.when)}</div><div class="q">${esc(x.question)}</div>${x.answer?`<div class="a">Their answer: “${esc(x.answer)}”</div>`:""}</div>`).join(""):`<p style="color:var(--mute)">No missed questions saved yet.</p>`;
-  return `<div>${tabs}<h3>Accuracy by ACS area (last 10 answers each)</h3>${bars}<button class="rm" data-rm="${s.id}">Remove student</button></div><div><h3>Recently missed questions</h3>${miss}</div>`}
+  return `<div>${tabs}<h3>Oral: accuracy by ACS area (last 10 answers each)</h3>${bars}<button class="rm" data-rm="${s.id}">Remove student</button></div><div><h3>Oral: recently missed questions</h3>${miss}</div>`+writtenDetail(s)}
+// Written test prep section (full width under the oral details).
+function writtenDetail(s){const w=s.written;if(!w)return `<div class="wfull"><h3>Written test prep</h3><p style="color:var(--mute)">No written practice yet.</p></div>`;
+  const tests=w.tests.length?`<div class="wtests">${w.tests.map(t=>`<span class="chip ${t.pass?"ok":"bad"}">${esc(t.score)} · ${ago(t.when)}</span>`).join("")}</div>`:`<p style="color:var(--mute)">No practice tests taken yet.</p>`;
+  const bars=w.areas.filter(a=>a.answered).map(a=>`<div class="ar"><div class="row"><span>${esc(a.name)}</span><small>${a.acc}% right · ${a.answered} answered</small></div><div class="bar"><i style="width:${a.acc}%;background:${a.acc<50?"var(--bad)":a.acc<70?"var(--mid)":"var(--ok)"}"></i></div></div>`).join("")||`<p style="color:var(--mute)">No topics practiced yet.</p>`;
+  const miss=w.missed.length?w.missed.map(x=>`<div class="miss"><div class="m"><span class="chip bad">Wrong</span>${esc(x.area)} · ${ago(x.when)}</div><div class="q">${esc(x.question)}</div><div class="a">Their answer: “${esc(x.answer)}”</div>${x.correct?`<div class="a">Correct: “${esc(x.correct)}”</div>`:""}</div>`).join(""):`<p style="color:var(--mute)">Nothing currently missed.</p>`;
+  return `<div class="wfull"><h3>Written test prep · ${esc(w.test)} · ${w.answered} of ${w.total} questions practiced</h3><div class="wgrid"><div><h3>Practice tests (70% to pass)</h3>${tests}<h3 style="margin-top:14px">Accuracy by topic (last 20 each)</h3>${bars}</div><div><h3>Currently missed</h3>${miss}</div></div></div>`}
 $("list").addEventListener("click",async e=>{
   const rm=e.target.closest("[data-rm]");if(rm){const s=S.find(x=>x.id===rm.dataset.rm);if(!confirm("Remove "+(s.name||s.email)+" from your CFI Hub? They can share with you again later."))return;
     await fetch("/api/cfi",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({action:"remove",student:rm.dataset.rm})});S=S.filter(x=>x.id!==rm.dataset.rm);tiles();draw();return}
