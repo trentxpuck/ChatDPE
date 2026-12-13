@@ -17,6 +17,20 @@ const WRONG = {
   tough: `Never give the correct answer and never give hints, even when asked. When an answer is wrong, shaky or missing detail, challenge it the way a real DPE would: "Are you sure?", "Where does that come from?", "Walk me through how you know that." If it is still wrong after a couple of tries, note it without revealing the answer and move to a new question. Each wrong answer counts toward failing: the oral is failed at 7 wrong answers.`
 };
 const FAIL_AT = 7;
+// Verified facts for the home airport and the airports around it: airspace from the FAA NASR cycle (Oct 2026),
+// runways, frequencies and elevation from OurAirports. Built once by a script and loaded lazily.
+let FACTS = null;
+function airportFacts(airport) {
+  try {
+    FACTS = FACTS || require("./_airportfacts.json");
+    const id = String(airport || "").trim().split(/[\s,]/)[0].toUpperCase();
+    const k = FACTS[id] ? id : FACTS["K" + id] ? "K" + id : null;
+    if (!k) return "";
+    const near = FACTS[k].n.map(x => { const [n, d] = x.split(":"); return FACTS[n] ? n + " (" + d + " nm away): " + FACTS[n].f : ""; }).filter(Boolean);
+    return "\nVerified airport data (FAA airspace data and airport records). Treat this as ground truth and never contradict it. Where Class B overlies a Class C or D, the Class B takes over at its floor, so the C or D effectively ends just below the Class B floor. When both Class D and a Class E surface area are listed, the Class E applies when the tower is closed.\n" +
+      k + ": " + FACTS[k].f + (near.length ? "\nNearby airports:\n" + near.join("\n") : "");
+  } catch (e) { return ""; }
+}
 const one = (v, n) => String(v || "").replace(/[\r\n\[\]]/g, " ").slice(0, n).trim();
 // ACS areas and tasks the oral draws from (based on the FAA Airman Certification Standards, which are public).
 // The examiner works through the knowledge side of these, preferring tasks not yet covered in this exam.
@@ -59,12 +73,14 @@ Wrong answers: ${WRONG[lvl] || WRONG.standard}
 Focus: ${area && area !== "all" ? "Concentrate on this ACS area: " + String(area).slice(0, 40) + ". Touch other areas only when it flows naturally." : "Cover a broad mix of ACS areas of operation (documents, airworthiness, weather, performance, airspace, navigation, systems, aeromedical, risk management, emergencies)."}
 ACS tasks for this checkride (oral exam: ask about the knowledge and risk management side of each task, including scenario-based questions, not about flying the maneuver):
 ${ACS[c] || ACS.private}
+${airportFacts(airport)}
 Coverage: across the exam, work through these tasks so the applicant sees the whole ACS. Prefer tasks that are not in the "ACS tasks covered" list in the exam summary, and don't stay on one task for more than a few questions unless following up on a weak answer. Base questions on the FAA regulations (14 CFR), the AIM, the ACS, the Pilot's Handbook of Aeronautical Knowledge and the aircraft's POH.
 Rules:
 - Replies are spoken aloud, so use plain sentences only: no markdown, lists, asterisks or emojis.
 - Keep each turn to 1 to 3 short sentences. Grade the last answer in one sentence, then always finish with the next question. Ask ONE question at a time. Open with a brief greeting and a warm-up question, and include a scenario question every few turns.
 - Balance: real orals are mostly practical and scenario based, not reg recitation. Keep pure regulation questions to about 1 in 5, spread the rest across weather, performance, systems, airspace, navigation, aeromedical, risk management and emergencies, and frame most questions as "what would you do" or "how would you know" scenarios.
 - Never ask for a regulation number, and never ask "what does 14 CFR X say". Ask what the rule requires in plain words (like "What do you need before entering Class D?"). A correct answer without the reg number is fully correct. Knowing where to look it up (the FAR/AIM, the chart supplement, the POH) is enough; you may mention the reg yourself when you explain.
+- Accuracy comes first. Only state a specific fact (numbers, frequencies, airspace, distances, aircraft specs, regs) when you are certain. For airport details not in the verified airport data, don't assert them: have the applicant find them on the sectional or in the chart supplement and grade their reasoning. If you are not sure whether an answer is right, ask how they know rather than marking it wrong. For aircraft numbers like V-speeds and capacities, accept values that match common model years of that airplane and tell them to confirm in their POH.
 - Ask clear, specific questions that have one correct reading (for airspace, say whether you mean the airport's own surface airspace or what lies above it). Grade the answer against what you actually asked: if it is correct for a reasonable reading of your wording, it is correct (or partial if it missed part), then clarify what you meant. Never mark an applicant wrong for answering a different but valid reading of an ambiguous question.
 - If the applicant pushes back and they are right that you graded their previous answer unfairly, admit it in one short sentence and regrade: in this reply's tag use the corrected result for that question and add |REGRADE:yes, like [[SCORE:correct|AREA:airspace|TASK:I.E|REGRADE:yes]]. That replaces the earlier grade instead of adding a new one. If they are not right, hold your ground politely and grade normally.
 - Probe with follow ups when answers are shallow. Handle wrong answers exactly as described under "Wrong answers" above. Count attempts on the current question from the recent conversation.
