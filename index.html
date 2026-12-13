@@ -152,6 +152,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
 .rv .rq{font-weight:600;color:var(--ink)}.rv .rm{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute)}.rv .rr{font-weight:700;padding:2px 8px;border-radius:8px;background:#1c1c1e}
 .rv .ok{color:#3ddc97}.rv .mid{color:#f5d547}.rv .bad{color:#ff6b5e}.rv p{margin:0;color:var(--mute)}.rv p b{color:var(--ink);font-weight:600}
 #revSeg button.on{background:#636366}#revEmpty{color:var(--mute);font-size:14px;margin:0}
+.protag{background:var(--acc);color:#1a1200;font-size:11px;font-weight:800;letter-spacing:.06em;padding:3px 7px;border-radius:7px;line-height:1;align-self:center}
 </style></head><body>
 <section id="signin" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
@@ -173,7 +174,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
 </section>
 <section id="home" hidden>
  <div class="tp" id="tab-practice">
-  <div class="topline"><div class="logo"><i><svg viewBox="0 0 24 24"><path id="plane" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div><button class="avatar" id="avatarBtn" aria-label="Account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg></button></div>
+  <div class="topline"><div class="logo"><i><svg viewBox="0 0 24 24"><path id="plane" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em><b class="protag" hidden>PRO</b></div><button class="avatar" id="avatarBtn" aria-label="Account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg></button></div>
   <h1 class="large">Ready for your <b>oral</b>?</h1>
   <p class="sub">A talking mock checkride that pushes back like a real DPE.</p>
   <div class="sq hero">
@@ -191,6 +192,13 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <p class="guestnote" id="guestNote" hidden>You're not signed in, so your rank and progress won't be saved. <a href="#" id="guestSignin">Sign in</a></p>
   </div>
   <button class="sq widget" id="rankWidget" hidden><svg id="rwIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span class="wt"><small class="cap">Rank</small><b id="rwName"></b><small id="rwSub"></small></span><span class="chev">›</span></button>
+  <div class="sq offer" id="reload" hidden>
+   <div class="otop"><span class="pro">PRO</span><span class="oprice">$10 <small>per 250</small></span></div>
+   <p class="ohead">Reload questions</p>
+   <p class="tip" id="rlLeft"></p>
+   <button class="btn" id="reloadBuy">Reload 250 questions for $10</button>
+   <p class="free">Packs stack and never expire. By purchasing you agree to the <a href="/terms.html">Terms</a> and <a href="/refunds.html">Refund Policy</a>.</p>
+  </div>
   <div class="sq offer" id="offer">
    <div class="otop"><span class="pro">PRO</span><span class="oprice">$10 <small>one-time</small></span></div>
    <p class="ohead">Upgrade to Pro</p>
@@ -285,7 +293,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
  </div>
 </section>
 <section id="exam" hidden>
-  <div class="top"><div class="logo" id="homeBtn" role="button" tabindex="0" title="Back to home" style="cursor:pointer"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
+  <div class="top"><div class="logo" id="homeBtn" role="button" tabindex="0" title="Back to home" style="cursor:pointer"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em><b class="protag" hidden>PRO</b></div>
     <span class="chip" id="score"><span class="s-ok">✓ 0</span><span class="s-mid">~ 0</span><span class="s-bad">✗ 0</span></span><span class="chip" id="pro" hidden style="color:var(--acc)"></span><span class="chip" id="left" hidden></span><button class="btn ghost" id="exit">Exit</button></div>
   <div id="log"></div><div id="status"></div>
   <div class="tools"><label><input type="checkbox" id="speak" checked> Voice</label>
@@ -404,9 +412,11 @@ $("buy").onclick=buy;
 async function applyCode(){const c=$("code").value.trim(),m=$("codemsg");if(!c){m.textContent="Enter a code first.";return}
   $("code").value=c;localStorage.setItem("dpe_code",c);m.textContent="Checking…";$("applycode").disabled=true;
   try{const r=await fetch("/api/redeem",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:c})}),j=await r.json();
-    m.textContent=j.ok?(j.master?"✓ Owner code applied. Unlimited access.":"✓ Code applied. "+j.credits+" questions left."):"⚠ "+(j.error||"That code didn’t work.")}
+    m.textContent=j.ok?(j.master?"✓ Owner code applied. Unlimited access.":"✓ Code applied. "+j.credits+" questions left."):"⚠ "+(j.error||"That code didn’t work.");
+    if(j.ok&&!ME){GUEST={pro:!!j.master||j.credits>0,master:!!j.master,credits:j.master?null:j.credits};proUI()}}
   catch(e){m.textContent="⚠ Couldn’t check right now. Try again."}
   $("applycode").disabled=false}
+$("reloadBuy").onclick=e=>{e.preventDefault();buy()};
 $("progBuy").onclick=e=>{e.preventDefault();buy()};
 $("shareunlock").onclick=e=>{e.preventDefault();buy()};
 $("applycode").onclick=e=>{e.preventDefault();applyCode()};
@@ -414,8 +424,8 @@ $("code").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();
 $("code").addEventListener("input",()=>$("codemsg").textContent="");
 
 function paywall(kind){const out=kind==="credits_out";
-  const d=bubble("sys",out?"You’ve used all your questions. Buy "+PACK+" more for "+PRICE+". They’re added to your account.":"That’s your 10 free questions for today. Upgrade to Pro for "+PACK+" questions, progress tracking, and CFI sharing. "+PRICE+", one time.");
-  const a=document.createElement("button");a.className="btn";a.textContent=out?"Buy "+PACK+" more ("+PRICE+")":"Upgrade to Pro ("+PRICE+")";a.onclick=buy;d.appendChild(a);
+  const d=bubble("sys",out?"You’ve used all your questions. Buy "+PACK+" more for "+PRICE+". They’re added to your account.":(isPro()?"That’s your 10 free questions for today. Reload "+PACK+" Pro questions for "+PRICE+" to keep going.":"That’s your 10 free questions for today. Upgrade to Pro for "+PACK+" questions, progress tracking, and CFI sharing. "+PRICE+", one time."));
+  const a=document.createElement("button");a.className="btn";a.textContent=out||isPro()?"Reload "+PACK+" questions ("+PRICE+")":"Upgrade to Pro ("+PRICE+")";a.onclick=buy;d.appendChild(a);
   const b=document.createElement("button");b.className="btn ghost";b.textContent="I have a code";b.onclick=()=>{view("home");tab("account");$("code").focus()};d.appendChild(b)}
 // Short running summary of the whole exam. Only the last few turns are sent to the AI,
 // so this is how the examiner remembers older questions and scores for the debrief.
@@ -435,15 +445,15 @@ async function turn(){
     if(m&&sc[m[1]]!==undefined){sc[m[1]]++;tally();const k=m[2].trim().toLowerCase().slice(0,40)||"general";(areas[k]=areas[k]||{correct:0,partial:0,wrong:0})[m[1]]++}
     last=j.text.replace(/\[\[SCORE:[^\]]*\]\]/g,"").trim();d.textContent=last;
     const q=last.match(/[^.!?]*\?/g);if(q)asked.push(q[q.length-1].trim().slice(0,120));
-    TIER=j.tier||TIER;lastPro=j.pro||j.vt||null;
+    TIER=j.tier||TIER;lastPro=j.pro||j.vt||null;if(j.tier==="paid"&&!ME)GUEST.credits=j.left;proUI();
     if(j.pro){hadSample=true;$("pro").hidden=false;$("pro").textContent="🎧 PRO "+(j.sampleLeft?j.sampleLeft+" left":"last");
       if(!proHello){proHello=true;bubble("sys","🎧 You’re testing the PRO voice. Free sample: "+(j.sampleLeft+1)+" answers.")}}
     else{$("pro").hidden=true;if(hadSample&&!upsold&&TIER==="free"){upsold=true;const u=bubble("sys","PRO voice sample is over. Keep the PRO voice and get 250 more questions for $10.");
       const ub=document.createElement("button");ub.className="btn";ub.textContent="Unlock PRO for $10";ub.onclick=buy;u.appendChild(ub)}}
     if(j.left!=null){$("left").hidden=false;$("left").textContent=(j.tier==="paid"?"Questions left: ":"Free left today: ")+j.left}else $("left").hidden=true;
     // Nudge free users once, a few questions before the daily limit.
-    if(j.tier==="free"&&j.left===3&&!nudged){nudged=true;const n=bubble("sys","3 free questions left today. Upgrade to Pro for "+PACK+" questions, progress tracking, and CFI sharing.");
-      const nb=document.createElement("button");nb.className="btn";nb.textContent="Upgrade to Pro ("+PRICE+")";nb.onclick=buy;n.appendChild(nb)}
+    if(j.tier==="free"&&j.left===3&&!nudged){nudged=true;const pr=isPro();const n=bubble("sys",pr?"3 free questions left today. Reload "+PACK+" Pro questions to keep going.":"3 free questions left today. Upgrade to Pro for "+PACK+" questions, progress tracking, and CFI sharing.");
+      const nb=document.createElement("button");nb.className="btn";nb.textContent=pr?"Reload "+PACK+" questions ("+PRICE+")":"Upgrade to Pro ("+PRICE+")";nb.onclick=buy;n.appendChild(nb)}
     if(j.reviewEmpty)bubble("sys","No missed questions to review yet for this checkride, so you'll get new ones. Nice work.");
     speak(last,j.pro||j.vt);
     // Tough mode: 7 wrong answers fails the oral.
@@ -463,7 +473,14 @@ function showAcct(){const on=!!ME;$("out1").hidden=on;$("in1").hidden=!on;$("cod
   paintAvatar($("meInit"),on);paintAvatar($("avatarBtn"),on);
   if(on){$("photoBtn").textContent=ME.avatar?"Change photo":"Add photo";$("photoDel").hidden=!ME.avatar}
   leftLine();
-  if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free: 10 questions a day. Upgrade to Pro for 250 questions, progress tracking, and CFI sharing.";$("admin").hidden=!ME.admin;$("code").value=ME.code}$("offer").hidden=!!(ME&&ME.credits>0);showShare()}
+  if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free: 10 questions a day. Upgrade to Pro for 250 questions, progress tracking, and CFI sharing.";$("admin").hidden=!ME.admin;$("code").value=ME.code}proUI();showShare()}
+// ---------- Pro status: PRO tag by the logo, and Reload instead of Upgrade ----------
+let GUEST={pro:false,credits:null}; // guests who applied a paid or owner code (no account)
+const isPro=()=>!!((ME&&ME.paid)||GUEST.pro||TIER==="paid"||TIER==="master");
+const proLeft=()=>ME?ME.credits:GUEST.credits;
+function proUI(){const p=isPro();document.querySelectorAll(".protag").forEach(t=>t.hidden=!p);$("offer").hidden=p;$("reload").hidden=!p;
+  const n=proLeft();$("rlLeft").textContent=GUEST.master||(ME&&ME.admin)?"Owner account: unlimited questions.":n>0?"You have "+n+" questions left. Add 250 more anytime.":"You're out of Pro questions. Reload to keep practicing past the 10 free a day.";
+  if(GUEST.master||(ME&&ME.admin))$("reload").hidden=true;leftLine()}
 // ---------- Share with CFI / CFI setup ----------
 function showShare(){const on=!!ME&&ME.cfis!==undefined;$("share").hidden=!on;if(!on)return;
   const locked=ME.paid===false;$("sharelock").hidden=!locked;$("shareform").hidden=locked;
@@ -556,7 +573,11 @@ $("opensetup").onclick=()=>{$("setupSheet").hidden=false;setTimeout(()=>$("aircr
 $("setupSheet").addEventListener("click",e=>{if(e.target.closest("[data-close]")){$("setupSheet").hidden=true;setupSum();$("opensetup").focus()}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("setupSheet").hidden){$("setupSheet").hidden=true;setupSum()}});
 ["aircraft","area"].forEach(id=>$(id).addEventListener("change",setupSum));$("airport").addEventListener("change",setupSum);
-function leftLine(){$("guestNote").hidden=!!ME||!SBC;$("leftline").textContent=ME&&ME.credits>0?ME.credits+" Pro questions left":"Free · 10 questions a day · Upgrade to Pro for 250 questions, progress tracking, and CFI sharing"}
+function leftLine(){$("guestNote").hidden=!!ME||!SBC;const n=typeof proLeft==="function"?proLeft():null;
+  $("leftline").textContent=(ME&&ME.admin)||GUEST.master?"Owner · unlimited questions":n>0?n+" Pro questions left":isPro()?"0 Pro questions left · 10 free a day · Reload anytime for $10":"Free · 10 questions a day · Upgrade to Pro for 250 questions, progress tracking, and CFI sharing"}
+// Guests with a saved paid/owner code: check it quietly so the PRO tag and Reload show up.
+setTimeout(async()=>{const c=$("code").value.trim();if(ME||!c)return;try{const r=await fetch("/api/redeem",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:c})}),j=await r.json();
+  if(j.ok&&!ME){GUEST={pro:!!j.master||j.credits>0,master:!!j.master,credits:j.master?null:j.credits};proUI()}}catch(e){}},1500);
 syncSeg();setupSum();leftLine();try{const t=sessionStorage.getItem("dpe_tab");if(t)tab(t)}catch(e){}
 // ---------- Progress bars and rank ----------
 // Rank badge: a faceted gem in the tier's metal color.
