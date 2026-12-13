@@ -1,16 +1,27 @@
 const { FMT, norm } = require("./_lib");
+// Two products: Pro ($19, 250 questions) and Checkride Ready ($49, 250 questions plus the Ready features).
+// Prices live here (in cents), so changing a price is a one-line edit. Env vars can override them.
+const TIERS = {
+  pro: { cents: +process.env.PRO_CENTS || 1900, name: "ChatDPE Pro: 250 oral questions", desc: "250 questions that never expire, progress tracking, CFI sharing, the full written bank, Instrument and Commercial, and the Tough examiner." },
+  ready: { cents: +process.env.READY_CENTS || 4900, name: "ChatDPE Checkride Ready", desc: "Everything in Pro (250 questions) plus a full mock checkride, cross-country scenario, weak-area drill, PDF debrief and a checkride countdown plan." }
+};
 module.exports = async (req, res) => {
-  if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_PRICE_ID) return res.status(501).json({ error: "Purchases aren’t open yet." });
+  if (!process.env.STRIPE_SECRET_KEY) return res.status(501).json({ error: "Purchases aren’t open yet." });
+  const b = req.body || {}, t = TIERS[b.tier] ? b.tier : "pro", T = TIERS[t];
   const origin = "https://" + req.headers.host;
   const p = new URLSearchParams({
     mode: "payment",
-    "line_items[0][price]": process.env.STRIPE_PRICE_ID,
+    "line_items[0][price_data][currency]": "usd",
+    "line_items[0][price_data][unit_amount]": String(T.cents),
+    "line_items[0][price_data][product_data][name]": T.name,
+    "line_items[0][price_data][product_data][description]": T.desc,
     "line_items[0][quantity]": "1",
+    "metadata[tier]": t,
     allow_promotion_codes: "true",
     success_url: origin + "/success.html?session_id={CHECKOUT_SESSION_ID}",
     cancel_url: origin + "/"
   });
-  const existing = norm((req.body || {}).code);
+  const existing = norm(b.code);
   if (FMT.test(existing)) p.set("metadata[code]", existing);
   try {
     const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {

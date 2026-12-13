@@ -45,8 +45,9 @@ async function fulfill(sid) {
   if (!(FMT.test(code) && (await credits(code)) != null)) code = derive(s.id);
   const first = await rd("SET", "done:" + s.id, "1", "NX");
   let added = false;
+  const tier = s.metadata && s.metadata.tier === "ready" ? "ready" : "pro";
   if (first === "OK") {
-    try { await rd("INCRBY", "c:" + code, String(PER)); added = true; }
+    try { await rd("INCRBY", "c:" + code, String(PER)); if (tier === "ready") await rd("SET", "rdy:" + code, "1"); added = true; }
     catch (e) { await rd("DEL", "done:" + s.id).catch(() => {}); throw e; }
   }
   const email = (s.customer_details && s.customer_details.email) || null;
@@ -55,7 +56,7 @@ async function fulfill(sid) {
       method: "POST",
       headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "content-type": "application/json" },
       body: JSON.stringify({ from: process.env.RESEND_FROM, reply_to: process.env.SUPPORT_EMAIL || "support@chatdpe.io", to: email, subject: "Your Chat DPE access code",
-        text: `Thanks for your purchase!\n\nYour access code: ${code}\n\n${PER} questions were added. Open Chat DPE, paste the code on the home screen, and start your mock oral. When you run out, buy more with the same code and they stack.\n\nStudy tool only. Always verify with your CFI.` })
+        text: `Thanks for your purchase!\n\nYour access code: ${code}\n\n${PER} questions were added${tier === "ready" ? ", and Checkride Ready is unlocked (mock checkride, cross-country scenario, weak-area drill, PDF debrief and countdown plan)" : ""}. Open Chat DPE, paste the code on the home screen, and start your mock oral. When you run out, buy more with the same code and they stack.\n\nStudy tool only.` })
     }).catch(() => {});
   }
   if (added && sbOn()) {
@@ -65,7 +66,7 @@ async function fulfill(sid) {
         body: { session_id: s.id, user_id: owner && owner[0] ? owner[0].id : null, code, email, amount: s.amount_total || null } });
     } catch (e) { console.error("purchase log failed", e.message); }
   }
-  return { paid: true, code, credits: await credits(code), per: PER, email, added };
+  return { paid: true, code, credits: await credits(code), per: PER, email, added, ready: tier === "ready" || (await readyCode(code)) };
 }
 
 // ---- Supabase (accounts). All database access happens here on the server with the secret key;
@@ -114,6 +115,12 @@ const proOk = async (t, chars) => {
   try { const used = await rd("INCRBY", "pt:" + sig, String(chars)); if (used <= chars) await rd("EXPIRE", "pt:" + sig, "300"); return used <= 2 * +max + 50 ? kind || "pro" : false; } // 2x: replay or a browser asking twice
   catch (e) { return false; }
 };
+// Checkride Ready: a one-time upgrade, stored on the access code (Redis "rdy:<code>"). The owner always has it.
+const readyCode = async code => { const c = norm(code); if (isMaster(c)) return true; if (!FMT.test(c)) return false; try { return (await rd("GET", "rdy:" + c)) === "1"; } catch (e) { return false; } };
+const readyUser = async u => {
+  if (!u) return false; if (isAdmin(u)) return true;
+  try { const p = await sb("profiles?select=code&id=eq." + u.id), code = p && p[0] && p[0].code; return code ? await readyCode(code) : false; } catch (e) { return false; }
+};
 // Pro = the owner, questions left on the account, or bought a pack at least once.
 const paidUser = async u => {
   if (!u) return false;
@@ -133,4 +140,4 @@ const splitQ = t => {
   const a = Math.max(0, k - 1) === 0 && k > 0 ? 1 : Math.max(0, k - 1);
   return { fb: s.slice(0, a).join(" "), q: s.slice(a, k + 1).join(" ") };
 };
-module.exports = { splitQ, paidUser, ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
+module.exports = { readyCode, readyUser, splitQ, paidUser, ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };

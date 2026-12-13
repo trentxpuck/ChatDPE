@@ -107,6 +107,16 @@ body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",
 .rowbtn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:#2c2c2e;border:0;color:var(--ink);border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit}
 .rowbtn b{display:block;font-size:16px}.rowbtn small,.wt small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
 .chev{color:#636366;font-size:24px;line-height:1}
+.ready{background:linear-gradient(160deg,#10223a 0%,#1c1c1e 60%);gap:10px;border:1px solid rgba(100,160,255,.25)!important}
+.rtag{background:linear-gradient(135deg,#cfe4ff,#4f8cff);color:#061226;font-weight:800;font-size:11px;letter-spacing:.08em;padding:4px 9px;border-radius:7px}
+.ready .rowbtn.locked b::after{content:" 🔒";font-size:13px}.ready.on .oprice{display:none}
+.cdline{margin:0;font-size:15px;font-weight:700;color:#9cc3ff}
+.seg button.locked::after{content:" 🔒";font-size:11px}
+.lockhint{margin:0;color:var(--acc)!important}.lockhint a{color:var(--acc);font-weight:700}
+#cdPlan{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:55vh}
+.cdd{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;background:#2c2c2e;border-radius:12px;padding:10px 12px;font-size:14px}
+.cdd b{font-size:13px;color:var(--mute)}.cdd.today{outline:2px solid #4f8cff}.cdd.today b{color:#9cc3ff}
+.cdd button{background:#4f8cff;color:#fff;border:0;border-radius:999px;padding:6px 12px;font-weight:700;font:inherit;font-size:13px;cursor:pointer}
 .lbhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.lbhead small{color:var(--mute);font-size:13px}
 #lbList{display:flex;flex-direction:column}
 .lbr{display:grid;grid-template-columns:28px 32px 1fr auto;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid var(--sep)}
@@ -220,24 +230,37 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <div class="seg" data-for="qmode" role="radiogroup" aria-label="Questions"><button data-v="new">New</button><button data-v="mix">Mix</button><button data-v="review">Review</button></div>
    <p class="hint" id="qhint"></p>
    <button class="rowbtn" id="opensetup"><span><b>Aircraft, airport &amp; focus</b><small id="setupSum"></small></span><span class="chev">›</span></button>
+   <p class="hint lockhint" id="lockhint" hidden><span id="lockmsg"></span> <a href="#" id="lockbuy">Upgrade to Pro for $19</a></p>
    <button class="btn big" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 5 3.5z" fill="currentColor"/></svg>Start exam</button>
    <p class="hint center" id="leftline"></p>
    <p class="guestnote" id="guestNote" hidden>You're not signed in, so your rank and progress won't be saved. <a href="#" id="guestSignin">Sign in</a></p>
   </div>
   <button class="sq widget" id="rankWidget" hidden><svg id="rwIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span class="wt"><small class="cap">Rank</small><b id="rwName"></b><small id="rwSub"></small></span><span class="chev">›</span></button>
+  <div class="sq ready" id="readyCard">
+   <div class="otop"><span class="rtag">CHECKRIDE READY</span><span class="oprice" id="readyPrice">$49 <small>one-time</small></span></div>
+   <p class="ohead" id="readyHead">Walk into your checkride ready</p>
+   <p class="cdline" id="cdLine" hidden></p>
+   <button class="rowbtn" data-x="mock"><span><b>🎯 Full mock checkride</b><small>The whole oral start to finish, graded pass or fail like the real thing</small></span><span class="chev">›</span></button>
+   <button class="rowbtn" data-x="xc"><span><b>🗺 Cross-country scenario</b><small>Plan a real trip from your home airport and get grilled on it</small></span><span class="chev">›</span></button>
+   <button class="rowbtn" data-x="drill"><span><b>💪 Weak-area drill</b><small id="drillSub">Hammers your weakest ACS areas until they're green</small></span><span class="chev">›</span></button>
+   <button class="rowbtn" id="cdBtn"><span><b>📅 Checkride countdown</b><small id="cdSub">Set your checkride date and get a day-by-day plan</small></span><span class="chev">›</span></button>
+   <p class="tip">Every exam ends with a PDF debrief you can hand to your CFI.</p>
+   <div id="readyBuyBox"><button class="btn" id="readyBuy">Get Checkride Ready for $49</button>
+   <p class="free">Includes everything in Pro and 250 questions. One-time, no subscription. By purchasing you agree to the <a href="/terms.html">Terms</a> and <a href="/refunds.html">Refund Policy</a>.</p></div>
+  </div>
   <a class="sq widget cfiw" id="cfiWidget" href="/cfi.html" hidden><span class="cfiic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 1 8.5 12 14l9-4.5V16h2V8.5L12 3zm-6 9.7V16c0 1.9 2.7 3.5 6 3.5s6-1.6 6-3.5v-3.3L12 16l-6-3.3z"/></svg></span><span class="wt"><small class="cap">CFI Hub</small><b>Your students</b><small id="cfiWSub">See every student's rank, weak areas and misses</small></span><span class="chev">›</span></a>
   <div class="sq offer" id="reload" hidden>
-   <div class="otop"><span class="pro">PRO</span><span class="oprice">$10 <small>per 250</small></span></div>
+   <div class="otop"><span class="pro">PRO</span><span class="oprice">$19 <small>per 250</small></span></div>
    <p class="ohead">Reload questions</p>
    <p class="tip" id="rlLeft"></p>
-   <button class="btn" id="reloadBuy">Reload 250 questions for $10</button>
+   <button class="btn" id="reloadBuy">Reload 250 questions for $19</button>
    <p class="free">Packs stack and never expire. By purchasing you agree to the <a href="/terms.html">Terms</a> and <a href="/refunds.html">Refund Policy</a>.</p>
   </div>
   <div class="sq offer" id="offer">
-   <div class="otop"><span class="pro">PRO</span><span class="oprice">$10 <small>one-time</small></span></div>
+   <div class="otop"><span class="pro">PRO</span><span class="oprice">$19 <small>one-time</small></span></div>
    <p class="ohead">Upgrade to Pro</p>
    <ul class="perks"><li><b>250 questions</b> that never expire (packs stack)</li><li><b>Progress tracking</b>: rank up from Iron to Diamond with a score for every ACS area</li><li><b>CFI sharing</b>: your instructor sees your weak areas and missed questions</li><li>6-day refund if you've used 15 or fewer</li></ul>
-   <button class="btn" id="buy">Upgrade to Pro for $10</button>
+   <button class="btn" id="buy">Upgrade to Pro for $19</button>
    <p class="free">Free: 10 questions a day with the full examiner voice. By purchasing you agree to the <a href="/terms.html">Terms</a> and <a href="/refunds.html">Refund Policy</a>.</p>
   </div>
   <button class="sq widget cfiw ask" id="cfiAsk" hidden><span class="cfiic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 1 8.5 12 14l9-4.5V16h2V8.5L12 3zm-6 9.7V16c0 1.9 2.7 3.5 6 3.5s6-1.6 6-3.5v-3.3L12 16l-6-3.3z"/></svg></span><span class="wt"><small class="cap">For instructors</small><b>Are you a CFI?</b><small>Get a free CFI Hub and track all your students in one place</small></span><span class="chev">›</span></button>
@@ -263,7 +286,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <div class="sq offer" id="wUpsell" hidden>
     <p class="ohead">Unlock the full written bank</p>
     <p class="tip" id="wUpText">Free: 40 questions on any topic you want. Pro unlocks every question, timed practice tests and missed-question review, plus 250 oral questions, progress tracking and CFI sharing.</p>
-    <button class="btn" id="wBuy">Upgrade to Pro for $10</button>
+    <button class="btn" id="wBuy">Upgrade to Pro for $19</button>
    </div>
    <p class="fine">Questions are written by ChatDPE to cover the FAA Private Pilot ACS. They are not actual FAA test questions. Instrument and Commercial are coming soon.</p>
   </div>
@@ -301,7 +324,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <button class="btn ghost" id="revMore" hidden>Show more</button>
    <button class="btn" id="revGo" hidden>Review my misses in an exam</button>
   </div>
-  <div class="sq empty" id="progLock" hidden><svg class="badge big" viewBox="0 0 32 32" id="lockBadge" aria-hidden="true"></svg><b>🔒 Progress tracking is a Pro feature</b><p>Upgrade to Pro for 250 questions, progress tracking, and CFI sharing. Your answers are already being saved, so your rank shows up the moment you upgrade.</p><button class="btn" id="progBuy">Upgrade to Pro for $10</button></div>
+  <div class="sq empty" id="progLock" hidden><svg class="badge big" viewBox="0 0 32 32" id="lockBadge" aria-hidden="true"></svg><b>🔒 Progress tracking is a Pro feature</b><p>Upgrade to Pro for 250 questions, progress tracking, and CFI sharing. Your answers are already being saved, so your rank shows up the moment you upgrade.</p><button class="btn" id="progBuy">Upgrade to Pro for $19</button></div>
   <div class="sq empty" id="progEmpty"><div class="ladder" id="emptyBadge" aria-hidden="true"></div><b>Rank up from Iron to Diamond</b><p>Sign in and answer questions to see your rank and a score for every ACS area.</p><button class="btn" id="progSignin">Sign in</button></div>
  </div>
 
@@ -321,7 +344,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <div class="lbl">Share progress with your CFI</div>
    <p class="tip">Your CFI sees your rank, weak ACS areas and the questions you missed. You also join their student leaderboard (you can turn that off in Progress).</p>
    <div id="linked"></div>
-   <div id="sharelock" hidden><p class="tip">🔒 CFI sharing is a Pro feature. Upgrade to Pro for 250 questions, progress tracking, and CFI sharing.</p><button class="btn" id="shareunlock">Upgrade to Pro for $10</button></div>
+   <div id="sharelock" hidden><p class="tip">🔒 CFI sharing is a Pro feature. Upgrade to Pro for 250 questions, progress tracking, and CFI sharing.</p><button class="btn" id="shareunlock">Upgrade to Pro for $19</button></div>
    <div id="shareform">
    <label>Your name<input id="myname" maxlength="60" placeholder="First and last name" autocomplete="name"></label>
    <div class="row"><input id="cficode" placeholder="CFI code, like CFI-7K2MQ" maxlength="20" autocapitalize="characters" aria-label="CFI code"><button class="btn small" id="linkbtn">Share</button></div>
@@ -378,6 +401,11 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
     <button class="btn ghost" id="chartBtn">🗺 Sectional</button><button class="btn ghost" id="repeat">🔁 Repeat</button><button class="btn ghost" id="exit">🚪 Exit exam</button><button class="btn ghost" id="bug2">🐞 Report a bug</button></div>
   <footer><button id="mic">🎤 Respond</button><input id="txt" placeholder="Or type your answer…" autocomplete="off"><button class="btn" id="send">Send</button></footer>
 </section>
+<div class="sheet" id="cdSheet" hidden><div class="scrim" data-cdclose></div>
+ <div class="panel"><div class="sheethead"><b>Checkride countdown</b><button class="link" data-cdclose>Done</button></div>
+  <label>Checkride date<input type="date" id="cdDate"></label>
+  <p class="tip" id="cdSum"></p>
+  <div id="cdPlan"></div></div></div>
 <div class="sheet" id="chartSheet" hidden><div class="scrim" data-cclose></div>
  <div class="panel chartpanel"><div class="sheethead"><b id="chartTitle">Sectional</b><button class="link" data-cclose>Done</button></div>
   <div class="seg" id="chartSeg" role="radiogroup" aria-label="Chart"><button data-l="sec" class="on">Sectional</button><button data-l="tac">Terminal area</button></div>
@@ -486,15 +514,15 @@ async function pcmSpeak(text,tok,id){
   pcmSrcs=[];return true}
 function unlock(){acInit();player.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=";player.play().catch(()=>{});
   if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}}
-const PRICE="$10",PACK=250;
-async function buy(){try{const r=await fetch("/api/checkout",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:$("code").value.trim()})}),j=await r.json();if(j.url)location.href=j.url;else alert(j.error||"Purchases aren’t open yet.")}catch(e){alert("Couldn’t open checkout. Try again.")}}
-$("buy").onclick=buy;
+const PRICE="$19",PACK=250,RPRICE="$49";
+async function buy(tier){tier=tier==="ready"?"ready":"pro";try{const r=await fetch("/api/checkout",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:$("code").value.trim(),tier})}),j=await r.json();if(j.url)location.href=j.url;else alert(j.error||"Purchases aren’t open yet.")}catch(e){alert("Couldn’t open checkout. Try again.")}}
+$("buy").onclick=()=>buy();
 // Apply button for the access code box: saves the code and checks it right away.
 async function applyCode(){const c=$("code").value.trim(),m=$("codemsg");if(!c){m.textContent="Enter a code first.";return}
   $("code").value=c;localStorage.setItem("dpe_code",c);m.textContent="Checking…";$("applycode").disabled=true;
   try{const r=await fetch("/api/redeem",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:c})}),j=await r.json();
     m.textContent=j.ok?(j.master?"✓ Owner code applied. Unlimited access.":"✓ Code applied. "+j.credits+" questions left."):"⚠ "+(j.error||"That code didn’t work.");
-    if(j.ok&&!ME){GUEST={pro:!!j.master||j.credits>0,master:!!j.master,credits:j.master?null:j.credits};proUI()}}
+    if(j.ok&&!ME){GUEST={pro:!!j.master||j.credits>0,master:!!j.master,ready:!!j.ready,credits:j.master?null:j.credits};proUI()}}
   catch(e){m.textContent="⚠ Couldn’t check right now. Try again."}
   $("applycode").disabled=false}
 $("reloadBuy").onclick=e=>{e.preventDefault();buy()};
@@ -504,13 +532,18 @@ $("applycode").onclick=e=>{e.preventDefault();applyCode()};
 $("code").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();applyCode()}});
 $("code").addEventListener("input",()=>$("codemsg").textContent="");
 
-function paywall(kind){const out=kind==="credits_out";
+function paywall(kind){
+  if(kind==="pro_only"||kind==="ready_only"){const r=kind==="ready_only";
+    const d=bubble("sys",r?"🔒 This exam mode is part of Checkride Ready: full mock checkride, cross-country scenario, weak-area drill, PDF debrief and a countdown plan, plus "+PACK+" questions. "+RPRICE+", one time.":"🔒 Instrument, Commercial and the Tough examiner are Pro. Upgrade for "+PACK+" questions, progress tracking and CFI sharing. "+PRICE+", one time.");
+    const a=document.createElement("button");a.className="btn";a.textContent=r?"Get Checkride Ready ("+RPRICE+")":"Upgrade to Pro ("+PRICE+")";a.onclick=()=>buy(r?"ready":"pro");d.appendChild(a);
+    const b=document.createElement("button");b.className="btn ghost";b.textContent="Back to home";b.onclick=()=>$("exit").click();d.appendChild(b);return}
+  const out=kind==="credits_out";
   const d=bubble("sys",out?"You’ve used all your questions. Buy "+PACK+" more for "+PRICE+". They’re added to your account.":(isPro()?"That’s your 10 free questions for today. Reload "+PACK+" Pro questions for "+PRICE+" to keep going.":"That’s your 10 free questions for today. Upgrade to Pro for "+PACK+" questions, progress tracking, and CFI sharing. "+PRICE+", one time."));
-  const a=document.createElement("button");a.className="btn";a.textContent=out||isPro()?"Reload "+PACK+" questions ("+PRICE+")":"Upgrade to Pro ("+PRICE+")";a.onclick=buy;d.appendChild(a);
+  const a=document.createElement("button");a.className="btn";a.textContent=out||isPro()?"Reload "+PACK+" questions ("+PRICE+")":"Upgrade to Pro ("+PRICE+")";a.onclick=()=>buy();d.appendChild(a);
   const b=document.createElement("button");b.className="btn ghost";b.textContent="I have a code";b.onclick=()=>{view("home");tab("account");$("code").focus()};d.appendChild(b)}
 // Short running summary of the whole exam. Only the last few turns are sent to the AI,
 // so this is how the examiner remembers older questions and scores for the debrief.
-let lastSc=null,nudged=false,tasks={},areas={},asked=[],retryBox=null,TIER="free",lastPro=null,hadSample=false,proHello=false,upsold=false; // TIER: free trial or paid, from the server
+let PROG=null,qlog=[],debriefPending=false,lastSc=null,nudged=false,tasks={},areas={},asked=[],retryBox=null,TIER="free",lastPro=null,hadSample=false,proHello=false,upsold=false; // TIER: free trial or paid, from the server
 function summary(){
   const a=Object.entries(areas).map(([k,v])=>`${k}: ${v.correct} correct, ${v.partial} partial, ${v.wrong} wrong`).join("; ");
   const tk=Object.entries(tasks).map(([k,n])=>n>1?k+" x"+n:k).join(", ");
@@ -524,18 +557,22 @@ async function turn(){
     const m=j.text.match(/\[\[SCORE:(\w+)\|AREA:([^\]|]*)(?:\|TASK:([^\]|]*))?(\|REGRADE:yes)?\]\]/);
     const rg=m&&m[4]&&lastSc;
     if(m&&m[3]&&!rg){const tk=m[3].trim().toUpperCase().replace(/[^IVX.A-H]/g,"").slice(0,8);if(tk)tasks[tk]=(tasks[tk]||0)+1}
+    if(m){const ua=turns[turns.length-2];const e={q:last,a:ua&&ua.role==="user"?String(ua.content):"",r:m[1],area:m[2].trim()};
+      if(m[4]&&qlog.length)qlog[qlog.length-1].r=m[1];else qlog.push(e)}
     if(m&&sc[m[1]]!==undefined){
       // Regrade: the examiner took back its last grade, so swap it out instead of counting a new answer.
       if(rg){sc[lastSc.r]=Math.max(0,sc[lastSc.r]-1);const a0=areas[lastSc.k];if(a0)a0[lastSc.r]=Math.max(0,a0[lastSc.r]-1)}
       sc[m[1]]++;tally();const k=m[2].trim().toLowerCase().slice(0,40)||"general";(areas[k]=areas[k]||{correct:0,partial:0,wrong:0})[m[1]]++;lastSc={r:m[1],k}}
     last=j.text.replace(/\[\[SCORE:[^\]]*\]\]/g,"").trim();d.textContent=last;
+    if(debriefPending&&!m){debriefPending=false;DEBRIEF=last;const pb=document.createElement("button");pb.className="chartchip";
+      pb.textContent=isReady()?"📄 Download PDF debrief":"🔒 PDF debrief (Checkride Ready)";pb.onclick=()=>isReady()?makePDF():buy("ready");d.appendChild(document.createElement("br"));d.appendChild(pb)}
     if(j.chart){const cb=document.createElement("button");cb.className="chartchip";cb.textContent="🗺 View "+j.chart+" on the sectional";cb.onclick=()=>openChart(j.chart);d.appendChild(document.createElement("br"));d.appendChild(cb)}
     const q=last.match(/[^.!?]*\?/g);if(q)asked.push(q[q.length-1].trim().slice(0,120));
     TIER=j.tier||TIER;lastPro=j.pro||j.vt||null;if(j.tier==="paid"&&!ME)GUEST.credits=j.left;proUI();
     if(j.pro){hadSample=true;$("pro").hidden=false;$("pro").textContent="🎧 PRO "+(j.sampleLeft?j.sampleLeft+" left":"last");
       if(!proHello){proHello=true;bubble("sys","🎧 You’re testing the PRO voice. Free sample: "+(j.sampleLeft+1)+" answers.")}}
-    else{$("pro").hidden=true;if(hadSample&&!upsold&&TIER==="free"){upsold=true;const u=bubble("sys","PRO voice sample is over. Keep the PRO voice and get 250 more questions for $10.");
-      const ub=document.createElement("button");ub.className="btn";ub.textContent="Unlock PRO for $10";ub.onclick=buy;u.appendChild(ub)}}
+    else{$("pro").hidden=true;if(hadSample&&!upsold&&TIER==="free"){upsold=true;const u=bubble("sys","PRO voice sample is over. Keep the PRO voice and get 250 more questions for $19.");
+      const ub=document.createElement("button");ub.className="btn";ub.textContent="Unlock PRO for $19";ub.onclick=()=>buy();u.appendChild(ub)}}
     if(j.left!=null){$("left").hidden=false;$("left").textContent=(j.tier==="paid"?"Questions left: ":"Free left today: ")+j.left}else $("left").hidden=true;
     // Nudge free users once, a few questions before the daily limit.
     if(j.tier==="free"&&j.left===3&&!nudged){nudged=true;const pr=isPro();const n=bubble("sys",pr?"3 free questions left today. Reload "+PACK+" Pro questions to keep going.":"3 free questions left today. Upgrade to Pro for "+PACK+" questions, progress tracking, and CFI sharing.");
@@ -562,11 +599,70 @@ function showAcct(){const on=!!ME;$("out1").hidden=on;$("in1").hidden=!on;$("cod
   if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free: 10 questions a day. Upgrade to Pro for 250 questions, progress tracking, and CFI sharing.";$("admin").hidden=!ME.admin;$("code").value=ME.code}proUI();showShare();showCfiHome()}
 // ---------- Pro status: PRO tag by the logo, and Reload instead of Upgrade ----------
 let GUEST={pro:false,credits:null}; // guests who applied a paid or owner code (no account)
-const isPro=()=>!!((ME&&ME.paid)||GUEST.pro||TIER==="paid"||TIER==="master");
+const isPro=()=>!!((ME&&ME.paid)||GUEST.pro||TIER==="paid"||TIER==="master"||isReady());
+const isReady=()=>!!((ME&&(ME.ready||ME.admin))||GUEST.ready||GUEST.master);
 const proLeft=()=>ME?ME.credits:GUEST.credits;
 function proUI(){const p=isPro();if(W&&W.pro!==p&&!$("tab-written").hidden)wLoad(true);document.querySelectorAll(".protag").forEach(t=>t.hidden=!p);$("offer").hidden=p;$("reload").hidden=!p;
   const n=proLeft();$("rlLeft").textContent=GUEST.master||(ME&&ME.admin)?"Owner account: unlimited questions.":n>0?"You have "+n+" questions left. Add 250 more anytime.":"You're out of Pro questions. Reload to keep practicing past the 10 free a day.";
-  if(GUEST.master||(ME&&ME.admin))$("reload").hidden=true;leftLine()}
+  if(GUEST.master||(ME&&ME.admin))$("reload").hidden=true;leftLine();syncSeg();readyUI()}
+// ---------- Checkride Ready: modes, countdown plan, PDF debrief ----------
+let DEBRIEF="";
+function readyUI(){const r=isReady();$("readyCard").classList.toggle("on",r);$("readyBuyBox").hidden=r;$("readyPrice").hidden=r;
+  $("readyHead").textContent=r?"You're Checkride Ready":"Walk into your checkride ready";
+  document.querySelectorAll("#readyCard .rowbtn").forEach(b=>b.classList.toggle("locked",!r));
+  const w=weakAreas();$("drillSub").textContent=w.length?"Your weakest right now: "+w.join(", "):"Hammers your weakest ACS areas until they're green";cdLine()}
+document.querySelectorAll("#readyCard .rowbtn[data-x]").forEach(b=>b.onclick=()=>{if(!isReady())return buy("ready");startExam(b.dataset.x)});
+$("readyBuy").onclick=()=>buy("ready");
+// Countdown: weakest areas first, a cross-country every 5th day, then drill, full mock and a light day before the ride.
+var FOCUS=[["Regulations and documents","regs"],["Weather","weather"],["Airspace","airspace"],["Aircraft systems","systems"],["Performance and weight and balance","performance"],["Navigation and flight planning","navigation"],["Aeromedical and ADM","aeromedical"],["Emergency procedures","emergency"]];
+var dayMs=864e5,today0=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+function cdDays(){const v=localStorage.getItem("dpe_ckdate");if(!v)return null;const d=new Date(v+"T00:00:00");return Math.round((d-today0())/dayMs)}
+function cdPlan(n){const pct=k=>{const a=PROG&&PROG.areas&&PROG.areas.find(x=>x.key===k);return a&&a.answered?a.pct:40};
+  const order=FOCUS.slice().sort((a,b)=>pct(a[1])-pct(b[1]));const plan=[];let i=0;
+  for(let d=0;d<n;d++){const left=n-d;let it;
+    if(left===1)it={t:"Light review and rest. Get your documents and logbook ready.",k:"rest"};
+    else if(left===2)it={t:"Full mock checkride",k:"mock"};
+    else if(left===3)it={t:"Weak-area drill",k:"drill"};
+    else if(d%5===4)it={t:"Cross-country scenario",k:"xc"};
+    else{const f=order[i++%order.length];it={t:f[0]+" (20 questions)",k:"area",a:f[0]}}
+    plan.push(it)}return plan}
+function cdLine(){const n=cdDays(),el=$("cdLine");if(n==null||!isReady()){el.hidden=true;$("cdSub").textContent="Set your checkride date and get a day-by-day plan";return}
+  el.hidden=false;if(n<0){el.textContent="Your checkride date has passed. Set a new one if you have another ride coming up.";return}
+  if(n===0){el.textContent="🛫 Checkride day. You've got this.";return}
+  const t=cdPlan(n)[0];el.textContent="🗓 "+n+(n===1?" day":" days")+" to your checkride · Today: "+t.t;$("cdSub").textContent="See your full day-by-day plan"}
+function cdRender(){const n=cdDays();$("cdPlan").innerHTML="";if(n==null){$("cdSum").textContent="Pick your checkride date to build your plan.";return}
+  if(n<=0){$("cdSum").textContent=n===0?"It's checkride day. Good luck!":"That date has passed. Pick your next checkride date.";return}
+  $("cdSum").textContent=n+(n===1?" day":" days")+" to go. Weakest areas come first"+(PROG?"":" (sign in and practice to tailor this to you)")+". Tap Start to do today's session.";
+  cdPlan(n).slice(0,60).forEach((it,d)=>{const row=document.createElement("div");row.className="cdd"+(d===0?" today":"");const dt=new Date(today0().getTime()+d*dayMs);
+    const b=document.createElement("b");b.textContent=d===0?"Today":dt.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+    const t=document.createElement("span");t.textContent=it.t;row.append(b,t);
+    if(it.k!=="rest"){const go=document.createElement("button");go.textContent="Start";go.onclick=()=>{$("cdSheet").hidden=true;if(it.k==="area"){$("area").value=it.a;setupSum();startExam(null)}else startExam(it.k)};row.appendChild(go)}else row.appendChild(document.createElement("span"));
+    $("cdPlan").appendChild(row)})}
+$("cdBtn").onclick=()=>{if(!isReady())return buy("ready");$("cdDate").value=localStorage.getItem("dpe_ckdate")||"";$("cdDate").min=new Date().toISOString().slice(0,10);cdRender();$("cdSheet").hidden=false};
+$("cdDate").onchange=()=>{try{if($("cdDate").value)localStorage.setItem("dpe_ckdate",$("cdDate").value);else localStorage.removeItem("dpe_ckdate")}catch(e){}cdRender();cdLine()};
+document.querySelectorAll("[data-cdclose]").forEach(b=>b.onclick=()=>$("cdSheet").hidden=true);
+// PDF debrief (jsPDF, loaded only when someone downloads one)
+let JSPDF=null;
+const loadPDF=()=>JSPDF||(JSPDF=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";s.onload=ok;s.onerror=()=>{JSPDF=null;no()};document.head.appendChild(s)}));
+const ascii=t=>String(t||"").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,"-").replace(/…/g,"...").replace(/[^\x20-\x7E\n]/g,"");
+async function makePDF(){try{await loadPDF()}catch(e){alert("Couldn't load the PDF maker. Check your connection and try again.");return}
+  const doc=new window.jspdf.jsPDF({unit:"pt",format:"letter"}),W=612,M=50;let y=56;
+  const need=h=>{if(y+h>740){doc.addPage();y=56}};
+  const text=(t,sz,st,col)=>{doc.setFont("helvetica",st||"normal");doc.setFontSize(sz);doc.setTextColor(...(col||[30,30,30]));const lines=doc.splitTextToSize(ascii(t),W-2*M);lines.forEach(l=>{need(sz*1.35);doc.text(l,M,y);y+=sz*1.35})};
+  doc.setFillColor(255,176,32);doc.rect(0,0,W,8,"F");
+  text("ChatDPE Oral Debrief",22,"bold");y+=2;
+  const who=ME&&ME.name?ME.name:"";const info=[who,new Date().toLocaleDateString(),$("cert").selectedOptions[0].text,cfg.plane,cfg.airport?cfg.airport.split(" ")[0]:"",cfg.xmode?XNAME[cfg.xmode]:"",cfg.level&&cfg.level[0].toUpperCase()+cfg.level.slice(1)+" examiner"].filter(Boolean).join("  |  ");
+  text(info,10,"normal",[110,110,110]);y+=8;
+  text("Score: "+sc.correct+" correct, "+sc.partial+" partial, "+sc.wrong+" wrong",13,"bold");y+=6;
+  const ar=Object.entries(areas).filter(([,v])=>v.correct+v.partial+v.wrong);
+  if(ar.length){text("Results by area",13,"bold");ar.sort((a,b)=>(a[1].correct/(a[1].correct+a[1].partial+a[1].wrong))-(b[1].correct/(b[1].correct+b[1].partial+b[1].wrong))).forEach(([k,v])=>text("- "+k[0].toUpperCase()+k.slice(1)+": "+v.correct+" correct, "+v.partial+" partial, "+v.wrong+" wrong",11));y+=8}
+  text("Examiner debrief",13,"bold");text(DEBRIEF||"(No debrief yet.)",11);y+=8;
+  const miss=qlog.filter(e=>e.r!=="correct"&&e.q);
+  if(miss.length){text("Questions to review ("+miss.length+")",13,"bold");miss.forEach((e,i)=>{y+=4;const qq=(e.q.match(/[^.!?]*\?/g)||[e.q]).pop().trim();
+    text((i+1)+". "+qq,11,"bold");text("Your answer: "+e.a,10,"normal",[70,70,70]);text("Result: "+e.r+(e.area?" ("+e.area+")":""),10,"normal",e.r==="wrong"?[200,60,50]:[180,140,20])})}
+  y+=14;text("Study tool only, not FAA-endorsed. Generated by ChatDPE (chatdpe.io).",9,"normal",[140,140,140]);
+  doc.save("ChatDPE debrief "+new Date().toISOString().slice(0,10)+".pdf")}
+
 // ---------- Sectional chart viewer (FAA chart tiles) ----------
 const CHARTS={sec:{url:"https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services/VFR_Sectional/MapServer/tile/{z}/{y}/{x}",nz:12},
   tac:{url:"https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services/VFR_Terminal/MapServer/tile/{z}/{y}/{x}",nz:13}};
@@ -670,14 +766,20 @@ $("progSignin").onclick=()=>{view("signin");$("email").focus()};
 $("guestSignin").onclick=e=>{e.preventDefault();view("signin");$("email").focus()};
 const LV={friendly:"Learning mode. Hints along the way, and the answer after 2 tries.",standard:"Practice mode. Pushes you to work it out, then gives the answer after 4 tries.",tough:"Closest to the real checkride. No hints, no answers, and 7 misses fails the oral."};
 function syncSeg(){document.querySelectorAll(".seg[data-for]").forEach(g=>{const v=$(g.dataset.for).value;g.querySelectorAll("button").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);b.setAttribute("role","radio");b.setAttribute("aria-checked",on)})});
-  $("lvlhint").textContent=LV[$("level").value]||"";$("qhint").textContent=QM[$("qmode").value]||""}
+  $("lvlhint").textContent=LV[$("level").value]||"";$("qhint").textContent=QM[$("qmode").value]||"";
+  let pro=false;try{pro=isPro()}catch(e){}
+  document.querySelectorAll('.hero .seg[data-for=cert] button[data-v=instrument],.hero .seg[data-for=cert] button[data-v=commercial],.hero .seg[data-for=level] button[data-v=tough]').forEach(b=>b.classList.toggle("locked",!pro));
+  if(pro)$("lockhint").hidden=true}
+function lockMsg(t){$("lockmsg").textContent="🔒 "+t;$("lockhint").hidden=false}
 const QM={new:"Fresh questions you haven't been asked before.",mix:"Mostly new questions, plus some you missed before so you can make sure you've got them.",review:"Re-asks questions you missed or only partly got, then moves on to new ones."};
 // Mix and Review use your saved answers, so they're Pro (and need an account).
 $("qmode").addEventListener("change",()=>{const v=$("qmode").value;
   if(v!=="new"&&!(ME&&ME.paid)){$("qmode").value="new";syncSeg();
     const t=ME?"🔒 Mix and Review are Pro. Upgrade to Pro for 250 questions, progress tracking, and CFI sharing.":"🔒 Sign in and upgrade to Pro to review questions you've already seen.";setTimeout(()=>$("qhint").textContent=t,0);return}
   try{const s=JSON.parse(localStorage.getItem("dpe_setup")||"{}");s.qmode=v;localStorage.setItem("dpe_setup",JSON.stringify(s))}catch(e){}});
-document.querySelectorAll(".seg[data-for] button").forEach(b=>b.onclick=()=>{const sel=$(b.closest(".seg").dataset.for);if(sel.value===b.dataset.v)return;sel.value=b.dataset.v;sel.dispatchEvent(new Event("change"));syncSeg()});
+document.querySelectorAll(".seg[data-for] button").forEach(b=>b.onclick=()=>{
+  if(b.classList.contains("locked")){lockMsg(b.dataset.v==="tough"?"The Tough examiner is Pro.":"Instrument and Commercial are Pro.");return}
+  const sel=$(b.closest(".seg").dataset.for);if(sel.value===b.dataset.v)return;sel.value=b.dataset.v;sel.dispatchEvent(new Event("change"));syncSeg()});
 ["cert","level","qmode"].forEach(id=>$(id).addEventListener("change",syncSeg));
 function setupSum(){const pl=$("aircraft").selectedOptions[0].text.replace(/\s*\(.*\)/,""),ap=($("airport").value.trim().split(" ")[0]||"No home airport"),fo=$("area").value==="all"?"Full oral":$("area").value;
   $("setupSum").textContent=[pl,ap,fo].join(" · ")}
@@ -686,10 +788,10 @@ $("setupSheet").addEventListener("click",e=>{if(e.target.closest("[data-close]")
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("setupSheet").hidden){$("setupSheet").hidden=true;setupSum()}});
 ["aircraft","area"].forEach(id=>$(id).addEventListener("change",setupSum));$("airport").addEventListener("change",setupSum);
 function leftLine(){$("guestNote").hidden=!!ME||!SBC;const n=typeof proLeft==="function"?proLeft():null;
-  $("leftline").textContent=(ME&&ME.admin)||GUEST.master?"Owner · unlimited questions":n>0?n+" Pro questions left":isPro()?"0 Pro questions left · 10 free a day · Reload anytime for $10":"Free · 10 questions a day · Upgrade to Pro for 250 questions, progress tracking, and CFI sharing"}
+  $("leftline").textContent=(ME&&ME.admin)||GUEST.master?"Owner · unlimited questions":n>0?n+" Pro questions left":isPro()?"0 Pro questions left · 10 free a day · Reload anytime for $19":"Free · 10 questions a day · Upgrade to Pro for 250 questions, progress tracking, and CFI sharing"}
 // Guests with a saved paid/owner code: check it quietly so the PRO tag and Reload show up.
 setTimeout(async()=>{const c=$("code").value.trim();if(ME||!c)return;try{const r=await fetch("/api/redeem",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:c})}),j=await r.json();
-  if(j.ok&&!ME){GUEST={pro:!!j.master||j.credits>0,master:!!j.master,credits:j.master?null:j.credits};proUI()}}catch(e){}},1500);
+  if(j.ok&&!ME){GUEST={pro:!!j.master||j.credits>0,master:!!j.master,ready:!!j.ready,credits:j.master?null:j.credits};proUI()}}catch(e){}},1500);
 syncSeg();setupSum();leftLine();try{const t=sessionStorage.getItem("dpe_tab");if(t)tab(t)}catch(e){}
 // ---------- Progress bars and rank ----------
 // Rank badge: a faceted gem in the tier's metal color.
@@ -726,7 +828,7 @@ $("lbShow").onchange=async()=>{const hide=!$("lbShow").checked;$("lbShow").disab
   try{await fetch("/api/leaderboard",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({hide})});await loadBoard()}catch(e){}$("lbShow").disabled=false};
 async function loadProgress(){if(!TOKEN){progOff();return}
   try{const r=await fetch("/api/progress?cert="+$("cert").value,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(r.status===402)return progLocked();if(!r.ok)throw 0;
-    loadBoard();$("prog").hidden=false;$("progLock").hidden=true;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);
+    PROG=j;readyUI();loadBoard();$("prog").hidden=false;$("progLock").hidden=true;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);
     $("rankPct").textContent=j.next?j.readiness+"% to "+j.next.name:"Top rank";$("rankBar").style.width=j.readiness+"%";
     $("rankBar").parentNode.title=j.next?j.readiness+"% of the way to "+j.next.name:"Top rank";
     const pp=j.perAnswer||{friendly:1,standard:2,tough:3};
@@ -806,7 +908,7 @@ async function wUnlock(q){const r=WR,ch=$("wCh");$("wQ").textContent="Loading qu
     if(WR!==r)return;
     if(res.status===402){W.free={used:j.used,limit:j.limit};$("wQ").textContent="You've used all "+j.limit+" free written questions.";
       const p=document.createElement("p");p.className="tip";p.textContent="Upgrade to Pro to unlock all "+W.total+" questions, timed practice tests and missed-question review. Questions you already opened stay free.";
-      const b=document.createElement("button");b.className="btn";b.textContent="Upgrade to Pro for $10";b.onclick=e=>{e.preventDefault();buy()};const ex=$("wEx");ex.className="wex";ex.innerHTML="";ex.style.display="flex";ex.style.flexDirection="column";ex.style.gap="12px";ex.append(p,b);ex.hidden=false;
+      const b=document.createElement("button");b.className="btn";b.textContent="Upgrade to Pro for $19";b.onclick=e=>{e.preventDefault();buy()};const ex=$("wEx");ex.className="wex";ex.innerHTML="";ex.style.display="flex";ex.style.flexDirection="column";ex.style.gap="12px";ex.append(p,b);ex.hidden=false;
       $("wNext").disabled=false;r.qs=r.qs.filter((x,k)=>k<=r.i||!x.locked);$("wPos").textContent=(r.i+1)+" / "+r.qs.length;if(r.i===r.qs.length-1)$("wNext").textContent="Finish";return}
     if(!res.ok)throw new Error(j.error||"Error");
     const k=W.items.findIndex(x=>x.id===q.id);if(k>=0)W.items[k]=j.item;r.qs[r.i]=j.item;W.free=j.free;
@@ -855,17 +957,23 @@ $("wBuy").onclick=e=>{e.preventDefault();buy()};
 $("cert").addEventListener("change",loadProgress);
 // keep the login token fresh for long exams
 setInterval(async()=>{if(SBC){const {data}=await SBC.auth.getSession();if(data.session)TOKEN=data.session.access_token}},240000);
-$("start").onclick=()=>{localStorage.setItem("dpe_code",$("code").value);
+$("lockbuy").onclick=e=>{e.preventDefault();buy()};
+var XNAME={mock:"Full mock checkride",xc:"Cross-country scenario",drill:"Weak-area drill"};
+var weakAreas=()=>PROG&&PROG.areas?PROG.areas.filter(a=>a.answered).sort((a,b)=>a.pct-b.pct).slice(0,3).map(a=>a.name):[];
+$("start").onclick=()=>startExam(null);
+function startExam(xm){localStorage.setItem("dpe_code",$("code").value);
+  if(!isPro()&&($("cert").value!=="private"||$("level").value==="tough")){if(!xm||!isReady()){tab("practice");view("home");lockMsg($("level").value==="tough"?"The Tough examiner is Pro.":"Instrument and Commercial are Pro.");$("lockhint").scrollIntoView({behavior:"smooth",block:"center"});return}}
   if($("qmode").value!=="new"&&!(ME&&ME.paid))$("qmode").value="new";
-  cfg={cert:$("cert").value,area:$("area").value,level:$("level").value,plane:$("aircraft").value,airport:$("airport").value.trim(),qmode:$("qmode").value,since:new Date().toISOString()};
+  cfg={cert:$("cert").value,area:xm?"all":$("area").value,level:$("level").value,plane:$("aircraft").value,airport:$("airport").value.trim(),qmode:xm?"new":$("qmode").value,since:new Date().toISOString(),xmode:xm||undefined,weak:xm==="drill"?weakAreas():undefined};
+  debriefPending=false;qlog=[];
   try{localStorage.setItem("dpe_setup",JSON.stringify({plane:cfg.plane,airport:cfg.airport,gender:$("gender").value,cert:cfg.cert,level:cfg.level,area:cfg.area,qmode:cfg.qmode}))}catch(e){}
   if(!ME&&SBC)setTimeout(()=>bubble("sys","Guest mode: this exam won't count toward your rank. Sign in to save your progress."),50);
   turns=[{role:"user",content:"Begin the exam now."}];TIER="free";nudged=false;hadSample=proHello=upsold=false;lastPro=null;$("pro").hidden=true;sc={correct:0,partial:0,wrong:0};areas={};lastSc=null;asked=[];tasks={};retryBox=null;tally();active=true;log.innerHTML="";
-  unlock();view("exam");bubble("sys",[$("cert").selectedOptions[0].text,$("aircraft").selectedOptions[0].text,cfg.airport.split(" ")[0],$("area").value,$("level").value].filter(Boolean).join(" | "));turn()};
+  unlock();view("exam");bubble("sys",[xm?XNAME[xm]:"",$("cert").selectedOptions[0].text,$("aircraft").selectedOptions[0].text,cfg.airport.split(" ")[0],$("area").value,$("level").value].filter(Boolean).join(" | "));turn()}
 $("exit").onclick=()=>{stopAudio();try{if(mr&&mr.state==="recording")mr.stop();else if(listening)rec.stop()}catch(e){}active=false;view("home");if(TOKEN)loadMe()};
 $("send").onclick=()=>send($("txt").value);
 $("txt").onkeydown=e=>{if(e.key==="Enter")send($("txt").value)};
-$("end").onclick=()=>send("END EXAM","End exam, give me my debrief.");
+$("end").onclick=()=>{debriefPending=true;send("END EXAM","End exam, give me my debrief.")};
 $("repeat").onclick=()=>speak(last,lastPro);
 function setListening(on){listening=on;$("mic").classList.toggle("on",on);$("mic").textContent=on?"⏹ Tap to send":"🎤 Respond";status(on?"Listening…":"")}
 function wavBlob(f,sr){const n=f.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};

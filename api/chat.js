@@ -91,7 +91,7 @@ Rules:
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
-  const { code, cert, area, level, plane, airport, messages, summary, device, wrongs, qmode, since } = req.body || {};
+  const { code, cert, area, level, plane, airport, messages, summary, device, wrongs, qmode, since, xmode, weak } = req.body || {};
   const L = require("./_lib");
   const userP = L.sbOn() && req.headers.authorization ? L.getUser(req) : null; // signed-in student, if any
   const ip = String(req.headers["x-forwarded-for"] || "x").split(",")[0];
@@ -102,6 +102,21 @@ module.exports = async (req, res) => {
   if (!Array.isArray(messages) || !messages.length || messages.length > 60) return res.status(400).json({ error: "Bad request" });
   const master = L.isMaster(code) || (userP ? L.isAdmin(await userP) : false), dpe = !master && /^DPE-/i.test(String(code || "").trim());
   let left = null, tier = master ? "master" : "free", charged = false, trialKey = null;
+  // Paywalls (checked before any question is used): Instrument, Commercial and the Tough examiner are Pro;
+  // the mock checkride, cross-country scenario and weak-area drill are Checkride Ready.
+  const XM = { mock: 1, xc: 1, drill: 1 }, xm = XM[xmode] ? xmode : null;
+  const wantsPro = (cert && cert !== "private") || level === "tough";
+  if (!master && (wantsPro || xm)) {
+    const u = userP ? await userP : null;
+    let pro = false, ready = false;
+    try {
+      const bal = dpe ? await L.credits(code) : null;
+      pro = (bal || 0) > 0 || (u ? await L.paidUser(u) : false);
+      ready = xm ? ((dpe && await L.readyCode(code)) || (u ? await L.readyUser(u) : false)) : false;
+    } catch (e) {}
+    if (xm && !ready) return res.status(402).json({ error: "ready_only" });
+    if (wantsPro && !pro && !ready) return res.status(402).json({ error: "pro_only" });
+  }
   let free = !master;
   if (dpe) {
     try {
@@ -185,7 +200,13 @@ module.exports = async (req, res) => {
       }
     } catch (e) { console.error("history failed:", e.message); }
   }
-  const system = [{ type: "text", text: sys(cert, area, level, plane, airport) + (hist ? "\n\n" + hist : ""), cache_control: { type: "ephemeral" } }];
+  const weakList = (Array.isArray(weak) ? weak : []).map(w => one(w, 40)).filter(Boolean).slice(0, 4);
+  const XPROMPT = {
+    mock: "FULL MOCK CHECKRIDE: run this exactly like checkride day, start to finish. Open by checking eligibility and documents (certificates, medical, logbook endorsements, aircraft documents and maintenance records), then work through every ACS area of operation in order, mostly scenario based. Ask about 30 to 40 questions total. Do not coach or teach during the exam, whatever the difficulty: grade neutrally and move on, like a real DPE. When you have covered every area, or the applicant says END EXAM, give a formal result: SATISFACTORY or UNSATISFACTORY. If unsatisfactory, list the ACS areas and specific items that would appear on a notice of disapproval, then the debrief.",
+    xc: "CROSS-COUNTRY SCENARIO: in your first turn, set up a realistic VFR cross-country in 2 to 3 sentences: depart the home airport (or a realistic US airport if none is given) to a real destination about 80 to 150 nm away, with today's date, 2 people on board and baggage. Then walk the applicant through planning and flying it the way a DPE reviews a planned cross-country: route and checkpoints, airspace along the route and at the destination (have them read it from the sectional), weather briefing and go/no-go, fuel and reserves, weight and balance, performance at density altitude, VFR flight plan and flight following, a diversion, lost procedures, and an emergency along the route. Keep every question tied to this one trip.",
+    drill: "WEAK-AREA DRILL: ask only about the applicant's weakest areas" + (weakList.length ? ": " + weakList.join(", ") : " (judge them from the exam summary; if there is none yet, ask which area they want to drill and stay on it)") + ". Rotate between them, start a little easier and build up, and re-ask anything they miss later in a different way until they get it right."
+  };
+  const system = [{ type: "text", text: sys(cert, area, level, plane, airport) + (xm ? "\n\n" + XPROMPT[xm] : "") + (hist ? "\n\n" + hist : ""), cache_control: { type: "ephemeral" } }];
   if (extra.trim()) system.push({ type: "text", text: extra.trim() });
   const ask = async () => {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
