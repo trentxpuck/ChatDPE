@@ -714,7 +714,7 @@ const firstTimer=setTimeout(goHome,6000); // never leave a blank screen if sign-
 (async()=>{try{const c=await(await fetch("/api/config")).json();if(!c.supabaseUrl||!c.supabaseKey){clearTimeout(firstTimer);return view("home")}
   await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
   SBC=supabase.createClient(c.supabaseUrl,c.supabaseKey);leftLine();$("acct").hidden=false;
-  SBC.auth.onAuthStateChange((ev,ses)=>{const t=ses?ses.access_token:"";const was=TOKEN;TOKEN=t;if(!t){ME=null;showAcct()}else if(!was){loadMe();if(!$("signin").hidden)view("home")}});
+  SBC.auth.onAuthStateChange((ev,ses)=>{const t=ses?ses.access_token:"";const was=TOKEN;TOKEN=t;if(!t){ME=null;showAcct()}else if(!was){loadMe();if(!$("signin").hidden){view("home");tab("practice")}}});
   const {data}=await SBC.auth.getSession();clearTimeout(firstTimer);
   if(data.session){if(!TOKEN){TOKEN=data.session.access_token;loadMe()}view("home")}
   else view(sessionStorage.getItem("dpe_guest")?"home":"signin")}catch(e){clearTimeout(firstTimer);goHome()}})();
