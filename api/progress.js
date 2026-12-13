@@ -77,7 +77,17 @@ module.exports = async (req, res) => {
   const cert = String((req.query && req.query.cert) || "private").replace(/[^a-z]/g, "").slice(0, 20) || "private";
   try {
     const rows = await rowsFor("user_id=eq." + u.id + "&cert=eq." + cert);
-    res.json({ cert, ...compute(rows) });
+    // Review list: recent questions with the student's answer and the examiner's feedback (from the examiner's next turn).
+    const history = [];
+    for (let i = 0; i < rows.length && history.length < 150; i++) {
+      const r = rows[i];
+      if (!r.question) continue;
+      const nx = rows[i - 1], { q } = L.splitQ(r.question);
+      if (!q) continue;
+      const fb = nx && nx.question && Date.parse(nx.created_at) - Date.parse(r.created_at) < 15 * 60000 ? L.splitQ(nx.question).fb : "";
+      history.push({ q, a: r.answer || "", fb, result: r.result, area: (AREAS.find(x => x[0] === bucket(r.area)) || [0, r.area])[1], when: r.created_at });
+    }
+    res.json({ cert, ...compute(rows), history });
   } catch (e) {
     console.error("progress failed:", e.message);
     res.status(500).json({ error: "Couldn’t load your progress." });

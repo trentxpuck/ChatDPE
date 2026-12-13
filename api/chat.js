@@ -70,7 +70,7 @@ Rules:
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
-  const { code, cert, area, level, plane, airport, messages, summary, device, wrongs } = req.body || {};
+  const { code, cert, area, level, plane, airport, messages, summary, device, wrongs, qmode, since } = req.body || {};
   const L = require("./_lib");
   const userP = L.sbOn() && req.headers.authorization ? L.getUser(req) : null; // signed-in student, if any
   const ip = String(req.headers["x-forwarded-for"] || "x").split(",")[0];
@@ -134,7 +134,37 @@ module.exports = async (req, res) => {
   // Prompt caching: the examiner instructions stay the same for the whole exam, so they're cached (90% cheaper
   // after the first question). The parts that change every turn go in a second block after the cached one.
   const extra = failNote + (memo ? "\n\nExam so far (older turns are not shown to you, use this to avoid repeating questions and for the debrief):\n" + memo : "");
-  const system = [{ type: "text", text: sys(cert, area, level, plane, airport), cache_control: { type: "ephemeral" } }];
+  // Question history (signed-in students): avoid repeats ("new"), re-ask misses ("review"), or a bit of both ("mix").
+  // Only answers from before this exam started are used, so the block stays the same all exam and gets cached.
+  let hist = "", reviewEmpty = false;
+  const mode = ["mix", "review"].includes(qmode) ? qmode : "new";
+  const t0 = Date.parse(since);
+  if (userP && Number.isFinite(t0)) {
+    try {
+      const u = await userP;
+      if (u) {
+        const c = one(cert, 20) || "private";
+        const rows = await L.sb("answers?select=question,result,created_at&user_id=eq." + u.id + "&cert=eq." + encodeURIComponent(c) +
+          "&created_at=lt." + encodeURIComponent(new Date(t0).toISOString()) + "&question=not.is.null&order=created_at.desc&limit=150");
+        const seen = new Set(), asked = [], missed = [];
+        for (const r of rows) {
+          const q = L.splitQ(r.question).q.replace(/\s+/g, " ").slice(0, 180);
+          if (!q || seen.has(q.toLowerCase())) continue; seen.add(q.toLowerCase());
+          asked.push(q); if (r.result !== "correct") missed.push(q);
+        }
+        const pro = mode === "new" || tier !== "free" || await L.paidUser(u);
+        const list = a => a.map(q => "- " + q).join("\n");
+        if (mode !== "new" && pro && !missed.length) reviewEmpty = mode === "review";
+        if (mode === "review" && pro && missed.length)
+          hist = "REVIEW MODE: the applicant chose to review questions they missed or only partly answered in earlier exams. Re-ask these one at a time, newest first. You may lightly rephrase or change the scenario details, but test the same point. Grade and follow up as usual. Once you've covered them all, move on to new questions that aren't in the already-asked list.\nQuestions to review:\n" + list(missed.slice(0, 25));
+        else if (mode === "mix" && pro && missed.length)
+          hist = "MIXED MODE: about one question in three should re-ask one of these earlier misses (lightly rephrased, same point tested). The rest should be new questions that aren't in the already-asked list.\nEarlier misses:\n" + list(missed.slice(0, 15));
+        if (asked.length)
+          hist += (hist ? "\n\n" : "") + "Questions this applicant was already asked in earlier exams. Don't repeat these or close rewordings of them (except review questions above); choose different topics, angles or scenarios:\n" + list(asked.slice(0, 40));
+      }
+    } catch (e) { console.error("history failed:", e.message); }
+  }
+  const system = [{ type: "text", text: sys(cert, area, level, plane, airport) + (hist ? "\n\n" + hist : ""), cache_control: { type: "ephemeral" } }];
   if (extra.trim()) system.push({ type: "text", text: extra.trim() });
   const ask = async () => {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -189,7 +219,7 @@ module.exports = async (req, res) => {
     const spokenLen = text.replace(/\[\[SCORE:[^\]]*\]\]/g, "").trim().length;
     const vt = pro ? null : tier === "paid" || tier === "master" ? L.proToken(spokenLen)
       : process.env.FREE_VOICE !== "off" ? L.proToken(spokenLen, "basic") : null;
-    res.json({ left, tier, text, pro, vt, sampleLeft });
+    res.json({ left, tier, text, pro, vt, sampleLeft, reviewEmpty: reviewEmpty || undefined });
   } catch (e) {
     await giveBack();
     console.error("chat failed:", e.message);

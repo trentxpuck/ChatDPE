@@ -148,6 +148,10 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
 /* exam screen polish */
 .b{border-radius:20px}.b.me{background:var(--me)}#signin .card{background:var(--panel);border:0;border-radius:22px}
 #codebox .row{display:flex;gap:8px;margin-top:6px}#codebox .row input{flex:1;min-width:0}#codebox .tip{margin-top:6px;font-size:13px}#codebox .tip:empty{display:none}
+#revList{display:flex;flex-direction:column;gap:10px}.rv{background:#2c2c2e;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.rv .rq{font-weight:600;color:var(--ink)}.rv .rm{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute)}.rv .rr{font-weight:700;padding:2px 8px;border-radius:8px;background:#1c1c1e}
+.rv .ok{color:#3ddc97}.rv .mid{color:#f5d547}.rv .bad{color:#ff6b5e}.rv p{margin:0;color:var(--mute)}.rv p b{color:var(--ink);font-weight:600}
+#revSeg button.on{background:#636366}#revEmpty{color:var(--mute);font-size:14px;margin:0}
 </style></head><body>
 <section id="signin" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
@@ -178,6 +182,9 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <div class="lbl">Examiner</div>
    <div class="seg" data-for="level" role="radiogroup" aria-label="Examiner difficulty"><button data-v="friendly">Friendly</button><button data-v="standard">Standard</button><button data-v="tough">Tough</button></div>
    <p class="hint" id="lvlhint"></p>
+   <div class="lbl">Questions</div>
+   <div class="seg" data-for="qmode" role="radiogroup" aria-label="Questions"><button data-v="new">New</button><button data-v="mix">Mix</button><button data-v="review">Review</button></div>
+   <p class="hint" id="qhint"></p>
    <button class="rowbtn" id="opensetup"><span><b>Aircraft, airport &amp; focus</b><small id="setupSum"></small></span><span class="chev">›</span></button>
    <button class="btn big" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 5 3.5z" fill="currentColor"/></svg>Start exam</button>
    <p class="hint center" id="leftline"></p>
@@ -204,6 +211,13 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <p class="tip" id="rankTip"></p>
   </div>
   <div class="sq" id="areasCard" hidden><div class="lbl">ACS areas · rank up at 75%</div><div class="areas" id="areas"></div></div>
+  <div class="sq" id="reviewCard" hidden>
+   <div class="lbl">Review your answers</div>
+   <div class="seg" id="revSeg" role="radiogroup" aria-label="Show"><button data-r="missed" class="on">Missed</button><button data-r="all">All</button></div>
+   <div id="revList"></div>
+   <button class="btn ghost" id="revMore" hidden>Show more</button>
+   <button class="btn" id="revGo" hidden>Review my misses in an exam</button>
+  </div>
   <div class="sq empty" id="progLock" hidden><svg class="badge big" viewBox="0 0 32 32" id="lockBadge" aria-hidden="true"></svg><b>🔒 Progress tracking is a Pro feature</b><p>Upgrade to Pro for 250 questions, progress tracking, and CFI sharing. Your answers are already being saved, so your rank shows up the moment you upgrade.</p><button class="btn" id="progBuy">Upgrade to Pro for $10</button></div>
   <div class="sq empty" id="progEmpty"><svg class="badge big" viewBox="0 0 32 32" id="emptyBadge" aria-hidden="true"></svg><b>Rank up from Iron to Diamond</b><p>Sign in and answer questions to see your rank and a score for every ACS area.</p><button class="btn" id="progSignin">Sign in</button></div>
  </div>
@@ -263,7 +277,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
   <div class="panel" role="dialog" aria-modal="true" aria-label="Exam setup">
    <div class="grab"></div>
    <div class="sheethead"><b>Exam setup</b><button class="link" data-close>Done</button></div>
-   <div class="hidden-selects"><select id="cert"><option value="private">Private Pilot</option><option value="instrument">Instrument Rating</option><option value="commercial">Commercial Pilot</option></select><select id="level"><option value="friendly">Friendly (learning mode)</option><option value="standard" selected>Standard (practice mode)</option><option value="tough">Tough (closest to the real checkride)</option></select></div>
+   <div class="hidden-selects"><select id="cert"><option value="private">Private Pilot</option><option value="instrument">Instrument Rating</option><option value="commercial">Commercial Pilot</option></select><select id="level"><option value="friendly">Friendly (learning mode)</option><option value="standard" selected>Standard (practice mode)</option><option value="tough">Tough (closest to the real checkride)</option></select><select id="qmode"><option value="new" selected>New questions</option><option value="mix">Mix</option><option value="review">Review</option></select></div>
    <label>Aircraft<select id="aircraft"><option value="Cessna 172 Skyhawk">Cessna 172 Skyhawk</option><option value="Cessna 152">Cessna 152</option><option value="Piper PA-28-161 Warrior">Piper Warrior (PA-28-161)</option><option value="Piper PA-28-181 Archer">Piper Archer (PA-28-181)</option><option value="Piper PA-28R Arrow (complex)">Piper Arrow (PA-28R, complex)</option><option value="Cessna 172RG Cutlass (complex)">Cessna 172RG Cutlass (complex)</option><option value="Diamond DA20">Diamond DA20</option><option value="Diamond DA40">Diamond DA40</option><option value="Cirrus SR20">Cirrus SR20</option><option value="">Other / generic trainer</option></select></label>
    <label>Home airport<input id="airport" list="aplist" autocomplete="off" placeholder="Type an airport code, like KAPA" maxlength="80"><datalist id="aplist"></datalist></label>
    <label>Focus<select id="area"><option value="all">Everything (full oral)</option><option>Regulations and documents</option><option>Weather</option><option>Airspace</option><option>Aircraft systems</option><option>Performance and weight and balance</option><option>Navigation and flight planning</option><option>Aeromedical and ADM</option><option>Emergency procedures</option></select></label>
@@ -295,7 +309,7 @@ const player=new Audio(),log=$("log");
 player.defaultPlaybackRate=1.15;
 let turns=[],cfg={},active=false,busy=false,rec=null,listening=false,ttsOK=null,last="",sc={correct:0,partial:0,wrong:0};
 $("code").value=localStorage.getItem("dpe_code")||"";
-try{const s=JSON.parse(localStorage.getItem("dpe_setup")||"{}");if(s.plane!=null)$("aircraft").value=s.plane;if(s.cert)$("cert").value=s.cert;if(s.level)$("level").value=s.level;if(s.area)$("area").value=s.area;if(s.airport)$("airport").value=s.airport;if(s.gender)$("gender").value=s.gender}catch(e){}
+try{const s=JSON.parse(localStorage.getItem("dpe_setup")||"{}");if(s.plane!=null)$("aircraft").value=s.plane;if(s.cert)$("cert").value=s.cert;if(s.level)$("level").value=s.level;if(s.area)$("area").value=s.area;if(s.airport)$("airport").value=s.airport;if(s.gender)$("gender").value=s.gender;if(s.qmode)$("qmode").value=s.qmode}catch(e){}
 $("gender").onchange=()=>{try{const s=JSON.parse(localStorage.getItem("dpe_setup")||"{}");s.gender=$("gender").value;localStorage.setItem("dpe_setup",JSON.stringify(s))}catch(e){}};
 // Home airport autocomplete: loads the airport list once, then shows the 20 best matches as you type.
 let APS=null;
@@ -430,6 +444,7 @@ async function turn(){
     // Nudge free users once, a few questions before the daily limit.
     if(j.tier==="free"&&j.left===3&&!nudged){nudged=true;const n=bubble("sys","3 free questions left today. Upgrade to Pro for "+PACK+" questions, progress tracking, and CFI sharing.");
       const nb=document.createElement("button");nb.className="btn";nb.textContent="Upgrade to Pro ("+PRICE+")";nb.onclick=buy;n.appendChild(nb)}
+    if(j.reviewEmpty)bubble("sys","No missed questions to review yet for this checkride, so you'll get new ones. Nice work.");
     speak(last,j.pro||j.vt);
     // Tough mode: 7 wrong answers fails the oral.
     if(cfg.level==="tough"&&sc.wrong>=7){active=false;const f=bubble("sys","Oral failed: 7 wrong answers. Review your weak areas and try again.");
@@ -525,10 +540,16 @@ $("avatarBtn").onclick=()=>tab("account");$("rankWidget").onclick=()=>tab("progr
 $("progSignin").onclick=()=>{view("signin");$("email").focus()};
 $("guestSignin").onclick=e=>{e.preventDefault();view("signin");$("email").focus()};
 const LV={friendly:"Learning mode. Hints along the way, and the answer after 2 tries.",standard:"Practice mode. Pushes you to work it out, then gives the answer after 4 tries.",tough:"Closest to the real checkride. No hints, no answers, and 7 misses fails the oral."};
-function syncSeg(){document.querySelectorAll(".seg").forEach(g=>{const v=$(g.dataset.for).value;g.querySelectorAll("button").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);b.setAttribute("role","radio");b.setAttribute("aria-checked",on)})});
-  $("lvlhint").textContent=LV[$("level").value]||""}
-document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{const sel=$(b.closest(".seg").dataset.for);if(sel.value===b.dataset.v)return;sel.value=b.dataset.v;sel.dispatchEvent(new Event("change"));syncSeg()});
-["cert","level"].forEach(id=>$(id).addEventListener("change",syncSeg));
+function syncSeg(){document.querySelectorAll(".seg[data-for]").forEach(g=>{const v=$(g.dataset.for).value;g.querySelectorAll("button").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);b.setAttribute("role","radio");b.setAttribute("aria-checked",on)})});
+  $("lvlhint").textContent=LV[$("level").value]||"";$("qhint").textContent=QM[$("qmode").value]||""}
+const QM={new:"Fresh questions you haven't been asked before.",mix:"Mostly new questions, plus some you missed before so you can make sure you've got them.",review:"Re-asks questions you missed or only partly got, then moves on to new ones."};
+// Mix and Review use your saved answers, so they're Pro (and need an account).
+$("qmode").addEventListener("change",()=>{const v=$("qmode").value;
+  if(v!=="new"&&!(ME&&ME.paid)){$("qmode").value="new";syncSeg();
+    const t=ME?"🔒 Mix and Review are Pro. Upgrade to Pro for 250 questions, progress tracking, and CFI sharing.":"🔒 Sign in and upgrade to Pro to review questions you've already seen.";setTimeout(()=>$("qhint").textContent=t,0);return}
+  try{const s=JSON.parse(localStorage.getItem("dpe_setup")||"{}");s.qmode=v;localStorage.setItem("dpe_setup",JSON.stringify(s))}catch(e){}});
+document.querySelectorAll(".seg[data-for] button").forEach(b=>b.onclick=()=>{const sel=$(b.closest(".seg").dataset.for);if(sel.value===b.dataset.v)return;sel.value=b.dataset.v;sel.dispatchEvent(new Event("change"));syncSeg()});
+["cert","level","qmode"].forEach(id=>$(id).addEventListener("change",syncSeg));
 function setupSum(){const pl=$("aircraft").selectedOptions[0].text.replace(/\s*\(.*\)/,""),ap=($("airport").value.trim().split(" ")[0]||"No home airport"),fo=$("area").value==="all"?"Full oral":$("area").value;
   $("setupSum").textContent=[pl,ap,fo].join(" · ")}
 $("opensetup").onclick=()=>{$("setupSheet").hidden=false;setTimeout(()=>$("aircraft").focus(),50)};
@@ -545,7 +566,7 @@ let BID=0;function badge(t){const c=TIERS[t]||TIERS.Iron,id="g"+t+(BID++);
   `<path d="M16 2 28 9v14L16 30 4 23V9z" fill="url(#${id})" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`+
   `<path d="M16 2v28M4 9l12 7 12-7M4 23l12-7 12 7" stroke="rgba(255,255,255,.35)" stroke-width="1" fill="none"/>`+
   `<path d="M16 7 23 11v10l-7 4-7-4V11z" fill="rgba(255,255,255,.18)"/>`}
-function progOff(){$("prog").hidden=true;$("areasCard").hidden=true;$("progEmpty").hidden=false;$("progLock").hidden=true;$("rankWidget").hidden=true}
+function progOff(){$("reviewCard").hidden=true;$("prog").hidden=true;$("areasCard").hidden=true;$("progEmpty").hidden=false;$("progLock").hidden=true;$("rankWidget").hidden=true}
 function progLocked(){progOff();$("progEmpty").hidden=true;$("progLock").hidden=false;$("lockBadge").innerHTML=badge("Iron");
   $("rankWidget").hidden=false;$("rwIcon").innerHTML=badge("Iron");$("rwName").textContent="🔒 Unlock ranks with Pro";$("rwSub").textContent="250 questions, progress tracking, and CFI sharing"}
 async function loadProgress(){if(!TOKEN){progOff();return}
@@ -563,16 +584,35 @@ async function loadProgress(){if(!TOKEN){progOff();return}
       v.textContent=a.answered?a.pct+"%"+(a.acc!=null?"  ·  "+a.acc+"% right":""):"not tried";
       const b=document.createElement("div");b.className="bar tick";b.title=a.name+": "+a.points+" of "+a.need+" points for "+(j.next?j.next.name:"Diamond")+(a.acc!=null?", "+a.acc+"% right on recent answers":"");
       const f=document.createElement("i");f.style.width=a.pct+"%";b.appendChild(f);d.append(n,v,b);$("areas").appendChild(d)});
-    $("areasCard").hidden=false;$("progEmpty").hidden=true;
+    $("areasCard").hidden=false;$("progEmpty").hidden=true;REV=j.history||[];revShown=8;renderRev();
     $("rankWidget").hidden=false;$("rwIcon").innerHTML=badge(j.rank);$("rwName").textContent=j.rank+(j.next?" · "+j.readiness+"% to "+j.next.name:"");
     $("rwSub").textContent=!j.total?"Answer a few questions to start ranking up":j.maxed?"Top rank":j.left.length?j.left.length+(j.left.length===1?" area":" areas")+" left to reach 75%":"Ranking up"}
   catch(e){progOff()}}
+
+// ---------- Review past answers (Pro) ----------
+let REV=[],revMode="missed",revShown=8;
+function renderRev(){const list=REV.filter(r=>revMode==="all"||r.result!=="correct"),box=$("revList");box.innerHTML="";
+  $("reviewCard").hidden=!REV.length;$("revGo").hidden=!REV.some(r=>r.result!=="correct");
+  if(!list.length){const p=document.createElement("p");p.id="revEmpty";p.textContent=revMode==="missed"?"No misses yet for this checkride. 🎉":"No answers yet.";box.appendChild(p)}
+  list.slice(0,revShown).forEach(r=>{const d=document.createElement("div");d.className="rv";
+    const m=document.createElement("div");m.className="rm";const rr=document.createElement("span");rr.className="rr "+(r.result==="correct"?"ok":r.result==="partial"?"mid":"bad");
+    rr.textContent=r.result==="correct"?"✓ Correct":r.result==="partial"?"~ Partial":"✗ Missed";const ar=document.createElement("span");
+    ar.textContent=[r.area,new Date(r.when).toLocaleDateString(undefined,{month:"short",day:"numeric"})].filter(Boolean).join(" · ");m.append(rr,ar);
+    const q=document.createElement("div");q.className="rq";q.textContent=r.q;d.append(m,q);
+    if(r.a){const p=document.createElement("p");const b=document.createElement("b");b.textContent="You: ";p.append(b,r.a);d.appendChild(p)}
+    if(r.fb){const p=document.createElement("p");const b=document.createElement("b");b.textContent="Examiner: ";p.append(b,r.fb);d.appendChild(p)}
+    box.appendChild(d)});
+  $("revMore").hidden=list.length<=revShown}
+document.querySelectorAll("#revSeg button").forEach(b=>b.onclick=()=>{revMode=b.dataset.r;revShown=8;document.querySelectorAll("#revSeg button").forEach(x=>x.classList.toggle("on",x===b));renderRev()});
+$("revMore").onclick=()=>{revShown+=10;renderRev()};
+$("revGo").onclick=()=>{$("qmode").value="review";$("qmode").dispatchEvent(new Event("change"));syncSeg();tab("practice");scrollTo(0,0)};
 $("cert").addEventListener("change",loadProgress);
 // keep the login token fresh for long exams
 setInterval(async()=>{if(SBC){const {data}=await SBC.auth.getSession();if(data.session)TOKEN=data.session.access_token}},240000);
 $("start").onclick=()=>{localStorage.setItem("dpe_code",$("code").value);
-  cfg={cert:$("cert").value,area:$("area").value,level:$("level").value,plane:$("aircraft").value,airport:$("airport").value.trim()};
-  try{localStorage.setItem("dpe_setup",JSON.stringify({plane:cfg.plane,airport:cfg.airport,gender:$("gender").value,cert:cfg.cert,level:cfg.level,area:cfg.area}))}catch(e){}
+  if($("qmode").value!=="new"&&!(ME&&ME.paid))$("qmode").value="new";
+  cfg={cert:$("cert").value,area:$("area").value,level:$("level").value,plane:$("aircraft").value,airport:$("airport").value.trim(),qmode:$("qmode").value,since:new Date().toISOString()};
+  try{localStorage.setItem("dpe_setup",JSON.stringify({plane:cfg.plane,airport:cfg.airport,gender:$("gender").value,cert:cfg.cert,level:cfg.level,area:cfg.area,qmode:cfg.qmode}))}catch(e){}
   if(!ME&&SBC)setTimeout(()=>bubble("sys","Guest mode: this exam won't count toward your rank. Sign in to save your progress."),50);
   turns=[{role:"user",content:"Begin the exam now."}];TIER="free";nudged=false;hadSample=proHello=upsold=false;lastPro=null;$("pro").hidden=true;sc={correct:0,partial:0,wrong:0};areas={};asked=[];tasks={};retryBox=null;tally();active=true;log.innerHTML="";
   unlock();view("exam");bubble("sys",[$("cert").selectedOptions[0].text,$("aircraft").selectedOptions[0].text,cfg.airport.split(" ")[0],$("area").value,$("level").value].filter(Boolean).join(" | "));turn()};

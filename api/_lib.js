@@ -125,4 +125,12 @@ const paidUser = async u => {
     return !!(b && b.length);
   } catch (e) { return false; }
 };
-module.exports = { paidUser, ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
+// Splits an examiner turn into the feedback on the last answer and the new question it asks.
+const splitQ = t => {
+  const s = (String(t || "").replace(/\[\[SCORE:[^\]]*\]\]/g, "").trim().match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || []).map(x => x.trim()).filter(Boolean);
+  let k = -1; s.forEach((x, i) => { if (x.includes("?")) k = i; });
+  if (k < 0) return { fb: s.join(" "), q: "" };
+  const a = Math.max(0, k - 1) === 0 && k > 0 ? 1 : Math.max(0, k - 1);
+  return { fb: s.slice(0, a).join(" "), q: s.slice(a, k + 1).join(" ") };
+};
+module.exports = { splitQ, paidUser, ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
