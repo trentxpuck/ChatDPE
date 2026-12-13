@@ -123,6 +123,11 @@ body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",
 .cdd button{background:#4f8cff;color:#fff;border:0;border-radius:999px;padding:6px 12px;font-weight:700;font:inherit;font-size:13px;cursor:pointer}
 .lbhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.lbhead small{color:var(--mute);font-size:13px}
 #lbList{display:flex;flex-direction:column}
+#frList,#frReq{display:flex;flex-direction:column}.frAdd{display:flex;gap:8px}.frAdd input{flex:1;min-width:0}.frAdd .btn{flex:none;width:auto;padding:0 18px}
+#frCode{cursor:pointer}.frq{display:grid;grid-template-columns:32px 1fr auto auto;align-items:center;gap:8px;padding:8px 0;border-bottom:.5px solid var(--sep)}
+.frq .pf{width:32px;height:32px;border-radius:50%;background:#2c2c2e center/cover;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--mute)}
+.frq button,.frd button{border:0;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:#3a3a3c;color:var(--ink)}.frq button.y{background:#34c759;color:#04220e}
+.lbr.fr{cursor:pointer}.frd{padding:4px 0 12px;display:flex;flex-direction:column;gap:8px;border-bottom:.5px solid var(--sep)}.frd .tip{margin:0}
 .lbr{display:grid;grid-template-columns:28px 32px 1fr auto;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid var(--sep)}
 .lbr:last-child{border-bottom:0}.lbr.you{background:rgba(255,176,32,.1);margin:0 -10px;padding:10px;border-radius:12px;border-bottom:0}
 .lbr .ps{font-weight:800;color:var(--mute);text-align:center;font-size:15px}.lbr .ps.p1{color:#ffd54a}.lbr .ps.p2{color:#d7dde6}.lbr .ps.p3{color:#e09a5f}
@@ -337,6 +342,14 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <div class="lbhead"><div class="lbl">Leaderboard</div><small id="lbCfi"></small></div>
    <div id="lbList"></div>
    <label class="lbtgl"><span><b>Show me on the leaderboard</b><small>Other students with your CFI see your name, rank and score</small></span><input type="checkbox" id="lbShow" role="switch"><i></i></label>
+  </div>
+  <div class="sq" id="frCard" hidden>
+   <div class="lbhead"><div class="lbl">Friends</div><small id="frCode"></small></div>
+   <div id="frReq"></div>
+   <div id="frList"></div>
+   <div class="frAdd"><input id="frIn" placeholder="Friend code, like FR-AB12C" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn" id="frGo">Add</button></div>
+   <button class="btn ghost" id="frShare">Invite a friend</button>
+   <p class="tip" id="frMsg"></p>
   </div>
   <div class="sq" id="reviewCard" hidden>
    <div class="lbl">Review your answers</div>
@@ -881,10 +894,49 @@ let BID=0;function badge(t){const c=TIERS[t]||TIERS.Iron,id="g"+t+(BID++);
   `<path d="M16 2v28M4 9l12 7 12-7M4 23l12-7 12 7" stroke="rgba(255,255,255,.35)" stroke-width="1" fill="none"/>`+
   `<path d="M16 7 23 11v10l-7 4-7-4V11z" fill="rgba(255,255,255,.18)"/>`}
 function paintLadder(){const R=["Iron","Bronze","Silver","Gold","Platinum","Diamond"];$("emptyBadge").innerHTML=R.map((t,i)=>{const z=30+i*5;return `<span><svg viewBox="0 0 32 32" width="${z}" height="${z}">${badge(t)}</svg>${t}</span>`}).join("")}
-function progOff(){paintLadder();$("lbCard").hidden=true;$("reviewCard").hidden=true;$("prog").hidden=true;$("areasCard").hidden=true;$("progEmpty").hidden=false;$("progLock").hidden=true;$("rankWidget").hidden=true}
+function progOff(){paintLadder();$("lbCard").hidden=true;if(!TOKEN)$("frCard").hidden=true;$("reviewCard").hidden=true;$("prog").hidden=true;$("areasCard").hidden=true;$("progEmpty").hidden=false;$("progLock").hidden=true;$("rankWidget").hidden=true}
 try{paintLadder()}catch(e){}
 function progLocked(){progOff();$("progEmpty").hidden=true;$("progLock").hidden=false;$("lockBadge").innerHTML=badge("Iron");
   $("rankWidget").hidden=false;$("rwIcon").innerHTML=badge("Iron");$("rwName").textContent="🔒 Unlock ranks with Pro";$("rwSub").textContent="250 questions, progress tracking, and CFI sharing"}
+// ---------- Friends (both agree, then see each other's rank and ACS bars) ----------
+try{const fc=new URLSearchParams(location.search).get("friend");if(fc&&/^FR-[A-Z0-9]{3,12}$/i.test(fc))localStorage.setItem("dpe_fr_invite",fc.toUpperCase())}catch(e){}
+let FR=null,frOpen=null;
+const frApi=(b)=>fetch("/api/friends",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify(b)}).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||"Error");return j});
+const frLink=()=>"https://www.chatdpe.io/?friend="+encodeURIComponent(FR&&FR.code||"");
+function frAvatar(e){const pf=document.createElement("span");pf.className="pf";if(e.avatar)pf.style.backgroundImage="url("+JSON.stringify(e.avatar)+")";else pf.textContent=(e.name||"?")[0];return pf}
+async function loadFriends(){if(!TOKEN){$("frCard").hidden=true;return}
+  try{const inv=localStorage.getItem("dpe_fr_invite");if(inv){localStorage.removeItem("dpe_fr_invite");try{const a=await frApi({action:"add",code:inv});$("frMsg").textContent=a.status==="friends"?"✓ You're now friends.":"✓ Friend request sent."}catch(e){$("frMsg").textContent="⚠ "+e.message}}
+    const r=await fetch("/api/friends?cert="+$("cert").value,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(!r.ok)throw 0;FR=j;drawFriends()}catch(e){$("frCard").hidden=true}}
+function drawFriends(){const j=FR;$("frCard").hidden=false;$("frCode").textContent="Your code: "+j.code;
+  const Q=$("frReq");Q.innerHTML="";
+  j.requests.forEach(q=>{const d=document.createElement("div");d.className="frq";const n=document.createElement("span");n.textContent=q.name+" wants to be friends";
+    const y=document.createElement("button");y.className="y";y.textContent="Accept";y.onclick=()=>frDo({action:"accept",id:q.id},"✓ You're now friends.");
+    const x=document.createElement("button");x.textContent="Ignore";x.onclick=()=>frDo({action:"decline",id:q.id},"");d.append(frAvatar(q),n,y,x);Q.appendChild(d)});
+  const L=$("frList");L.innerHTML="";
+  if(!j.friends.length){const p=document.createElement("p");p.className="tip";p.textContent="Add friends with their friend code to see each other's rank and ACS areas. They have to add you back or accept.";L.appendChild(p)}
+  j.friends.forEach((f,i)=>{const d=document.createElement("div");d.className="lbr fr";
+    const ps=document.createElement("span");ps.className="ps"+(i<3?" p"+(i+1):"");ps.textContent=i+1;
+    const nm=document.createElement("span");nm.className="nm";const b1=document.createElement("b");b1.textContent=f.name;if(f.badge){const t=document.createElement("span");t.className="ceo";t.textContent=f.badge;b1.appendChild(t)}
+    const sm=document.createElement("small");sm.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true">'+badge(f.rank)+"</svg>";sm.append(f.answered?f.rank+(f.next?" · "+f.readiness+"% to "+f.next:""):"No answers yet");nm.append(b1,sm);
+    const sc=document.createElement("span");sc.className="sc";const s1=document.createElement("b");s1.textContent=f.score;const s2=document.createElement("small");s2.textContent="pts";sc.append(s1,s2);
+    d.append(ps,frAvatar(f),nm,sc);d.onclick=()=>{frOpen=frOpen===f.id?null:f.id;drawFriends()};L.appendChild(d);
+    if(frOpen===f.id){const x=document.createElement("div");x.className="frd";
+      const t=document.createElement("p");t.className="tip";t.textContent=f.thisWeek+" answered this week · "+f.answered+" total"+(f.lastActive?" · active "+new Date(f.lastActive).toLocaleDateString():"");x.appendChild(t);
+      const ar=document.createElement("div");ar.className="areas";
+      f.areas.forEach(a=>{const r=document.createElement("div");r.className="ar"+(a.answered?"":" none")+(a.ready?" done":"");
+        const n=document.createElement("span");n.textContent=(a.ready?"✓ ":"")+a.name;const v=document.createElement("small");v.textContent=a.answered?a.pct+"%"+(a.acc!=null?"  ·  "+a.acc+"% right":""):"not tried";
+        const bb=document.createElement("div");bb.className="bar tick";const fi=document.createElement("i");fi.style.width=a.pct+"%";bb.appendChild(fi);r.append(n,v,bb);ar.appendChild(r)});
+      x.appendChild(ar);const rm=document.createElement("button");rm.textContent="Remove friend";rm.onclick=ev=>{ev.stopPropagation();if(confirm("Remove "+f.name+" as a friend? You'll both stop seeing each other's progress."))frDo({action:"remove",id:f.id},"Friend removed.")};
+      x.appendChild(rm);L.appendChild(x)}})}
+async function frDo(b,ok){try{await frApi(b);$("frMsg").textContent=ok;await loadFriends()}catch(e){$("frMsg").textContent="⚠ "+e.message}}
+$("frGo").onclick=async()=>{const c=$("frIn").value.trim();if(!c){$("frMsg").textContent="Enter a friend code.";return}
+  try{const a=await frApi({action:"add",code:c});$("frIn").value="";$("frMsg").textContent=a.status==="friends"?"✓ You're now friends.":"✓ Request sent. You'll see their progress once they accept.";await loadFriends()}catch(e){$("frMsg").textContent="⚠ "+e.message}};
+$("frIn").onkeydown=e=>{if(e.key==="Enter")$("frGo").click()};
+$("frCode").onclick=()=>{if(FR)navigator.clipboard.writeText(FR.code).then(()=>{$("frCode").textContent="✓ Copied";setTimeout(()=>$("frCode").textContent="Your code: "+FR.code,1400)}).catch(()=>{})};
+$("frShare").onclick=async()=>{if(!FR)return;const t="Add me on ChatDPE so we can track each other's checkride prep. My friend code: "+FR.code;
+  try{if(navigator.share){await navigator.share({title:"ChatDPE",text:t,url:frLink()});return}}catch(e){if(e&&e.name==="AbortError")return}
+  navigator.clipboard.writeText(t+" "+frLink()).then(()=>{$("frShare").textContent="✓ Invite copied";setTimeout(()=>$("frShare").textContent="Invite a friend",1600)}).catch(()=>{})};
+
 // ---------- Leaderboard (students who share with the same CFI) ----------
 async function loadBoard(){if(!TOKEN){$("lbCard").hidden=true;return}
   try{const r=await fetch("/api/leaderboard?cert="+$("cert").value,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(!r.ok)throw 0;
@@ -906,6 +958,7 @@ async function loadBoard(){if(!TOKEN){$("lbCard").hidden=true;return}
 $("lbShow").onchange=async()=>{const hide=!$("lbShow").checked;$("lbShow").disabled=true;
   try{await fetch("/api/leaderboard",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({hide})});await loadBoard()}catch(e){}$("lbShow").disabled=false};
 async function loadProgress(){if(!TOKEN){progOff();return}
+  loadFriends();
   try{const r=await fetch("/api/progress?cert="+$("cert").value,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(r.status===402)return progLocked();if(!r.ok)throw 0;
     PROG=j;readyUI();loadBoard();{const bt=ME&&ME.badge;["rankTitle","rwTitle"].forEach(id=>{$(id).hidden=!bt;$(id).textContent=bt||""})}$("prog").hidden=false;$("progLock").hidden=true;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);
     $("rankPct").textContent=j.next?j.readiness+"% to "+j.next.name:"Top rank";$("rankBar").style.width=j.readiness+"%";
