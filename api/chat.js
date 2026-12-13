@@ -169,7 +169,7 @@ module.exports = async (req, res) => {
     }
     // PRO voice teaser: a free user's first few examiner replies use the paid voice.
     let pro = null, sampleLeft = null;
-    const SAMPLES = process.env.PRO_SAMPLES == null ? 3 : +process.env.PRO_SAMPLES;
+    const SAMPLES = process.env.PRO_SAMPLES == null ? 0 : +process.env.PRO_SAMPLES; // off: free users already get the same voice
     if (free && SAMPLES > 0) {
       try {
         const sk = acct ? "s:u:" + acct.id : dev ? "s:d:" + dev : "s:" + ip;

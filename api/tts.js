@@ -28,9 +28,11 @@ module.exports = async (req, res) => {
     }
     if ((!r || !r.ok) && process.env.OPENAI_API_KEY) {
       // pcm = raw audio the browser can start playing on the very first bytes (no file to finish first).
-      const m = basic ? "tts-1" : process.env.TTS_MODEL || "gpt-4o-mini-tts", vo = fem ? "nova" : "onyx", f = pcm ? "pcm" : "mp3";
+      // Everyone gets the newer model with OpenAI's best voices (cedar / marin). tts-1 is only a backup.
+      const m = process.env.TTS_MODEL || "gpt-4o-mini-tts", vo = fem ? "nova" : "onyx", f = pcm ? "pcm" : "mp3";
+      const vo4 = fem ? process.env.TTS_VOICE_FEMALE || "marin" : process.env.TTS_VOICE || "cedar";
       const fast = pcm ? { speed: 1.15 } : {}; // the mp3 player speeds itself up instead
-      r = await oa(m, input, m.includes("4o") ? { instructions: "Speak like a calm, experienced FAA examiner: natural conversational pace, a little brisk, slight warmth, no theatrics." } : fast, vo, f);
+      r = await oa(m, input, m.includes("4o") ? { instructions: "Speak like a calm, experienced FAA examiner: natural conversational pace, a little brisk, slight warmth, no theatrics." } : fast, m.includes("4o") ? vo4 : vo, f);
       if (!r.ok && m !== "tts-1") r = await oa("tts-1", input, fast, vo, f);
     }
     if (!r || !r.ok || !r.body) return res.status(502).end();
