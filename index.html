@@ -83,7 +83,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 .perks li:before{content:"✓";position:absolute;left:2px;color:var(--ok);font-weight:700}
 #buy{height:48px;font-size:16px}.free a,.fine a{color:var(--acc)}.free{margin:0;font-size:13px;color:var(--mute);text-align:center}
 @media(max-width:430px){.top{gap:6px;padding:10px;flex-wrap:wrap}.top:after{content:"";flex-basis:100%;order:3;height:0}#pro,#left{order:4}#exit{order:2}.top .logo{order:0}#score{order:1}.top .logo em{display:none}.chip{font-size:12px;padding:3px 8px}.top .btn.ghost{padding:5px 9px}}
-#exit{margin-left:auto}.endbtn{order:2;background:var(--acc);color:#1a1200;font-weight:800;border:0;border-radius:999px;padding:7px 14px;font-size:14px;white-space:nowrap;box-shadow:0 4px 16px rgba(255,176,32,.3)}
+.endbtn{margin-left:auto;order:2;background:var(--acc);color:#1a1200;font-weight:800;border:0;border-radius:999px;padding:7px 14px;font-size:14px;white-space:nowrap;box-shadow:0 4px 16px rgba(255,176,32,.3)}
 #score{display:flex;gap:9px;font-weight:600}.s-ok{color:#3ddc97}.s-mid{color:#f5d547}.s-bad{color:#ff6b5e}
 #share .row{display:flex;gap:8px}#share .row input{flex:1;min-width:0}#shareform,#linked{display:flex;flex-direction:column;gap:12px}#linked:empty{display:none}.ctitle{margin:0;font-size:13px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .lk{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0d1829;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}.lk a,.cfibox a{color:var(--acc);font-size:13px}
@@ -368,12 +368,12 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
 </section>
 <section id="exam" hidden>
   <div class="top"><div class="logo" id="homeBtn" role="button" tabindex="0" title="Back to home" style="cursor:pointer"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em><b class="protag" hidden>PRO</b></div>
-    <span class="chip" id="score"><span class="s-ok">✓ 0</span><span class="s-mid">~ 0</span><span class="s-bad">✗ 0</span></span><span class="chip" id="pro" hidden style="color:var(--acc)"></span><span class="chip" id="left" hidden></span><button class="btn ghost" id="exit">Exit</button><button class="btn endbtn" id="end">🏁 End &amp; debrief</button></div>
+    <span class="chip" id="score"><span class="s-ok">✓ 0</span><span class="s-mid">~ 0</span><span class="s-bad">✗ 0</span></span><span class="chip" id="pro" hidden style="color:var(--acc)"></span><span class="chip" id="left" hidden></span><button class="btn endbtn" id="end">🏁 End &amp; debrief</button></div>
   <div id="log"></div><div id="status"></div>
   <div class="tools"><label><input type="checkbox" id="speak" checked> Voice</label>
     <label><input type="checkbox" id="auto" checked> Auto-send when I pause</label>
     <label>Examiner<select id="gender" style="padding:3px 6px;font-size:13px"><option value="m">Male</option><option value="f">Female</option></select></label>
-    <button class="btn ghost" id="repeat">🔁 Repeat</button><button class="btn ghost" id="bug2">🐞 Report a bug</button></div>
+    <button class="btn ghost" id="repeat">🔁 Repeat</button><button class="btn ghost" id="exit">🚪 Exit exam</button><button class="btn ghost" id="bug2">🐞 Report a bug</button></div>
   <footer><button id="mic">🎤 Respond</button><input id="txt" placeholder="Or type your answer…" autocomplete="off"><button class="btn" id="send">Send</button></footer>
 </section>
 <div id="bug" hidden><div class="m"><h3>Report a bug</h3>
