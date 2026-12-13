@@ -155,7 +155,9 @@ select,input{background:#2c2c2e;border:0;border-radius:12px;padding:12px 14px;fo
 label{gap:6px}
 .sheet{position:fixed;inset:0;z-index:40}.sheet .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);animation:fade .2s}
 .sheet .panel{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:#1c1c1e;border-radius:22px 22px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;animation:up .28s cubic-bezier(.2,.9,.3,1)}
-.grab{width:38px;height:5px;border-radius:3px;background:#48484a;margin:0 auto 2px}.sheethead{display:flex;justify-content:space-between;align-items:center;font-size:17px}
+.grab{width:38px;height:5px;border-radius:3px;background:#48484a;margin:0 auto 2px}.chartpanel{max-width:900px!important;height:min(88vh,820px)}#chartMap{flex:1;min-height:260px;border-radius:14px;overflow:hidden;background:#e8e4d8}
+#chartSeg button.on{background:#636366;color:#fff}.chartchip{margin-top:8px;display:inline-flex;align-items:center;gap:6px;background:rgba(255,176,32,.14);color:var(--acc);border:1px solid rgba(255,176,32,.35);border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+.sheethead{display:flex;justify-content:space-between;align-items:center;font-size:17px}
 .link{background:none;border:0;color:var(--acc);font:600 17px/1 inherit;font-family:inherit;cursor:pointer}
 .hidden-selects{display:none}.guestnote{margin:-2px 0 0;text-align:center;font-size:13px;color:#ff9f0a;background:rgba(255,159,10,.1);border-radius:12px;padding:9px 12px}.guestnote a{color:var(--acc);font-weight:600}
 .bar.tick{position:relative;overflow:visible}.bar.tick i{border-radius:6px}.bar.tick:after{content:"";position:absolute;left:75%;top:-3px;bottom:-3px;width:2px;background:#fff;opacity:.55;border-radius:1px}
@@ -373,9 +375,14 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
   <div class="tools"><label><input type="checkbox" id="speak" checked> Voice</label>
     <label><input type="checkbox" id="auto" checked> Auto-send when I pause</label>
     <label>Examiner<select id="gender" style="padding:3px 6px;font-size:13px"><option value="m">Male</option><option value="f">Female</option></select></label>
-    <button class="btn ghost" id="repeat">🔁 Repeat</button><button class="btn ghost" id="exit">🚪 Exit exam</button><button class="btn ghost" id="bug2">🐞 Report a bug</button></div>
+    <button class="btn ghost" id="chartBtn">🗺 Sectional</button><button class="btn ghost" id="repeat">🔁 Repeat</button><button class="btn ghost" id="exit">🚪 Exit exam</button><button class="btn ghost" id="bug2">🐞 Report a bug</button></div>
   <footer><button id="mic">🎤 Respond</button><input id="txt" placeholder="Or type your answer…" autocomplete="off"><button class="btn" id="send">Send</button></footer>
 </section>
+<div class="sheet" id="chartSheet" hidden><div class="scrim" data-cclose></div>
+ <div class="panel chartpanel"><div class="sheethead"><b id="chartTitle">Sectional</b><button class="link" data-cclose>Done</button></div>
+  <div class="seg" id="chartSeg" role="radiogroup" aria-label="Chart"><button data-l="sec" class="on">Sectional</button><button data-l="tac">Terminal area</button></div>
+  <div id="chartMap"></div>
+  <p class="tip">FAA charts, current edition. Pinch to zoom. For training only, not for navigation.</p></div></div>
 <div id="bug" hidden><div class="m"><h3>Report a bug</h3>
 <textarea id="bmsg" maxlength="3000" placeholder="What went wrong? What did you expect?"></textarea>
 <input id="bemail" type="email" placeholder="Your email (optional, if you want a reply)">
@@ -522,6 +529,7 @@ async function turn(){
       if(rg){sc[lastSc.r]=Math.max(0,sc[lastSc.r]-1);const a0=areas[lastSc.k];if(a0)a0[lastSc.r]=Math.max(0,a0[lastSc.r]-1)}
       sc[m[1]]++;tally();const k=m[2].trim().toLowerCase().slice(0,40)||"general";(areas[k]=areas[k]||{correct:0,partial:0,wrong:0})[m[1]]++;lastSc={r:m[1],k}}
     last=j.text.replace(/\[\[SCORE:[^\]]*\]\]/g,"").trim();d.textContent=last;
+    if(j.chart){const cb=document.createElement("button");cb.className="chartchip";cb.textContent="🗺 View "+j.chart+" on the sectional";cb.onclick=()=>openChart(j.chart);d.appendChild(document.createElement("br"));d.appendChild(cb)}
     const q=last.match(/[^.!?]*\?/g);if(q)asked.push(q[q.length-1].trim().slice(0,120));
     TIER=j.tier||TIER;lastPro=j.pro||j.vt||null;if(j.tier==="paid"&&!ME)GUEST.credits=j.left;proUI();
     if(j.pro){hadSample=true;$("pro").hidden=false;$("pro").textContent="🎧 PRO "+(j.sampleLeft?j.sampleLeft+" left":"last");
@@ -559,6 +567,28 @@ const proLeft=()=>ME?ME.credits:GUEST.credits;
 function proUI(){const p=isPro();if(W&&W.pro!==p&&!$("tab-written").hidden)wLoad(true);document.querySelectorAll(".protag").forEach(t=>t.hidden=!p);$("offer").hidden=p;$("reload").hidden=!p;
   const n=proLeft();$("rlLeft").textContent=GUEST.master||(ME&&ME.admin)?"Owner account: unlimited questions.":n>0?"You have "+n+" questions left. Add 250 more anytime.":"You're out of Pro questions. Reload to keep practicing past the 10 free a day.";
   if(GUEST.master||(ME&&ME.admin))$("reload").hidden=true;leftLine()}
+// ---------- Sectional chart viewer (FAA chart tiles) ----------
+const CHARTS={sec:{url:"https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services/VFR_Sectional/MapServer/tile/{z}/{y}/{x}",nz:12},
+  tac:{url:"https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services/VFR_Terminal/MapServer/tile/{z}/{y}/{x}",nz:13}};
+let CMAP=null,CLAYER=null,CKIND="sec",COORDS=null,LEAF=null,CMARK=null;
+const loadLeaflet=()=>LEAF||(LEAF=new Promise((ok,no)=>{const c=document.createElement("link");c.rel="stylesheet";c.href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(c);
+  const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";s.onload=ok;s.onerror=()=>{LEAF=null;no()};document.head.appendChild(s)}));
+const loadCoords=()=>COORDS?Promise.resolve(COORDS):fetch("/airport-coords.json").then(r=>r.json()).then(j=>COORDS=j).catch(()=>({}));
+function chartLayer(k){CKIND=k;document.querySelectorAll("#chartSeg button").forEach(b=>b.classList.toggle("on",b.dataset.l===k));if(!CMAP)return;
+  if(CLAYER)CMAP.removeLayer(CLAYER);CLAYER=L.tileLayer(CHARTS[k].url,{maxNativeZoom:CHARTS[k].nz,maxZoom:14,minZoom:5,attribution:"FAA Aeronautical Information Services"}).addTo(CMAP)}
+async function openChart(id){$("chartSheet").hidden=false;
+  const ap=(id||(cfg.airport||$("airport").value||"").trim().split(/[\s,]/)[0]||"").toUpperCase();
+  $("chartTitle").textContent=ap?ap+" sectional":"Sectional";
+  try{await Promise.all([loadLeaflet(),loadCoords()])}catch(e){$("chartTitle").textContent="Couldn't load the chart. Check your connection.";return}
+  const c=COORDS[ap]||COORDS["K"+ap];
+  if(!CMAP){CMAP=L.map("chartMap",{zoomControl:true,attributionControl:true});chartLayer(CKIND)}
+  setTimeout(()=>CMAP.invalidateSize(),50);
+  if(c){CMAP.setView(c,CKIND==="tac"?11:10);if(CMARK)CMARK.remove();CMARK=L.circleMarker(c,{radius:16,color:"#ffb020",weight:3,fill:false}).addTo(CMAP)}
+  else if(!CMAP._loaded)CMAP.setView([39.5,-98.35],5)}
+$("chartBtn").onclick=()=>openChart();
+document.querySelectorAll("[data-cclose]").forEach(b=>b.onclick=()=>$("chartSheet").hidden=true);
+$("chartSeg").onclick=e=>{const b=e.target.closest("button");if(b)chartLayer(b.dataset.l)};
+
 // ---------- Share with CFI / CFI setup ----------
 function showCfiHome(){const cfi=!!(ME&&ME.isCfi);$("cfiWidget").hidden=!cfi;$("hubPill").hidden=!cfi;$("cfiAsk").hidden=cfi;
   if(cfi&&ME.cfiCode)$("cfiWSub").textContent="Code "+ME.cfiCode+" · see every student's rank, weak areas and misses"}
