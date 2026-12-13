@@ -188,7 +188,7 @@ module.exports = async (req, res) => {
           if (!q || seen.has(q.toLowerCase())) continue; seen.add(q.toLowerCase());
           asked.push(q); if (r.result !== "correct") missed.push(q);
         }
-        const pro = mode === "new" || tier !== "free" || await L.paidUser(u);
+        const pro = mode !== "review" || tier !== "free" || await L.paidUser(u); // Mix is free, Review is Pro
         const list = a => a.map(q => "- " + q).join("\n");
         if (mode !== "new" && pro && !missed.length) reviewEmpty = mode === "review";
         if (mode === "review" && pro && missed.length)
