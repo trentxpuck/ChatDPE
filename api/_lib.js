@@ -100,7 +100,7 @@ async function getUser(req) {
   } catch (e) { return null; }
 }
 // Special title shown next to a rank (only these accounts). The real rank and progress still show too.
-const BADGES = { "trentxpuck@gmail.com": "CEO" };
+const BADGES = { "trentxpuck@gmail.com": "👑 CEO", "jackkhodarahmi@icloud.com": "⭐ Day 1" };
 const badgeFor = email => BADGES[String(email || "").toLowerCase()] || null;
 const isAdmin = u => !!(u && u.email && process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.toLowerCase().split(",").map(x => x.trim()).includes(u.email));
 // The owner's signed-in account (ADMIN_EMAIL) gets master access automatically, no code needed.
