@@ -110,7 +110,7 @@ body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",
 .ready{background:linear-gradient(160deg,#10223a 0%,#1c1c1e 60%);gap:10px;border:1px solid rgba(100,160,255,.25)!important}
 .rtag{background:linear-gradient(135deg,#cfe4ff,#4f8cff);color:#061226;font-weight:800;font-size:11px;letter-spacing:.08em;padding:4px 9px;border-radius:7px}
 .ready .rowbtn.locked b::after{content:" 🔒";font-size:13px}.ready.on .oprice{display:none}
-.cdline{margin:0;font-size:15px;font-weight:700;color:#9cc3ff}
+#readyBuyBox{display:flex;flex-direction:column;gap:12px;margin-top:4px}.cdline{margin:0;font-size:15px;font-weight:700;color:#9cc3ff}
 .seg button.locked::after{content:" 🔒";font-size:11px}
 .lockhint{margin:0;color:var(--acc)!important}.lockhint a{color:var(--acc);font-weight:700}
 #cdPlan{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:55vh}
@@ -238,7 +238,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
   <button class="sq widget" id="rankWidget" hidden><svg id="rwIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span class="wt"><small class="cap">Rank</small><b id="rwName"></b><small id="rwSub"></small></span><span class="chev">›</span></button>
   <div class="sq ready" id="readyCard">
    <div class="otop"><span class="rtag">CHECKRIDE READY</span><span class="oprice" id="readyPrice">$49 <small>one-time</small></span></div>
-   <p class="ohead" id="readyHead">Walk into your checkride ready</p>
+   <p class="ohead" id="readyHead">Prep like it's checkride day</p>
    <p class="cdline" id="cdLine" hidden></p>
    <button class="rowbtn" data-x="mock"><span><b>🎯 Full mock checkride</b><small>The whole oral start to finish, graded pass or fail like the real thing</small></span><span class="chev">›</span></button>
    <button class="rowbtn" data-x="xc"><span><b>🗺 Cross-country scenario</b><small>Plan a real trip from your home airport and get grilled on it</small></span><span class="chev">›</span></button>
@@ -608,7 +608,7 @@ function proUI(){const p=isPro();if(W&&W.pro!==p&&!$("tab-written").hidden)wLoad
 // ---------- Checkride Ready: modes, countdown plan, PDF debrief ----------
 let DEBRIEF="";
 function readyUI(){const r=isReady();$("readyCard").classList.toggle("on",r);$("readyBuyBox").hidden=r;$("readyPrice").hidden=r;
-  $("readyHead").textContent=r?"You're Checkride Ready":"Walk into your checkride ready";
+  $("readyHead").textContent=r?"Your checkride prep tools":"Prep like it's checkride day";
   document.querySelectorAll("#readyCard .rowbtn").forEach(b=>b.classList.toggle("locked",!r));
   const w=weakAreas();$("drillSub").textContent=w.length?"Your weakest right now: "+w.join(", "):"Hammers your weakest ACS areas until they're green";cdLine()}
 document.querySelectorAll("#readyCard .rowbtn[data-x]").forEach(b=>b.onclick=()=>{if(!isReady())return buy("ready");startExam(b.dataset.x)});
