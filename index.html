@@ -153,6 +153,17 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
 .rv .ok{color:#3ddc97}.rv .mid{color:#f5d547}.rv .bad{color:#ff6b5e}.rv p{margin:0;color:var(--mute)}.rv p b{color:var(--ink);font-weight:600}
 #revSeg button.on{background:#636366}#revEmpty{color:var(--mute);font-size:14px;margin:0}
 .protag{background:var(--acc);color:#1a1200;font-size:11px;font-weight:800;letter-spacing:.06em;padding:3px 7px;border-radius:7px;line-height:1;align-self:center}
+#wArea{width:100%}.rowbtn small{display:block;color:var(--mute);font-size:14px;margin-top:2px}.rowbtn b .pro{font-size:10px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+#wRun{display:flex;flex-direction:column;gap:12px}.wtop{display:flex;align-items:center;gap:8px}.wtop .chip:first-of-type{margin-left:auto}#wTimer{color:var(--acc)}
+.wcard{gap:12px}.wq{font-size:18px;font-weight:600;line-height:1.35}.wch{display:flex;flex-direction:column;gap:8px}
+.wch button{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;background:#2c2c2e;color:var(--ink);border:2px solid transparent;border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;cursor:pointer}
+.wch button i{font-style:normal;font-weight:800;color:var(--mute);min-width:18px}.wch button.sel{border-color:var(--acc)}
+.wch button.right{border-color:#3ddc97;background:#13301f}.wch button.wrong{border-color:#ff6b5e;background:#3a1714}.wch button:disabled{opacity:1;cursor:default}
+.wex{font-size:15px;color:var(--mute);background:#2c2c2e;border-radius:14px;padding:12px 14px}.wex b{color:var(--ink)}.wex.ok b:first-child{color:#3ddc97}.wex.no b:first-child{color:#ff6b5e}
+.wnav{display:flex;gap:10px}.wnav .btn{flex:1;height:48px;font-size:16px}.wnav .btn.ghost{font-size:16px;padding:10px}
+#wDone .big{font-size:40px;font-weight:800;line-height:1}#wDone .pass{color:#3ddc97}#wDone .fail{color:#ff6b5e}
+.wrow{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}.wrow b{color:var(--ink)}
+.rm{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute)}.rr{font-weight:700;padding:2px 8px;border-radius:8px;background:#1c1c1e}
 </style></head><body>
 <section id="signin" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
@@ -209,6 +220,41 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
   <p class="fine">Study tool only, not FAA-endorsed. Always verify with your CFI.</p>
  </div>
 
+
+ <div class="tp" id="tab-written" hidden>
+  <div id="wMenu" style="display:flex;flex-direction:column;gap:14px">
+   <h1 class="large">Written <b>prep</b></h1>
+   <p class="sub">FAA knowledge test practice, with the correct answer and the why behind it.</p>
+   <div class="sq hero">
+    <div class="otop"><b style="font-size:19px" id="wName">Private Pilot Airplane (PAR)</b><span class="protag" id="wProTag" hidden>PRO</span></div>
+    <p class="tip" id="wFacts">60 questions · 2 hours · 70% to pass</p>
+    <label class="lbl" for="wArea">Topic</label>
+    <select id="wArea"><option value="all">All topics</option></select>
+    <button class="rowbtn" id="wStudy"><span><b>Study</b><small>Every question with the correct answer</small></span><span class="chev">›</span></button>
+    <button class="rowbtn" id="wQuiz"><span><b>Quiz</b><small>Answer questions and get instant feedback</small></span><span class="chev">›</span></button>
+    <button class="rowbtn" id="wTest"><span><b>Practice test <span class="pro">PRO</span></b><small>60 questions, 2-hour timer, scored like the real test</small></span><span class="chev">›</span></button>
+    <button class="rowbtn" id="wMissed"><span><b>Missed questions <span class="pro">PRO</span></b><small id="wMissedSub">Retry the ones you got wrong</small></span><span class="chev">›</span></button>
+    <p class="hint" id="wStats"></p>
+   </div>
+   <div class="sq offer" id="wUpsell" hidden>
+    <p class="ohead">Unlock the full written bank</p>
+    <p class="tip" id="wUpText">Free: a few sample questions from every topic. Pro unlocks every question, timed practice tests and missed-question review, plus 250 oral questions, progress tracking and CFI sharing.</p>
+    <button class="btn" id="wBuy">Upgrade to Pro for $10</button>
+   </div>
+   <p class="fine">Questions are written by ChatDPE to cover the FAA Private Pilot ACS. They are not actual FAA test questions. Instrument and Commercial are coming soon.</p>
+  </div>
+  <div id="wRun" hidden>
+   <div class="wtop"><button class="btn ghost" id="wBack">‹ Back</button><span class="chip" id="wPos"></span><span class="chip" id="wTimer" hidden></span></div>
+   <div class="sq wcard">
+    <div class="rm"><span class="rr" id="wTag"></span><span id="wRef"></span></div>
+    <div class="wq" id="wQ"></div>
+    <div class="wch" id="wCh"></div>
+    <div class="wex" id="wEx" hidden></div>
+   </div>
+   <div class="wnav"><button class="btn ghost" id="wPrev">‹ Previous</button><button class="btn" id="wNext">Next ›</button></div>
+   <div class="sq" id="wDone" hidden></div>
+  </div>
+ </div>
  <div class="tp" id="tab-progress" hidden>
   <h1 class="large">Progress</h1>
   <div class="seg" data-for="cert" role="radiogroup" aria-label="Checkride"><button data-v="private">Private</button><button data-v="instrument">Instrument</button><button data-v="commercial">Commercial</button></div>
@@ -276,6 +322,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
 
  <nav class="tabbar" aria-label="Sections">
   <button data-tab="practice" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor"/></svg><span>Practice</span></button>
+  <button data-tab="written"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 11h7M9 15h7M9 7h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Written</span></button>
   <button data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16V10M12 16V5M17 16v-8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg><span>Progress</span></button>
   <button data-tab="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg><span>Account</span></button>
  </nav>
@@ -478,7 +525,7 @@ function showAcct(){const on=!!ME;$("out1").hidden=on;$("in1").hidden=!on;$("cod
 let GUEST={pro:false,credits:null}; // guests who applied a paid or owner code (no account)
 const isPro=()=>!!((ME&&ME.paid)||GUEST.pro||TIER==="paid"||TIER==="master");
 const proLeft=()=>ME?ME.credits:GUEST.credits;
-function proUI(){const p=isPro();document.querySelectorAll(".protag").forEach(t=>t.hidden=!p);$("offer").hidden=p;$("reload").hidden=!p;
+function proUI(){const p=isPro();if(W&&W.pro!==p&&!$("tab-written").hidden)wLoad(true);document.querySelectorAll(".protag").forEach(t=>t.hidden=!p);$("offer").hidden=p;$("reload").hidden=!p;
   const n=proLeft();$("rlLeft").textContent=GUEST.master||(ME&&ME.admin)?"Owner account: unlimited questions.":n>0?"You have "+n+" questions left. Add 250 more anytime.":"You're out of Pro questions. Reload to keep practicing past the 10 free a day.";
   if(GUEST.master||(ME&&ME.admin))$("reload").hidden=true;leftLine()}
 // ---------- Share with CFI / CFI setup ----------
@@ -551,7 +598,7 @@ $("photoDel").onclick=async e=>{e.preventDefault();if(!confirm("Remove your prof
 $("avatarBtn").dataset.icon=$("avatarBtn").innerHTML;
 function tab(n){document.querySelectorAll(".tp").forEach(t=>t.hidden=t.id!=="tab-"+n);
   document.querySelectorAll(".tabbar button").forEach(b=>{const on=b.dataset.tab===n;b.classList.toggle("on",on);b.setAttribute("aria-current",on?"page":"false")});
-  try{sessionStorage.setItem("dpe_tab",n)}catch(e){}scrollTo(0,0);if(n==="progress"&&TOKEN)loadProgress()}
+  try{sessionStorage.setItem("dpe_tab",n)}catch(e){}scrollTo(0,0);if(n==="progress"&&TOKEN)loadProgress();if(n==="written")wLoad()}
 document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 $("avatarBtn").onclick=()=>tab("account");$("rankWidget").onclick=()=>tab("progress");
 $("progSignin").onclick=()=>{view("signin");$("email").focus()};
@@ -627,6 +674,71 @@ function renderRev(){const list=REV.filter(r=>revMode==="all"||r.result!=="corre
 document.querySelectorAll("#revSeg button").forEach(b=>b.onclick=()=>{revMode=b.dataset.r;revShown=8;document.querySelectorAll("#revSeg button").forEach(x=>x.classList.toggle("on",x===b));renderRev()});
 $("revMore").onclick=()=>{revShown+=10;renderRev()};
 $("revGo").onclick=()=>{$("qmode").value="review";$("qmode").dispatchEvent(new Event("change"));syncSeg();tab("practice");scrollTo(0,0)};
+
+// ---------- Written test prep ----------
+let W=null,WL=false,WS={missed:{},seen:{},tests:[]},WR=null;
+try{WS=Object.assign(WS,JSON.parse(localStorage.getItem("dpe_w_private")||"{}"))}catch(e){}
+const wSave=()=>{try{localStorage.setItem("dpe_w_private",JSON.stringify(WS))}catch(e){}};
+async function wLoad(force){if(WL&&!force&&W&&W.pro===isPro())return;WL=true;
+  try{const r=await fetch("/api/written",{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify({cert:"private",code:$("code").value})});
+    W=await r.json();if(!r.ok)throw 0}catch(e){$("wStats").textContent="Couldn't load questions. Check your connection.";return}
+  const sel=$("wArea"),v=sel.value;sel.innerHTML='<option value="all">All topics ('+W.total+')</option>';
+  W.areas.forEach(a=>{const o=document.createElement("option");o.value=a.key;o.textContent=a.name+" ("+a.total+")";sel.appendChild(o)});sel.value=v||"all";if(!sel.value)sel.value="all";
+  $("wFacts").textContent=W.questions+" questions · "+(W.minutes/60)+" hours · "+W.pass+"% to pass · "+W.total+" questions in the bank";wMenu()}
+function wMenu(){if(!W)return;const p=W.pro;$("wProTag").hidden=!p;$("wUpsell").hidden=p;
+  $("wUpText").textContent=(isPro()?"Your Pro access is loading. Pull to refresh if this doesn't update.":"Free: "+W.items.length+" sample questions across every topic. Pro unlocks all "+W.total+" questions, timed practice tests and missed-question review, plus 250 oral questions, progress tracking and CFI sharing.");
+  const n=Object.keys(WS.missed).length;$("wMissedSub").textContent=n?n+" to retry":"Retry the ones you got wrong";
+  const last=WS.tests.slice(-3).reverse();$("wStats").textContent=last.length?"Recent tests: "+last.map(t=>t.pct+"%").join(", "):""}
+const wPool=()=>{const a=$("wArea").value;return W.items.filter(q=>a==="all"||q.area===a)};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function wStart(mode){if(!W)return;
+  if((mode==="test"||mode==="missed")&&!W.pro){$("wUpsell").hidden=false;$("wUpsell").scrollIntoView({behavior:"smooth"});return}
+  let qs=mode==="test"?shuffle(W.items).slice(0,W.questions):mode==="missed"?shuffle(W.items.filter(q=>WS.missed[q.id])):mode==="quiz"?shuffle(wPool()):wPool();
+  if(!qs.length){$("wStats").textContent=mode==="missed"?"No missed questions yet. Nice.":"No questions in this topic yet.";return}
+  WR={mode,qs,i:0,ans:{},t0:Date.now()};$("wMenu").hidden=true;$("wRun").hidden=false;$("wDone").hidden=true;
+  $("wTimer").hidden=mode!=="test";if(mode==="test")wTick();wShow();scrollTo(0,0)}
+let wTimerId=null;
+function wTick(){clearInterval(wTimerId);wTimerId=setInterval(()=>{if(!WR||WR.mode!=="test")return clearInterval(wTimerId);
+  const left=W.minutes*60000-(Date.now()-WR.t0);if(left<=0){clearInterval(wTimerId);return wFinish()}
+  const m=Math.floor(left/60000),s=Math.floor(left%60000/1000);$("wTimer").textContent="⏱ "+Math.floor(m/60)+":"+String(m%60).padStart(2,"0")+":"+String(s).padStart(2,"0")},1000)}
+const AREA_NAME=k=>(W.areas.find(a=>a.key===k)||{name:k}).name;
+function wShow(){const r=WR,q=r.qs[r.i],ch=$("wCh"),ex=$("wEx");$("wPos").textContent=(r.i+1)+" / "+r.qs.length;
+  $("wTag").textContent=r.mode==="study"?"Study":r.mode==="test"?"Practice test":r.mode==="missed"?"Missed":"Quiz";$("wRef").textContent=AREA_NAME(q.area)+" · "+q.acs;
+  $("wQ").textContent=q.q;ch.innerHTML="";ex.hidden=true;const picked=r.ans[q.id];
+  q.c.forEach((c,k)=>{const b=document.createElement("button");const i=document.createElement("i");i.textContent="ABC"[k];b.append(i,document.createTextNode(c));
+    if(r.mode==="study"){b.disabled=true;if(k===q.a)b.className="right"}
+    else if(r.mode==="test"){if(picked===k)b.className="sel";b.onclick=()=>{r.ans[q.id]=k;wShow()}}
+    else{if(picked!=null){b.disabled=true;if(k===q.a)b.className="right";else if(k===picked)b.className="wrong"}else b.onclick=()=>wAnswer(q,k)}
+    ch.appendChild(b)});
+  if(r.mode==="study"||(r.mode!=="test"&&picked!=null))wExplain(q,r.mode==="study"?null:picked===q.a);
+  $("wPrev").disabled=r.i===0;$("wNext").textContent=r.i===r.qs.length-1?(r.mode==="test"?"Submit test":"Finish"):"Next ›";
+  $("wNext").disabled=r.mode!=="study"&&r.mode!=="test"&&picked==null}
+function wExplain(q,ok){const ex=$("wEx");ex.hidden=false;ex.className="wex"+(ok===true?" ok":ok===false?" no":"");ex.innerHTML="";
+  const h=document.createElement("b");h.textContent=ok===true?"Correct. ":ok===false?"Not quite. ":"Answer: "+"ABC"[q.a]+". ";
+  const t=document.createTextNode(q.x+" ");const rf=document.createElement("b");rf.textContent="("+q.r+")";rf.style.fontWeight="500";ex.append(h,t,rf)}
+function wAnswer(q,k){WR.ans[q.id]=k;WS.seen[q.id]=1;if(k===q.a)delete WS.missed[q.id];else WS.missed[q.id]=1;wSave();wShow()}
+function wFinish(){clearInterval(wTimerId);const r=WR;$("wTimer").hidden=true;
+  const ans=r.qs.filter(q=>r.ans[q.id]!=null);let right=0;const by={};
+  r.qs.forEach(q=>{const ok=r.ans[q.id]===q.a;if(r.mode==="test"){if(ok)delete WS.missed[q.id];else WS.missed[q.id]=1;WS.seen[q.id]=1}
+    if(ok)right++;const a=by[q.area]=by[q.area]||{n:0,r:0};a.n++;if(ok)a.r++});
+  if(r.mode==="study"){wExit();return}
+  const total=r.mode==="test"?r.qs.length:ans.length,pct=total?Math.round(100*right/total):0,pass=pct>=W.pass;
+  if(r.mode==="test"){WS.tests.push({pct,date:Date.now()});WS.tests=WS.tests.slice(-20)}wSave();
+  const d=$("wDone");d.hidden=false;d.innerHTML="";document.querySelector(".wcard").hidden=true;document.querySelector(".wnav").hidden=true;
+  const big=document.createElement("div");big.className="big "+(pass?"pass":"fail");big.textContent=pct+"%";
+  const p=document.createElement("p");p.className="tip";p.textContent=right+" of "+total+" correct"+(r.mode==="test"?(pass?" · Passing score":" · Below the 70% needed to pass"):"");d.append(big,p);
+  Object.entries(by).sort((a,b)=>a[1].r/a[1].n-b[1].r/b[1].n).forEach(([k,v])=>{const row=document.createElement("div");row.className="wrow";const n=document.createElement("span");n.textContent=AREA_NAME(k);
+    const s=document.createElement("b");s.textContent=v.r+"/"+v.n;row.append(n,s);d.appendChild(row)});
+  const miss=r.qs.filter(q=>r.ans[q.id]!==q.a);
+  if(miss.length){const b=document.createElement("button");b.className="btn";b.textContent="Review the "+miss.length+" I missed";
+    b.onclick=()=>{WR={mode:"study",qs:miss,i:0,ans:{}};d.hidden=true;document.querySelector(".wcard").hidden=false;document.querySelector(".wnav").hidden=false;wShow()};d.appendChild(b)}
+  const x=document.createElement("button");x.className="btn ghost";x.textContent="Back to written prep";x.onclick=wExit;d.appendChild(x)}
+function wExit(){clearInterval(wTimerId);WR=null;$("wRun").hidden=true;$("wMenu").hidden=false;document.querySelector(".wcard").hidden=false;document.querySelector(".wnav").hidden=false;wMenu();scrollTo(0,0)}
+$("wStudy").onclick=()=>wStart("study");$("wQuiz").onclick=()=>wStart("quiz");$("wTest").onclick=()=>wStart("test");$("wMissed").onclick=()=>wStart("missed");
+$("wPrev").onclick=()=>{if(WR.i>0){WR.i--;wShow()}};
+$("wNext").onclick=()=>{if(WR.i<WR.qs.length-1){WR.i++;wShow();scrollTo(0,0)}else if(WR.mode==="test"&&WR.qs.some(q=>WR.ans[q.id]==null)&&!confirm("Some questions are unanswered. Submit anyway?"))return;else wFinish()};
+$("wBack").onclick=()=>{if(WR&&WR.mode==="test"&&!confirm("Leave this practice test? Your answers won't be scored."))return;wExit()};
+$("wBuy").onclick=e=>{e.preventDefault();buy()};
 $("cert").addEventListener("change",loadProgress);
 // keep the login token fresh for long exams
 setInterval(async()=>{if(SBC){const {data}=await SBC.auth.getSession();if(data.session)TOKEN=data.session.access_token}},240000);
