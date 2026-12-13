@@ -309,7 +309,7 @@ const tally=()=>{$("score").innerHTML=`<span class="s-ok">✓ ${sc.correct}</spa
 let DEV="";try{DEV=localStorage.getItem("dpe_dev")||"";if(!DEV){DEV=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).toLowerCase();localStorage.setItem("dpe_dev",DEV)}}catch(e){}
 function api(p,b){return fetch(p,{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify({code:$("code").value,voice:$("gender").value,device:DEV,...b})})}
 let spkId=0;
-function stopAudio(){spkId++;player.pause();player.onplaying=null;if(window.speechSynthesis)speechSynthesis.cancel();status("")}
+function stopAudio(){spkId++;player.pause();pcmStop();if(window.speechSynthesis)speechSynthesis.cancel();status("")}
 // Free voice: pick the most natural voice this browser has. Edge's "Natural" voices, Apple's Premium/Enhanced
 // voices and Google's voices sound far better than the old desktop ones, so rank them first.
 let VOICES=[];const loadV=()=>{try{VOICES=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){}};
@@ -330,11 +330,9 @@ async function speak(text,pro){
   if(!$("speak").checked||!text)return;stopAudio();status("Examiner speaking…");
   const id=++spkId,paid=TIER==="paid"||TIER==="master";
   if(pro||(paid&&ttsOK!==false)){
-    // Fast path: stream the voice so it starts within a moment instead of waiting for the whole clip.
-    if(pro){const url="/api/tts?"+new URLSearchParams({t:pro,v:$("gender").value,text});
-      const r=await new Promise(done=>{let on=false;player.onplaying=()=>{on=true};player.onended=()=>done(on);player.onerror=()=>done(on);
-        player.src=url;player.play().catch(()=>done(on))});
-      if(id!==spkId)return;if(r){status("");return}}
+    // Fast path: stream raw audio and play each piece the moment it arrives, so the examiner starts talking right away.
+    if(await pcmSpeak(text,pro,id)){if(id===spkId)status("");return}
+    if(id!==spkId)return;
     const parts=(text.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g)||[text]).map(x=>x.trim()).filter(Boolean),chunks=[];
     for(const p of parts){if(chunks.length&&chunks[chunks.length-1].length<40)chunks[chunks.length-1]+=" "+p;else chunks.push(p)}
     const reqs=chunks.map(c=>api("/api/tts",{text:c,pro:pro||undefined}).then(r=>r.ok?r.blob():null).catch(()=>null));
@@ -356,7 +354,30 @@ async function speak(text,pro){
   parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p);if(v){u.voice=v;u.lang=v.lang}u.rate=1;
     if(i===parts.length-1)u.onend=()=>status("");speechSynthesis.speak(u)});
 }
-function unlock(){player.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=";player.play().catch(()=>{});
+
+// ---- Streaming voice (Web Audio). Raw 24 kHz audio is played chunk by chunk as it downloads.
+let AC=null,pcmSrcs=[];
+function acInit(){try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}}
+  if(AC.state!=="running")AC.resume().catch(()=>{})}catch(e){AC=null}}
+function pcmStop(){pcmSrcs.forEach(x=>{try{x.stop()}catch(e){}});pcmSrcs=[]}
+async function pcmSpeak(text,tok,id){
+  if(!window.ReadableStream)return false;acInit();if(!AC)return false;
+  let r;try{r=await api("/api/tts",{text,pro:tok||undefined,fmt:"pcm"})}catch(e){return false}
+  if(id!==spkId)return true;if(!r.ok||!r.body)return false;
+  if(AC.state!=="running")try{await AC.resume()}catch(e){}
+  const rd=r.body.getReader();let t=0,rest=null,got=false;
+  try{for(;;){const {done,value}=await rd.read();if(id!==spkId){rd.cancel().catch(()=>{});return true}if(done)break;
+    let u=value;if(rest){const m=new Uint8Array(rest.length+u.length);m.set(rest);m.set(u,rest.length);u=m;rest=null}
+    if(u.length%2){rest=u.slice(-1);u=u.slice(0,-1)}if(!u.length)continue;
+    const dv=new DataView(u.buffer,u.byteOffset,u.length),n=u.length/2,buf=AC.createBuffer(1,n,24000),ch=buf.getChannelData(0);
+    for(let i=0;i<n;i++)ch[i]=dv.getInt16(i*2,true)/32768;
+    const s=AC.createBufferSource();s.buffer=buf;s.connect(AC.destination);
+    t=Math.max(t,AC.currentTime+(got?0.02:0.05));s.start(t);t+=buf.duration;pcmSrcs.push(s);got=true}}
+  catch(e){if(!got)return false}
+  if(!got)return false;
+  while(id===spkId&&AC.currentTime<t)await new Promise(ok=>setTimeout(ok,100));
+  pcmSrcs=[];return true}
+function unlock(){acInit();player.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=";player.play().catch(()=>{});
   if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}}
 const PRICE="$10",PACK=250;
 async function buy(){try{const r=await fetch("/api/checkout",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:$("code").value.trim()})}),j=await r.json();if(j.url)location.href=j.url;else alert(j.error||"Purchases aren’t open yet.")}catch(e){alert("Couldn’t open checkout. Try again.")}}
