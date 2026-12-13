@@ -309,7 +309,7 @@ const tally=()=>{$("score").innerHTML=`<span class="s-ok">✓ ${sc.correct}</spa
 let DEV="";try{DEV=localStorage.getItem("dpe_dev")||"";if(!DEV){DEV=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).toLowerCase();localStorage.setItem("dpe_dev",DEV)}}catch(e){}
 function api(p,b){return fetch(p,{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify({code:$("code").value,voice:$("gender").value,device:DEV,...b})})}
 let spkId=0;
-function stopAudio(){spkId++;player.pause();if(window.speechSynthesis)speechSynthesis.cancel();status("")}
+function stopAudio(){spkId++;player.pause();player.onplaying=null;if(window.speechSynthesis)speechSynthesis.cancel();status("")}
 // Free voice: pick the most natural voice this browser has. Edge's "Natural" voices, Apple's Premium/Enhanced
 // voices and Google's voices sound far better than the old desktop ones, so rank them first.
 let VOICES=[];const loadV=()=>{try{VOICES=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){}};
@@ -330,6 +330,11 @@ async function speak(text,pro){
   if(!$("speak").checked||!text)return;stopAudio();status("Examiner speaking…");
   const id=++spkId,paid=TIER==="paid"||TIER==="master";
   if(pro||(paid&&ttsOK!==false)){
+    // Fast path: stream the voice so it starts within a moment instead of waiting for the whole clip.
+    if(pro){const url="/api/tts?"+new URLSearchParams({t:pro,v:$("gender").value,text});
+      const r=await new Promise(done=>{let on=false;player.onplaying=()=>{on=true};player.onended=()=>done(on);player.onerror=()=>done(on);
+        player.src=url;player.play().catch(()=>done(on))});
+      if(id!==spkId)return;if(r){status("");return}}
     const parts=(text.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g)||[text]).map(x=>x.trim()).filter(Boolean),chunks=[];
     for(const p of parts){if(chunks.length&&chunks[chunks.length-1].length<40)chunks[chunks.length-1]+=" "+p;else chunks.push(p)}
     const reqs=chunks.map(c=>api("/api/tts",{text:c,pro:pro||undefined}).then(r=>r.ok?r.blob():null).catch(()=>null));
@@ -389,13 +394,13 @@ async function turn(){
     if(m&&sc[m[1]]!==undefined){sc[m[1]]++;tally();const k=m[2].trim().toLowerCase().slice(0,40)||"general";(areas[k]=areas[k]||{correct:0,partial:0,wrong:0})[m[1]]++}
     last=j.text.replace(/\[\[SCORE:[^\]]*\]\]/g,"").trim();d.textContent=last;
     const q=last.match(/[^.!?]*\?/g);if(q)asked.push(q[q.length-1].trim().slice(0,120));
-    TIER=j.tier||TIER;lastPro=j.pro||null;
+    TIER=j.tier||TIER;lastPro=j.pro||j.vt||null;
     if(j.pro){hadSample=true;$("pro").hidden=false;$("pro").textContent="🎧 PRO "+(j.sampleLeft?j.sampleLeft+" left":"last");
       if(!proHello){proHello=true;bubble("sys","🎧 You’re testing the PRO voice. Free sample: "+(j.sampleLeft+1)+" answers.")}}
     else{$("pro").hidden=true;if(hadSample&&!upsold&&TIER==="free"){upsold=true;const u=bubble("sys","PRO voice sample is over. Keep the PRO voice and get 250 more questions for $10.");
       const ub=document.createElement("button");ub.className="btn";ub.textContent="Unlock PRO for $10";ub.onclick=buy;u.appendChild(ub)}}
     if(j.left!=null){$("left").hidden=false;$("left").textContent=(j.tier==="paid"?"Questions left: ":"Free responses remaining: ")+j.left}else $("left").hidden=true;
-    speak(last,j.pro);
+    speak(last,j.pro||j.vt);
     // Tough mode: 7 wrong answers fails the oral.
     if(cfg.level==="tough"&&sc.wrong>=7){active=false;const f=bubble("sys","Oral failed: 7 wrong answers. Review your weak areas and try again.");
       const nb=document.createElement("button");nb.className="btn";nb.textContent="Start a new exam";nb.onclick=()=>$("exit").click();f.appendChild(nb)}}

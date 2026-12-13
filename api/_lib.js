@@ -109,7 +109,7 @@ const proToken = max => { const exp = Date.now() + 180000; max = Math.max(1, Mat
 const proOk = async (t, chars) => {
   const [exp, max, sig] = String(t || "").split(".");
   if (!exp || !max || !sig || +exp < Date.now() || sig !== proSig(exp, max)) return false;
-  try { const used = await rd("INCRBY", "pt:" + sig, String(chars)); if (used <= chars) await rd("EXPIRE", "pt:" + sig, "300"); return used <= +max + 50; }
+  try { const used = await rd("INCRBY", "pt:" + sig, String(chars)); if (used <= chars) await rd("EXPIRE", "pt:" + sig, "300"); return used <= 2 * +max + 50; } // 2x: some browsers ask for streamed audio twice
   catch (e) { return false; }
 };
 module.exports = { ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };

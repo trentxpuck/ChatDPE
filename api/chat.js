@@ -178,7 +178,9 @@ module.exports = async (req, res) => {
         sampleLeft = Math.max(0, SAMPLES - n);
       } catch (e) {}
     }
-    res.json({ left, tier, text, pro, sampleLeft });
+    // Paid and owner replies get a short-lived voice pass so the browser can stream the examiner's voice right away.
+    const vt = !pro && (tier === "paid" || tier === "master") ? L.proToken(text.replace(/\[\[SCORE:[^\]]*\]\]/g, "").trim().length) : null;
+    res.json({ left, tier, text, pro, vt, sampleLeft });
   } catch (e) {
     await giveBack();
     console.error("chat failed:", e.message);
