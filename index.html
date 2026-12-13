@@ -106,6 +106,11 @@ body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",
 .rowbtn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:#2c2c2e;border:0;color:var(--ink);border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit}
 .rowbtn b{display:block;font-size:16px}.rowbtn small,.wt small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
 .chev{color:#636366;font-size:24px;line-height:1}
+.hubpill{margin-left:auto;margin-right:10px;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;background:rgba(255,176,32,.14);color:var(--acc);font-weight:700;font-size:14px;text-decoration:none;border:1px solid rgba(255,176,32,.35)}.hubpill svg{width:17px;height:17px}
+.cfiw{text-decoration:none;background:linear-gradient(135deg,rgba(255,176,32,.16),rgba(255,176,32,.04)),var(--panel);border:1px solid rgba(255,176,32,.35)!important}
+.cfiw .cfiic{flex:none;width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#ffc24a,#ff9a1a);color:#1a1200;display:grid;place-items:center}.cfiw .cfiic svg{width:26px;height:26px}
+.cfiw .cap{color:var(--acc)!important}.cfiw .chev{color:var(--acc)}
+.cfiw.ask{background:var(--panel);border-color:var(--line)!important}
 .btn{border-radius:14px;font-family:inherit}
 .btn.big{height:58px;font-size:19px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 8px 30px rgba(255,176,32,.25)}
 .btn.big svg{width:18px;height:18px}.btn.small{width:auto;height:44px;padding:0 18px;font-size:16px}
@@ -185,7 +190,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
 </section>
 <section id="home" hidden>
  <div class="tp" id="tab-practice">
-  <div class="topline"><div class="logo"><i><svg viewBox="0 0 24 24"><path id="plane" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em><b class="protag" hidden>PRO</b></div><button class="avatar" id="avatarBtn" aria-label="Account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg></button></div>
+  <div class="topline"><div class="logo"><i><svg viewBox="0 0 24 24"><path id="plane" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em><b class="protag" hidden>PRO</b></div><a class="hubpill" id="hubPill" href="/cfi.html" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 1 8.5 12 14l9-4.5V16h2V8.5L12 3zm-6 9.7V16c0 1.9 2.7 3.5 6 3.5s6-1.6 6-3.5v-3.3L12 16l-6-3.3z"/></svg>CFI Hub</a><button class="avatar" id="avatarBtn" aria-label="Account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg></button></div>
   <h1 class="large">Ready for your <b>oral</b>?</h1>
   <p class="sub">A talking mock checkride that pushes back like a real DPE.</p>
   <div class="sq hero">
@@ -203,6 +208,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <p class="guestnote" id="guestNote" hidden>You're not signed in, so your rank and progress won't be saved. <a href="#" id="guestSignin">Sign in</a></p>
   </div>
   <button class="sq widget" id="rankWidget" hidden><svg id="rwIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span class="wt"><small class="cap">Rank</small><b id="rwName"></b><small id="rwSub"></small></span><span class="chev">›</span></button>
+  <a class="sq widget cfiw" id="cfiWidget" href="/cfi.html" hidden><span class="cfiic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 1 8.5 12 14l9-4.5V16h2V8.5L12 3zm-6 9.7V16c0 1.9 2.7 3.5 6 3.5s6-1.6 6-3.5v-3.3L12 16l-6-3.3z"/></svg></span><span class="wt"><small class="cap">CFI Hub</small><b>Your students</b><small id="cfiWSub">See every student's rank, weak areas and misses</small></span><span class="chev">›</span></a>
   <div class="sq offer" id="reload" hidden>
    <div class="otop"><span class="pro">PRO</span><span class="oprice">$10 <small>per 250</small></span></div>
    <p class="ohead">Reload questions</p>
@@ -217,6 +223,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <button class="btn" id="buy">Upgrade to Pro for $10</button>
    <p class="free">Free: 10 questions a day with the full examiner voice. By purchasing you agree to the <a href="/terms.html">Terms</a> and <a href="/refunds.html">Refund Policy</a>.</p>
   </div>
+  <button class="sq widget cfiw ask" id="cfiAsk" hidden><span class="cfiic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 1 8.5 12 14l9-4.5V16h2V8.5L12 3zm-6 9.7V16c0 1.9 2.7 3.5 6 3.5s6-1.6 6-3.5v-3.3L12 16l-6-3.3z"/></svg></span><span class="wt"><small class="cap">For instructors</small><b>Are you a CFI?</b><small>Get a free CFI Hub and track all your students in one place</small></span><span class="chev">›</span></button>
   <p class="fine">Study tool only, not FAA-endorsed. Always verify with your CFI.</p>
  </div>
 
@@ -520,7 +527,7 @@ function showAcct(){const on=!!ME;$("out1").hidden=on;$("in1").hidden=!on;$("cod
   paintAvatar($("meInit"),on);paintAvatar($("avatarBtn"),on);
   if(on){$("photoBtn").textContent=ME.avatar?"Change photo":"Add photo";$("photoDel").hidden=!ME.avatar}
   leftLine();
-  if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free: 10 questions a day. Upgrade to Pro for 250 questions, progress tracking, and CFI sharing.";$("admin").hidden=!ME.admin;$("code").value=ME.code}proUI();showShare()}
+  if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free: 10 questions a day. Upgrade to Pro for 250 questions, progress tracking, and CFI sharing.";$("admin").hidden=!ME.admin;$("code").value=ME.code}proUI();showShare();showCfiHome()}
 // ---------- Pro status: PRO tag by the logo, and Reload instead of Upgrade ----------
 let GUEST={pro:false,credits:null}; // guests who applied a paid or owner code (no account)
 const isPro=()=>!!((ME&&ME.paid)||GUEST.pro||TIER==="paid"||TIER==="master");
@@ -529,6 +536,10 @@ function proUI(){const p=isPro();if(W&&W.pro!==p&&!$("tab-written").hidden)wLoad
   const n=proLeft();$("rlLeft").textContent=GUEST.master||(ME&&ME.admin)?"Owner account: unlimited questions.":n>0?"You have "+n+" questions left. Add 250 more anytime.":"You're out of Pro questions. Reload to keep practicing past the 10 free a day.";
   if(GUEST.master||(ME&&ME.admin))$("reload").hidden=true;leftLine()}
 // ---------- Share with CFI / CFI setup ----------
+function showCfiHome(){const cfi=!!(ME&&ME.isCfi);$("cfiWidget").hidden=!cfi;$("hubPill").hidden=!cfi;$("cfiAsk").hidden=cfi;
+  if(cfi&&ME.cfiCode)$("cfiWSub").textContent="Code "+ME.cfiCode+" · see every student's rank, weak areas and misses"}
+$("cfiAsk").onclick=()=>{tab("account");if(ME)$("becfi").click();else setTimeout(()=>{const a=$("acct");if(a)a.scrollIntoView({behavior:"smooth",block:"start"})},50)};
+try{showCfiHome()}catch(e){}
 function showShare(){const on=!!ME&&ME.cfis!==undefined;$("share").hidden=!on;if(!on)return;
   const locked=ME.paid===false;$("sharelock").hidden=!locked;$("shareform").hidden=locked;
   if(document.activeElement!==$("myname"))$("myname").value=ME.name||"";
