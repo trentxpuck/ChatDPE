@@ -4,6 +4,44 @@ const oa = (model, input, extra, voice, fmt) => fetch("https://api.openai.com/v1
   headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY, "content-type": "application/json" },
   body: JSON.stringify({ model, voice, input, response_format: fmt, ...extra })
 });
+
+// OpenAI's Realtime voice (gpt-realtime-2.1-mini). Replaces the Speech API models that shut down Jan 6, 2027.
+// It's a live connection: we send the examiner's text, it streams back raw 24 kHz audio that we pass straight through.
+// Resolves true once audio has started (or finished), false if it failed before any audio (so the caller can fall back).
+function realtimeSpeak(input, fem, res) {
+  return new Promise(done => {
+    let WS; try { WS = require("ws"); } catch (e) { return done(false); }
+    const model = process.env.REALTIME_TTS_MODEL || "gpt-realtime-2.1-mini";
+    const voice = fem ? process.env.TTS_VOICE_FEMALE || "marin" : process.env.TTS_VOICE || "cedar";
+    const ws = new WS("wss://api.openai.com/v1/realtime?model=" + encodeURIComponent(model), { headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY } });
+    let started = false, finished = false, said = "";
+    const end = ok => { if (finished) return; finished = true; clearTimeout(t); try { ws.close(); } catch (e) {} if (started) res.end(); done(ok || started); };
+    let t = setTimeout(() => end(false), 12000); // no audio within 12s: give up and use the backup
+    const send = o => ws.send(JSON.stringify(o));
+    ws.on("open", () => {
+      send({ type: "session.update", session: { type: "realtime", output_modalities: ["audio"],
+        instructions: "You are a text-to-speech voice for a mock FAA checkride app. Read the user's text aloud exactly as written, word for word. Never answer it, add to it, skip words or change anything. Voice: a calm, experienced FAA examiner, natural conversational pace, a little brisk, slight warmth, no theatrics.",
+        audio: { output: { format: { type: "audio/pcm", rate: 24000 }, voice } } } });
+      send({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text: input }] } });
+      send({ type: "response.create" });
+    });
+    ws.on("message", raw => {
+      let e; try { e = JSON.parse(raw); } catch (x) { return; }
+      if (e.type === "response.output_audio.delta" && e.delta) {
+        if (!started) { started = true; clearTimeout(t); t = setTimeout(() => end(true), 60000); res.setHeader("content-type", "audio/pcm"); res.setHeader("cache-control", "no-store"); }
+        res.write(Buffer.from(e.delta, "base64"));
+      } else if (e.type === "response.output_audio_transcript.delta" && e.delta) said += e.delta;
+      else if (e.type === "response.done") {
+        // Log if the voice didn't read the text word for word, so it can be checked in Vercel logs.
+        const n = x => x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        if (said && n(said) !== n(input)) console.warn("realtime voice not verbatim:", JSON.stringify({ input: input.slice(0, 200), said: said.slice(0, 200) }));
+        end(true);
+      } else if (e.type === "error") { console.error("realtime voice error:", e.error && e.error.message); end(false); }
+    });
+    ws.on("error", err => { console.error("realtime voice socket:", err.message); end(false); });
+    ws.on("close", () => end(false));
+  });
+}
 // GET (with a short-lived voice pass from /api/chat) lets the browser play the audio while it's still being made,
 // so the examiner starts talking right away. POST (with the access code) is the older fallback.
 module.exports = async (req, res) => {
@@ -26,8 +64,11 @@ module.exports = async (req, res) => {
         body: JSON.stringify({ text: input, model_id: "eleven_turbo_v2_5", voice_settings: { stability: 0.5, similarity_boost: 0.75 } })
       }).catch(() => null);
     }
+    if ((!r || !r.ok) && pcm && process.env.OPENAI_API_KEY && process.env.TTS_ENGINE !== "speech") {
+      if (await realtimeSpeak(input, fem, res)) return;
+    }
     if ((!r || !r.ok) && process.env.OPENAI_API_KEY) {
-      // pcm = raw audio the browser can start playing on the very first bytes (no file to finish first).
+      // Speech API backup (works until Jan 6, 2027). pcm = raw audio the browser can start playing on the very first bytes (no file to finish first).
       // Everyone gets the newer model with OpenAI's best voices (cedar / marin). tts-1 is only a backup.
       const m = process.env.TTS_MODEL || "gpt-4o-mini-tts", vo = fem ? "nova" : "onyx", f = pcm ? "pcm" : "mp3";
       const vo4 = fem ? process.env.TTS_VOICE_FEMALE || "marin" : process.env.TTS_VOICE || "cedar";
