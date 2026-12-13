@@ -178,7 +178,7 @@ label{gap:6px}
 html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{min-height:100vh;min-height:100dvh}
 .tabbar{transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
 /* exam screen polish */
-.b{border-radius:20px}.b.me{background:var(--me)}#signin .card{background:var(--panel);border:0;border-radius:22px}.authseg{margin-bottom:12px}.authseg button.on{background:#636366;color:#fff}#signin .card .sm{margin:0;font-size:13px;color:var(--mute)}
+.b{border-radius:20px}.b.me{background:var(--me)}#signin .card{background:var(--panel);border:0;border-radius:22px}.namerow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.authseg{margin-bottom:12px}.authseg button.on{background:#636366;color:#fff}#signin .card .sm{margin:0;font-size:13px;color:var(--mute)}
 #codebox .row{display:flex;gap:8px;margin-top:6px}#codebox .row input{flex:1;min-width:0}#codebox .tip{margin-top:6px;font-size:13px}#codebox .tip:empty{display:none}
 #revList{display:flex;flex-direction:column;gap:10px}.rv{background:#2c2c2e;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .rv .rq{font-weight:600;color:var(--ink)}.rv .rm{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute)}.rv .rr{font-weight:700;padding:2px 8px;border-radius:8px;background:#1c1c1e}
@@ -203,17 +203,17 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
   <p class="tag">Your questions, rank and progress follow you to any device.</p>
   <div class="seg authseg" id="authSeg"><button type="button" data-a="in" class="on">Sign in</button><button type="button" data-a="up">Create account</button></div>
   <form class="card" id="loginForm" autocomplete="on">
-    <label>Username or email<input id="lgUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your username"></label>
+    <label>Email<input id="lgUser" name="email" type="email" autocomplete="username email" inputmode="email" placeholder="you@example.com"></label>
     <label>Password<input id="lgPw" name="password" type="password" autocomplete="current-password" placeholder="Your password"></label>
     <button class="btn" type="submit" id="lgBtn">Sign in</button>
     <p class="sm"><a href="#" id="forgot">Forgot password?</a></p>
   </form>
   <form class="card" id="signupForm" autocomplete="on" hidden>
-    <label>Username<input id="suUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Pick a username"></label>
-    <label>Email<input id="suEmail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
+    <div class="namerow"><label>First name<input id="suFirst" name="given-name" autocomplete="given-name" maxlength="30" placeholder="First"></label><label>Last name<input id="suLast" name="family-name" autocomplete="family-name" maxlength="30" placeholder="Last"></label></div>
+    <label>Email<input id="suEmail" name="email" type="email" autocomplete="username email" inputmode="email" placeholder="you@example.com"></label>
     <label>Password<input id="suPw" name="new-password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></label>
     <button class="btn" type="submit" id="suBtn">Create account</button>
-    <p class="sm">Your email is only for receipts and password resets.</p>
+    <p class="sm">Leaderboards show your first name and last initial. Your email is only for receipts and password resets.</p>
   </form>
   <div class="card" id="step1" hidden>
     <p class="sm">Enter your email and we'll send a one-time code. Once you're in, you can set a new password in Account.</p>
@@ -420,8 +420,8 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
 </section>
 <div class="sheet" id="pwSheet" hidden><div class="scrim" data-pwclose></div>
  <form class="panel" id="pwForm"><div class="sheethead"><b id="pwTitle">Set a password</b><button class="link" type="button" data-pwclose>Not now</button></div>
-  <p class="tip" id="pwWhy">Pick a username and password so you can sign in without an email code. On iPhone, save it to your Keychain and Face ID fills it in for you.</p>
-  <label id="pwUnWrap">Username<input id="pwUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Pick a username"></label>
+  <p class="tip" id="pwWhy">Set a password so you can sign in with your email and password instead of a code. On iPhone, save it to your Keychain and Face ID fills it in for you.</p>
+  <input type="email" id="pwUser" autocomplete="username" hidden>
   <label>New password<input type="password" id="pw1" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></label>
   <label>Confirm password<input type="password" id="pw2" autocomplete="new-password" minlength="8" placeholder="Type it again"></label>
   <button class="btn" type="submit" id="pwSave">Save password</button>
@@ -732,7 +732,7 @@ $("becfi").onclick=async e=>{e.preventDefault();let nm=$("myname").value.trim()|
   try{const r=await fetch("/api/cfi",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({action:"become",name:nm})}),j=await r.json();
     if(!r.ok)throw new Error(j.error||"Error");await meCall({});$("smsg2").textContent="You're set up. Give students your code "+j.cfiCode+", then open your CFI Hub."}catch(e){$("smsg2").textContent="⚠ "+e.message}};
 async function loadMe(){try{const r=await fetch("/api/me",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({claim:localStorage.getItem("dpe_code")||""})}),j=await r.json();
-  if(!r.ok)throw new Error(j.error||"Error");ME=j;localStorage.setItem("dpe_code",j.code);showAcct();loadProgress();if(j.merged>0)$("amsg").textContent=j.merged+" questions from your old code were added to your account."}
+  if(!r.ok)throw new Error(j.error||"Error");ME=j;localStorage.setItem("dpe_code",j.code);showAcct();if(PENDING_NAME&&!j.name){const n=PENDING_NAME;PENDING_NAME="";meCall({name:n})}else PENDING_NAME="";loadProgress();if(j.merged>0)$("amsg").textContent=j.merged+" questions from your old code were added to your account."}
   catch(e){$("amsg").textContent="⚠ "+e.message}}
 const goHome=()=>{if($("home").hidden&&$("exam").hidden)view("home")};
 const firstTimer=setTimeout(goHome,6000); // never leave a blank screen if sign-in can't load
@@ -764,34 +764,35 @@ function authMode(m){document.querySelectorAll("#authSeg button").forEach(b=>b.c
 document.querySelectorAll("#authSeg button").forEach(b=>b.onclick=()=>authMode(b.dataset.a));
 $("forgot").onclick=e=>{e.preventDefault();authMode("code");const v=$("lgUser").value.trim();if(v.includes("@"))$("email").value=v;$("email").focus()};
 $("backlogin").onclick=e=>{e.preventDefault();authMode("in")};
-async function authCall(body,btn){if(!SBC){$("smsg").textContent="Sign-in is still loading. Try again in a second.";return}
-  btn.disabled=true;$("smsg").textContent=body.action==="signup"?"Creating your account…":"Signing in…";
-  try{const r=await fetch("/api/auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}),j=await r.json();
-    if(!r.ok||!j.session)throw new Error(j.error||"Couldn't sign in. Try again.");
-    const {error}=await SBC.auth.setSession(j.session);if(error)throw error;$("smsg").textContent=""}
-  catch(e){$("smsg").textContent="⚠ "+e.message}btn.disabled=false}
-$("loginForm").onsubmit=e=>{e.preventDefault();authCall({action:"login",login:$("lgUser").value.trim(),password:$("lgPw").value},$("lgBtn"))};
-$("signupForm").onsubmit=e=>{e.preventDefault();const u=$("suUser").value.trim().toLowerCase();
-  if(!/^[a-z0-9_.]{3,20}$/.test(u)){$("smsg").textContent="Usernames are 3 to 20 letters, numbers, dots or underscores.";return}
-  if($("suPw").value.length<8){$("smsg").textContent="Use a password with at least 8 characters.";return}
-  authCall({action:"signup",username:u,email:$("suEmail").value.trim(),password:$("suPw").value},$("suBtn"))};
+let PENDING_NAME="";
+$("loginForm").onsubmit=async e=>{e.preventDefault();const em=$("lgUser").value.trim(),pw=$("lgPw").value;
+  if(!/.+@.+\..+/.test(em)){$("smsg").textContent="Enter your email address.";return}if(!pw){$("smsg").textContent="Enter your password.";return}
+  if(!SBC){$("smsg").textContent="Sign-in is still loading. Try again in a second.";return}
+  $("lgBtn").disabled=true;$("smsg").textContent="Signing in…";const {error}=await SBC.auth.signInWithPassword({email:em,password:pw});$("lgBtn").disabled=false;
+  $("smsg").textContent=error?(/invalid/i.test(error.message)?"Wrong email or password. If you used to sign in with an email code, tap Forgot password.":"⚠ "+error.message):""};
+$("signupForm").onsubmit=async e=>{e.preventDefault();const f=$("suFirst").value.trim(),l=$("suLast").value.trim(),em=$("suEmail").value.trim(),pw=$("suPw").value;
+  if(!f||!l){$("smsg").textContent="Enter your first and last name.";return}
+  if(!/.+@.+\..+/.test(em)){$("smsg").textContent="Enter your email address.";return}
+  if(pw.length<8){$("smsg").textContent="Use a password with at least 8 characters.";return}
+  if(!SBC){$("smsg").textContent="Sign-in is still loading. Try again in a second.";return}
+  $("suBtn").disabled=true;$("smsg").textContent="Creating your account…";
+  try{const r=await fetch("/api/auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"signup",first:f,last:l,email:em,password:pw})}),j=await r.json();
+    if(!r.ok)throw new Error(j.error||"Couldn't create the account.");
+    PENDING_NAME=j.name||(f+" "+l);
+    const res=j.session?await SBC.auth.setSession(j.session):await SBC.auth.signInWithPassword({email:em,password:pw});if(res.error)throw res.error;$("smsg").textContent=""}
+  catch(e){$("smsg").textContent="⚠ "+e.message}$("suBtn").disabled=false};
 // Offer to set a password after a code sign-in (at most once a week if they tap Not now).
 async function pwPrompt(force){if(!SBC)return;const {data}=await SBC.auth.getUser();const u=data&&data.user;if(!u)return;
-  const md=u.user_metadata||{},hasUn=!!md.username,has=!!md.pw&&hasUn;$("pwset").hidden=false;$("pwsetT").textContent=has?"Change password":"Set a username and password";
-  $("pwUnWrap").hidden=hasUn;$("pwUser").value=md.username||"";
+  const md=u.user_metadata||{},has=!!md.pw;$("pwset").hidden=false;$("pwsetT").textContent=has?"Change password":"Set a password";$("pwUser").value=u.email||"";
   if(!force){if(has)return;let last=0;try{last=+localStorage.getItem("dpe_pwask")||0}catch(e){}if(Date.now()-last<7*864e5)return}
-  $("pwTitle").textContent=has?"Change password":"Set a username and password";$("pwWhy").hidden=has;$("pw1").value=$("pw2").value="";$("pwMsg").textContent="";$("pwSheet").hidden=false}
+  $("pwTitle").textContent=has?"Change password":"Set a password";$("pwWhy").hidden=has;$("pw1").value=$("pw2").value="";$("pwMsg").textContent="";$("pwSheet").hidden=false}
 document.querySelectorAll("[data-pwclose]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("dpe_pwask",String(Date.now()))}catch(e){}$("pwSheet").hidden=true});
 $("pwset").onclick=e=>{e.preventDefault();pwPrompt(true)};
 $("pwForm").onsubmit=async e=>{e.preventDefault();const a=$("pw1").value,b=$("pw2").value;
   if(a.length<8){$("pwMsg").textContent="Use at least 8 characters.";return}if(a!==b){$("pwMsg").textContent="Those don't match.";return}
-  const un=$("pwUser").value.trim().toLowerCase();
-  if(!$("pwUnWrap").hidden){if(!/^[a-z0-9_.]{3,20}$/.test(un)){$("pwMsg").textContent="Usernames are 3 to 20 letters, numbers, dots or underscores.";return}
-    const r=await fetch("/api/auth",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({action:"claim",username:un})}),j=await r.json().catch(()=>({}));
-    if(!r.ok){$("pwMsg").textContent="⚠ "+(j.error||"Couldn't save that username.");return}}
-  $("pwSave").disabled=true;$("pwMsg").textContent="Saving…";const {error}=await SBC.auth.updateUser({password:a,data:{pw:1,username:un||undefined}});$("pwSave").disabled=false;
+  $("pwSave").disabled=true;$("pwMsg").textContent="Saving…";const {error}=await SBC.auth.updateUser({password:a,data:{pw:1}});$("pwSave").disabled=false;
   if(error){$("pwMsg").textContent=/reauth|recent/i.test(error.message)?"For security, sign out, sign back in with a code, then set your password right away.":"⚠ "+error.message;return}
-  $("pwMsg").textContent="✓ Saved. Next time, sign in with your username and password.";$("pwsetT").textContent="Change password";$("pwUnWrap").hidden=true;setTimeout(()=>$("pwSheet").hidden=true,1200)};
+  $("pwMsg").textContent="✓ Saved. Next time, sign in with your email and password.";$("pwsetT").textContent="Change password";setTimeout(()=>$("pwSheet").hidden=true,1200)};
 $("signout").onclick=async()=>{await SBC.auth.signOut();ME=null;TOKEN="";$("code").value="";localStorage.removeItem("dpe_code");sessionStorage.removeItem("dpe_guest");$("amsg").textContent="";showAcct();
   $("step2").hidden=true;$("step1").hidden=false;$("smsg").textContent="Signed out.";view("signin")};
 $("addcode").onclick=async()=>{const c=prompt("Paste your old access code (DPE-XXXX-XXXX-XXXX):");if(!c)return;localStorage.setItem("dpe_code",c.trim());await loadMe();if(ME&&!ME.merged)$("amsg").textContent="No questions were found on that code."};
