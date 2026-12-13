@@ -223,8 +223,11 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <div class="lbl">Share progress with your CFI</div>
    <p class="tip">Your CFI sees your rank, weak ACS areas and the questions you missed.</p>
    <div id="linked"></div>
+   <div id="sharelock" hidden><p class="tip">🔒 Sharing with your CFI comes with any question pack.</p><button class="btn" id="shareunlock">Unlock for $10</button></div>
+   <div id="shareform">
    <label>Your name<input id="myname" maxlength="60" placeholder="First and last name" autocomplete="name"></label>
    <div class="row"><input id="cficode" placeholder="CFI code, like CFI-7K2MQ" maxlength="20" autocapitalize="characters" aria-label="CFI code"><button class="btn small" id="linkbtn">Share</button></div>
+   </div>
    <p class="tip" id="smsg2"></p>
   </div>
   <div class="sq list">
@@ -389,6 +392,7 @@ async function applyCode(){const c=$("code").value.trim(),m=$("codemsg");if(!c){
     m.textContent=j.ok?(j.master?"✓ Owner code applied. Unlimited access.":"✓ Code applied. "+j.credits+" questions left."):"⚠ "+(j.error||"That code didn’t work.")}
   catch(e){m.textContent="⚠ Couldn’t check right now. Try again."}
   $("applycode").disabled=false}
+$("shareunlock").onclick=e=>{e.preventDefault();buy()};
 $("applycode").onclick=e=>{e.preventDefault();applyCode()};
 $("code").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();applyCode()}});
 $("code").addEventListener("input",()=>$("codemsg").textContent="");
@@ -442,6 +446,7 @@ function showAcct(){const on=!!ME;$("out1").hidden=on;$("in1").hidden=!on;$("cod
   if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free trial (buy questions anytime, they’re added to your account)";$("admin").hidden=!ME.admin;$("code").value=ME.code}$("offer").hidden=!!(ME&&ME.credits>0);showShare()}
 // ---------- Share with CFI / CFI setup ----------
 function showShare(){const on=!!ME&&ME.cfis!==undefined;$("share").hidden=!on;if(!on)return;
+  const locked=ME.paid===false;$("sharelock").hidden=!locked;$("shareform").hidden=locked;
   if(document.activeElement!==$("myname"))$("myname").value=ME.name||"";
   $("linked").innerHTML="";(ME.cfis||[]).forEach(c=>{const d=document.createElement("div");d.className="lk";const s=document.createElement("span");s.textContent="Sharing with "+c.name;
     const a=document.createElement("a");a.href="#";a.textContent="Stop sharing";a.onclick=e=>{e.preventDefault();if(confirm("Stop sharing your progress with "+c.name+"?"))meCall({unlinkCfi:c.id})};d.append(s,a);$("linked").appendChild(d)});

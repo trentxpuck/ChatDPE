@@ -52,8 +52,13 @@ module.exports = async (req, res) => {
     await L.sb("profiles?id=eq." + u.id, { method: "PATCH", body: patch }).catch(async () => {
       delete patch.avatar; await L.sb("profiles?id=eq." + u.id, { method: "PATCH", body: patch }).catch(() => {}); });
     let notice = null;
+    // Sharing with a CFI is for paid students: questions left on the account, or bought at least once (and the owner).
+    const credits = (await L.credits(prof.code)) || 0;
+    let paid = credits > 0 || L.isAdmin(u);
+    if (!paid) paid = !!((await L.sb("purchases?select=session_id&limit=1&user_id=eq." + u.id).catch(() => [])) || []).length;
     // Link this student to a CFI by the CFI's code (the student chooses to share their progress).
-    if (body.linkCfi) {
+    if (body.linkCfi && !paid) notice = "Sharing with your CFI is included with a question pack. Buy one to unlock it.";
+    else if (body.linkCfi) {
       const cc = String(body.linkCfi).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20);
       const c = await L.sb("profiles?select=id&is_cfi=eq.true&cfi_code=eq." + encodeURIComponent(cc)).catch(() => []);
       if (!c || !c[0]) notice = "No CFI found with that code. Check it and try again.";
@@ -74,7 +79,7 @@ module.exports = async (req, res) => {
         cfis = (await L.sb("profiles?select=id,display_name,email&id=in.(" + ids + ")")).map(c => ({ id: c.id, name: c.display_name || c.email }));
       }
     } catch (e) {}
-    res.json({ email: u.email, code: prof.code, credits: (await L.credits(prof.code)) || 0, merged, admin: L.isAdmin(u), ...extra, cfis, notice });
+    res.json({ email: u.email, code: prof.code, credits: (await L.credits(prof.code)) || 0, paid, merged, admin: L.isAdmin(u), ...extra, cfis, notice });
   } catch (e) {
     console.error("me failed:", e.message);
     res.status(500).json({ error: "Couldn’t load your account. Try again." });
