@@ -179,7 +179,10 @@ module.exports = async (req, res) => {
       } catch (e) {}
     }
     // Paid and owner replies get a short-lived voice pass so the browser can stream the examiner's voice right away.
-    const vt = !pro && (tier === "paid" || tier === "master") ? L.proToken(text.replace(/\[\[SCORE:[^\]]*\]\]/g, "").trim().length) : null;
+    // Free users get the standard voice (set FREE_VOICE=off in Vercel to go back to the phone's built-in voice).
+    const spokenLen = text.replace(/\[\[SCORE:[^\]]*\]\]/g, "").trim().length;
+    const vt = pro ? null : tier === "paid" || tier === "master" ? L.proToken(spokenLen)
+      : process.env.FREE_VOICE !== "off" ? L.proToken(spokenLen, "basic") : null;
     res.json({ left, tier, text, pro, vt, sampleLeft });
   } catch (e) {
     await giveBack();

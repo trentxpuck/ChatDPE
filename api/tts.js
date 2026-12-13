@@ -12,12 +12,13 @@ module.exports = async (req, res) => {
   const L = require("./_lib");
   const input = String(text || "").slice(0, 1500), fem = voice === "f";
   if (!input) return res.status(400).end();
-  const ok = get ? await L.proOk(pro, input.length)
-    : (await L.canUse(code)) || (await L.ownerReq(req)) || (await L.proOk(pro, input.length));
+  const full = !get && ((await L.canUse(code)) || (await L.ownerReq(req)));
+  const ok = full || (await L.proOk(pro, input.length));
   if (!ok) return res.status(501).end();
+  const basic = !full && ok === "basic"; // free voice: standard OpenAI voice, never ElevenLabs
   try {
     let r = null;
-    if (process.env.ELEVENLABS_API_KEY) {
+    if (process.env.ELEVENLABS_API_KEY && !basic) {
       const v = fem ? (process.env.ELEVENLABS_VOICE_ID_FEMALE || "21m00Tcm4TlvPq8HBhaH") : (process.env.ELEVENLABS_VOICE_ID || "pNInz6obpgDQGcFmaJgB");
       r = await fetch("https://api.elevenlabs.io/v1/text-to-speech/" + v + "/stream" + (pcm ? "?output_format=pcm_24000" : ""), {
         method: "POST",
@@ -27,7 +28,7 @@ module.exports = async (req, res) => {
     }
     if ((!r || !r.ok) && process.env.OPENAI_API_KEY) {
       // pcm = raw audio the browser can start playing on the very first bytes (no file to finish first).
-      const m = process.env.TTS_MODEL || "tts-1", vo = fem ? "nova" : "onyx", f = pcm ? "pcm" : "mp3";
+      const m = basic ? "tts-1" : process.env.TTS_MODEL || "tts-1", vo = fem ? "nova" : "onyx", f = pcm ? "pcm" : "mp3";
       const fast = pcm ? { speed: 1.15 } : {}; // the mp3 player speeds itself up instead
       r = await oa(m, input, m.includes("4o") ? { instructions: "Speak like a calm, experienced FAA examiner: natural conversational pace, a little brisk, slight warmth, no theatrics." } : fast, vo, f);
       if (!r.ok && m !== "tts-1") r = await oa("tts-1", input, fast, vo, f);

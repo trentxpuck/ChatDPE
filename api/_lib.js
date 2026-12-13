@@ -104,12 +104,14 @@ const ownerReq = async req => { try { return isAdmin(await getUser(req)); } catc
 // PRO voice sample: a short-lived signed pass that lets a free user's reply use the paid voice.
 // The pass is good for 3 minutes and only for as many characters as that one reply has, so it can't be reused
 // to voice other text.
-const proSig = (exp, max) => c.createHmac("sha256", process.env.CODE_SECRET || "x").update("pro:" + exp + ":" + max).digest("hex").slice(0, 32);
-const proToken = max => { const exp = Date.now() + 180000; max = Math.max(1, Math.min(2000, max | 0)); return exp + "." + max + "." + proSig(exp, max); };
+// kind "basic" = the free voice pass (cheaper standard voice), no kind = PRO voice.
+const proSig = (exp, max, kind) => c.createHmac("sha256", process.env.CODE_SECRET || "x").update("pro:" + exp + ":" + max + (kind ? ":" + kind : "")).digest("hex").slice(0, 32);
+const proToken = (max, kind) => { const exp = Date.now() + 180000; max = Math.max(1, Math.min(2000, max | 0)); kind = kind === "basic" ? "basic" : ""; return exp + "." + max + "." + proSig(exp, max, kind) + (kind ? "." + kind : ""); };
+// Returns false, or the kind of voice the pass allows ("pro" or "basic").
 const proOk = async (t, chars) => {
-  const [exp, max, sig] = String(t || "").split(".");
-  if (!exp || !max || !sig || +exp < Date.now() || sig !== proSig(exp, max)) return false;
-  try { const used = await rd("INCRBY", "pt:" + sig, String(chars)); if (used <= chars) await rd("EXPIRE", "pt:" + sig, "300"); return used <= 2 * +max + 50; } // 2x: some browsers ask for streamed audio twice
+  const [exp, max, sig, k] = String(t || "").split("."), kind = k === "basic" ? "basic" : "";
+  if (!exp || !max || !sig || +exp < Date.now() || sig !== proSig(exp, max, kind)) return false;
+  try { const used = await rd("INCRBY", "pt:" + sig, String(chars)); if (used <= chars) await rd("EXPIRE", "pt:" + sig, "300"); return used <= 2 * +max + 50 ? kind || "pro" : false; } // 2x: replay or a browser asking twice
   catch (e) { return false; }
 };
 module.exports = { ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
