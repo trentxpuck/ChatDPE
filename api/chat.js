@@ -131,7 +131,11 @@ module.exports = async (req, res) => {
   const failNote = level === "tough" ? `\n\nWrong answers so far this exam: ${nWrong} of ${FAIL_AT}. ` + (nWrong >= FAIL_AT - 1
     ? `If you grade this answer wrong, that is wrong answer number ${FAIL_AT}: do not ask another question. Tell the applicant, as a DPE would, that the oral is unsatisfactory and you are issuing a notice of disapproval, then give a short plain text debrief of their weak areas and what to study. Still end with the score tag.`
     : "") : "";
-  const system = sys(cert, area, level, plane, airport) + failNote + (memo ? "\n\nExam so far (older turns are not shown to you, use this to avoid repeating questions and for the debrief):\n" + memo : "");
+  // Prompt caching: the examiner instructions stay the same for the whole exam, so they're cached (90% cheaper
+  // after the first question). The parts that change every turn go in a second block after the cached one.
+  const extra = failNote + (memo ? "\n\nExam so far (older turns are not shown to you, use this to avoid repeating questions and for the debrief):\n" + memo : "");
+  const system = [{ type: "text", text: sys(cert, area, level, plane, airport), cache_control: { type: "ephemeral" } }];
+  if (extra.trim()) system.push({ type: "text", text: extra.trim() });
   const ask = async () => {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -140,6 +144,8 @@ module.exports = async (req, res) => {
     });
     const data = await r.json();
     if (!r.ok) throw new Error((data.error && data.error.message) || "AI error");
+    const us = data.usage || {}; // shows in Vercel logs: cache_read > 0 means caching is working
+    console.log("claude tokens", JSON.stringify({ in: us.input_tokens, cache_read: us.cache_read_input_tokens, cache_write: us.cache_creation_input_tokens, out: us.output_tokens }));
     const text = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("").trim();
     const spoken = text.replace(/\[\[SCORE:[^\]]*\]\]/g, "").trim();
     // A cut-off or empty reply is treated as a failure, never shown or saved into the exam.
