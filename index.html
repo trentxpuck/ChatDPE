@@ -364,7 +364,7 @@ $("buy").onclick=buy;
 // Apply button for the access code box: saves the code and checks it right away.
 async function applyCode(){const c=$("code").value.trim(),m=$("codemsg");if(!c){m.textContent="Enter a code first.";return}
   $("code").value=c;localStorage.setItem("dpe_code",c);m.textContent="Checking…";$("applycode").disabled=true;
-  try{const r=await fetch("/api/check",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:c})}),j=await r.json();
+  try{const r=await fetch("/api/redeem",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:c})}),j=await r.json();
     m.textContent=j.ok?(j.master?"✓ Owner code applied. Unlimited access.":"✓ Code applied. "+j.credits+" questions left."):"⚠ "+(j.error||"That code didn’t work.")}
   catch(e){m.textContent="⚠ Couldn’t check right now. Try again."}
   $("applycode").disabled=false}
