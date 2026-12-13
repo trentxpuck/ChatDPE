@@ -28,7 +28,7 @@ module.exports = async (req, res) => {
     }
     if ((!r || !r.ok) && process.env.OPENAI_API_KEY) {
       // pcm = raw audio the browser can start playing on the very first bytes (no file to finish first).
-      const m = basic ? "tts-1" : process.env.TTS_MODEL || "tts-1", vo = fem ? "nova" : "onyx", f = pcm ? "pcm" : "mp3";
+      const m = basic ? "tts-1" : process.env.TTS_MODEL || "gpt-4o-mini-tts", vo = fem ? "nova" : "onyx", f = pcm ? "pcm" : "mp3";
       const fast = pcm ? { speed: 1.15 } : {}; // the mp3 player speeds itself up instead
       r = await oa(m, input, m.includes("4o") ? { instructions: "Speak like a calm, experienced FAA examiner: natural conversational pace, a little brisk, slight warmth, no theatrics." } : fast, vo, f);
       if (!r.ok && m !== "tts-1") r = await oa("tts-1", input, fast, vo, f);
