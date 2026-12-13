@@ -143,7 +143,7 @@ body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",
 .tabbar button{flex:1;max-width:140px;border:0;background:none;color:#8e8e93;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px/1 inherit;font-family:inherit;cursor:pointer;padding:4px 0}
 .tabbar svg{width:25px;height:25px}.tabbar button.on{color:var(--acc)}
 #prog .rank b{font-size:28px}#rankName{font-size:26px;font-weight:800;color:var(--ink)}#prog .badge{width:52px;height:52px}
-.empty{align-items:center;text-align:center;padding:28px 22px}.empty p{color:var(--mute);margin:0}.empty b{font-size:19px}.badge.big{width:72px;height:72px}
+.empty{align-items:center;text-align:center;padding:28px 22px}.empty p{color:var(--mute);margin:0}.empty b{font-size:19px}.badge.big{width:72px;height:72px}.ladder{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin-bottom:4px}.ladder svg{flex:none}.ladder span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--mute);font-weight:600}
 .group p{margin:0}.meRow{display:flex;align-items:center;gap:14px}.meRow b{font-size:17px;display:block;word-break:break-all}.meRow small{color:var(--mute);font-size:14px}
 .list{padding:0;gap:0;overflow:hidden}
 .li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 18px;color:var(--ink);text-decoration:none;font-size:16px;border-bottom:.5px solid var(--sep);cursor:pointer}
@@ -299,7 +299,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <button class="btn" id="revGo" hidden>Review my misses in an exam</button>
   </div>
   <div class="sq empty" id="progLock" hidden><svg class="badge big" viewBox="0 0 32 32" id="lockBadge" aria-hidden="true"></svg><b>🔒 Progress tracking is a Pro feature</b><p>Upgrade to Pro for 250 questions, progress tracking, and CFI sharing. Your answers are already being saved, so your rank shows up the moment you upgrade.</p><button class="btn" id="progBuy">Upgrade to Pro for $10</button></div>
-  <div class="sq empty" id="progEmpty"><svg class="badge big" viewBox="0 0 32 32" id="emptyBadge" aria-hidden="true"></svg><b>Rank up from Iron to Diamond</b><p>Sign in and answer questions to see your rank and a score for every ACS area.</p><button class="btn" id="progSignin">Sign in</button></div>
+  <div class="sq empty" id="progEmpty"><div class="ladder" id="emptyBadge" aria-hidden="true"></div><b>Rank up from Iron to Diamond</b><p>Sign in and answer questions to see your rank and a score for every ACS area.</p><button class="btn" id="progSignin">Sign in</button></div>
  </div>
 
  <div class="tp" id="tab-account" hidden>
@@ -664,7 +664,9 @@ let BID=0;function badge(t){const c=TIERS[t]||TIERS.Iron,id="g"+t+(BID++);
   `<path d="M16 2 28 9v14L16 30 4 23V9z" fill="url(#${id})" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`+
   `<path d="M16 2v28M4 9l12 7 12-7M4 23l12-7 12 7" stroke="rgba(255,255,255,.35)" stroke-width="1" fill="none"/>`+
   `<path d="M16 7 23 11v10l-7 4-7-4V11z" fill="rgba(255,255,255,.18)"/>`}
-function progOff(){$("lbCard").hidden=true;$("reviewCard").hidden=true;$("prog").hidden=true;$("areasCard").hidden=true;$("progEmpty").hidden=false;$("progLock").hidden=true;$("rankWidget").hidden=true}
+function paintLadder(){const R=["Iron","Bronze","Silver","Gold","Platinum","Diamond"];$("emptyBadge").innerHTML=R.map((t,i)=>{const z=30+i*5;return `<span><svg viewBox="0 0 32 32" width="${z}" height="${z}">${badge(t)}</svg>${t}</span>`}).join("")}
+function progOff(){paintLadder();$("lbCard").hidden=true;$("reviewCard").hidden=true;$("prog").hidden=true;$("areasCard").hidden=true;$("progEmpty").hidden=false;$("progLock").hidden=true;$("rankWidget").hidden=true}
+try{paintLadder()}catch(e){}
 function progLocked(){progOff();$("progEmpty").hidden=true;$("progLock").hidden=false;$("lockBadge").innerHTML=badge("Iron");
   $("rankWidget").hidden=false;$("rwIcon").innerHTML=badge("Iron");$("rwName").textContent="🔒 Unlock ranks with Pro";$("rwSub").textContent="250 questions, progress tracking, and CFI sharing"}
 // ---------- Leaderboard (students who share with the same CFI) ----------
