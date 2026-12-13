@@ -40,13 +40,14 @@ module.exports = async (req, res) => {
       studentIds.length ? P.rowsFor("user_id=in.(" + studentIds.join(",") + ")") : [],
       studentIds.length ? L.rd("MGET", ...studentIds.map(id => "lbh:" + id)).catch(() => []) : []
     ]);
+    const BM = await L.badgeMap();
     const hidden = new Set(studentIds.filter((id, i) => flags[i] === "1"));
     const byUser = {};
     for (const r of rows) if ((r.cert || "private") === cert) (byUser[r.user_id] = byUser[r.user_id] || []).push(r);
     const stats = {};
     for (const p of profs) {
       const c = P.compute(byUser[p.id] || []);
-      stats[p.id] = { id: p.id, name: shortName(p.display_name), badge: L.badgeFor(p.email), avatar: p.avatar || null, rank: c.rank, ri: RANKS.indexOf(c.rank),
+      stats[p.id] = { id: p.id, name: shortName(p.display_name), badge: BM[String(p.email || "").toLowerCase()] || null, avatar: p.avatar || null, rank: c.rank, ri: RANKS.indexOf(c.rank),
         readiness: c.readiness, score: Math.round(c.areas.reduce((s, a) => s + a.points, 0)), answered: c.total };
     }
     const boards = cfiIds.map(cid => {

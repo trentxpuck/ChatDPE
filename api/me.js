@@ -77,7 +77,7 @@ module.exports = async (req, res) => {
         cfis = (await L.sb("profiles?select=id,display_name,email&id=in.(" + ids + ")")).map(c => ({ id: c.id, name: c.display_name || c.email }));
       }
     } catch (e) {}
-    res.json({ email: u.email, code: prof.code, credits: (await L.credits(prof.code)) || 0, paid, ready: await L.readyCode(prof.code) || L.isAdmin(u), badge: L.badgeFor(u.email), merged, admin: L.isAdmin(u), ...extra, cfis, notice });
+    res.json({ email: u.email, code: prof.code, credits: (await L.credits(prof.code)) || 0, paid, ready: await L.readyCode(prof.code) || L.isAdmin(u), badge: await L.badgeFor(u.email), merged, admin: L.isAdmin(u), ...extra, cfis, notice });
   } catch (e) {
     console.error("me failed:", e.message);
     res.status(500).json({ error: "Couldn’t load your account. Try again." });

@@ -57,6 +57,7 @@ module.exports = async (req, res) => {
       L.sb("profiles?select=id,email,display_name,last_seen,avatar&id=in.(" + ids.join(",") + ")").catch(() => L.sb("profiles?select=id,email,display_name,last_seen&id=in.(" + ids.join(",") + ")")),
       P.rowsFor("user_id=in.(" + ids.join(",") + ")")
     ]);
+    const BM = await L.badgeMap();
     const byUser = {}, wrByUser = {};
     for (const r of rows) { const m = String(r.cert || "").startsWith("wr-") ? wrByUser : byUser; (m[r.user_id] = m[r.user_id] || []).push(r); }
     const weekAgo = Date.now() - 7 * 864e5;
@@ -74,7 +75,7 @@ module.exports = async (req, res) => {
       const wr0 = (wrByUser[p.id] || [])[0], or0 = mine[0];
       const lastActive = [or0 && or0.created_at, wr0 && wr0.created_at].filter(Boolean).sort().pop() || p.last_seen;
       const written = writtenSummary(wrByUser[p.id] || []);
-      return { written, id: p.id, name: p.display_name || "", badge: L.badgeFor(p.email), email: p.email, avatar: p.avatar || null, linkedAt: (links.find(l => l.student_id === p.id) || {}).created_at,
+      return { written, id: p.id, name: p.display_name || "", badge: BM[String(p.email || "").toLowerCase()] || null, email: p.email, avatar: p.avatar || null, linkedAt: (links.find(l => l.student_id === p.id) || {}).created_at,
         lastActive, thisWeek: mine.filter(r => new Date(r.created_at) > weekAgo).length, total: mine.length,
         mainCert: order[0] || null, byCert, missed };
     }).sort((a, b) => new Date(b.lastActive || 0) - new Date(a.lastActive || 0));

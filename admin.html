@@ -15,6 +15,11 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 12px;
 th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}tr:last-child td{border-bottom:0}
 td.n{text-align:right;font-variant-numeric:tabular-nums}th.n{text-align:right}
 input{font:inherit;color:var(--ink);background:#0d1829;border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:260px;max-width:100%}
+.btn{background:var(--acc);color:#1a1200;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+.tagform{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}.tagform input{width:240px}.tmsg{color:var(--mute);font-size:13px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}.tg{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px}
+.ceo{display:inline-block;background:linear-gradient(135deg,#ffe08a,#ff9a1a);color:#1a1200;font-size:11px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:7px;white-space:nowrap}
+.tg button,.tagbtn{background:none;border:0;color:var(--acc);cursor:pointer;font:inherit;font-size:12px;padding:0}
 .mono{font-family:ui-monospace,monospace;font-size:12px;color:var(--mute)}#msg{color:var(--acc)}
 </style></head><body>
 <h1>Chat<span>DPE</span> Admin</h1>
@@ -27,9 +32,13 @@ input{font:inherit;color:var(--ink);background:#0d1829;border:1px solid var(--li
     <div class="tile"><b id="tAnswers">0</b><small>questions answered</small></div>
     <div class="tile"><b id="tRev">$0</b><small>revenue (logged purchases)</small></div>
   </div>
+  <h2>Tags</h2>
+  <p class="sub" style="margin:0 0 10px">A tag shows next to someone's rank on their Progress tab, the leaderboard and the CFI Hub. Their real rank still shows. Up to 24 characters, emojis welcome.</p>
+  <form id="tagForm" class="tagform"><input id="tEmail" type="email" placeholder="their@email.com" autocomplete="off"><input id="tText" placeholder="Tag, like 🦅 EAGLE DRIVER" maxlength="24"><button class="btn" id="tSave">Save tag</button><span id="tMsg" class="tmsg"></span></form>
+  <div class="tags" id="tags"></div>
   <h2>Users</h2>
   <p><input id="q" placeholder="Search email or code"></p>
-  <div class="wrap"><table><thead><tr><th>Email</th><th class="n">Questions left</th><th class="n">Answered</th><th class="n">Accuracy</th><th>Last seen</th><th>Joined</th><th>Code</th></tr></thead><tbody id="users"></tbody></table></div>
+  <div class="wrap"><table><thead><tr><th>Email</th><th>Tag</th><th class="n">Questions left</th><th class="n">Answered</th><th class="n">Accuracy</th><th>Last seen</th><th>Joined</th><th>Code</th></tr></thead><tbody id="users"></tbody></table></div>
   <h2>Purchases</h2>
   <div class="wrap"><table><thead><tr><th>Date</th><th>Email</th><th class="n">Amount</th><th>Code</th></tr></thead><tbody id="buys"></tbody></table></div>
 </div>
@@ -38,11 +47,22 @@ const $=id=>document.getElementById(id);
 const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ago=d=>{if(!d)return"never";const m=(Date.now()-new Date(d))/60000;return m<60?Math.round(m)+" min ago":m<1440?Math.round(m/60)+" hr ago":Math.round(m/1440)+" days ago"};
 const day=d=>d?new Date(d).toLocaleDateString():"";
-let USERS=[];
+let USERS=[],BADGES={},TOKEN="";
 function draw(){const q=$("q").value.trim().toLowerCase();
   $("users").innerHTML=USERS.filter(u=>!q||(u.email||"").toLowerCase().includes(q)||(u.code||"").toLowerCase().includes(q)).map(u=>{
     const acc=u.answers?Math.round(100*u.correct/u.answers)+"%":"";
-    return `<tr><td>${esc(u.email)}</td><td class="n">${u.credits==null?"":u.credits}</td><td class="n">${u.answers||0}</td><td class="n">${acc}</td><td>${ago(u.last_seen)}</td><td>${day(u.created_at)}</td><td class="mono">${esc(u.code)}</td></tr>`}).join("")||'<tr><td colspan="7">No users yet.</td></tr>'}
+    const bg=BADGES[(u.email||"").toLowerCase()];
+    return `<tr><td>${esc(u.email)}</td><td>${bg?`<span class="ceo">${esc(bg)}</span> `:""}<button class="tagbtn" data-tag="${esc(u.email)}">${bg?"Edit":"+ Tag"}</button></td><td class="n">${u.credits==null?"":u.credits}</td><td class="n">${u.answers||0}</td><td class="n">${acc}</td><td>${ago(u.last_seen)}</td><td>${day(u.created_at)}</td><td class="mono">${esc(u.code)}</td></tr>`}).join("")||'<tr><td colspan="8">No users yet.</td></tr>'}
+function drawTags(){const e=Object.entries(BADGES).sort((a,b)=>a[0].localeCompare(b[0]));
+  $("tags").innerHTML=e.length?e.map(([em,t])=>`<div class="tg"><span class="ceo">${esc(t)}</span><span>${esc(em)}</span><button data-edit="${esc(em)}">Edit</button><button data-del="${esc(em)}">Remove</button></div>`).join(""):'<span class="tmsg">No tags yet.</span>'}
+async function saveTag(email,badge){$("tMsg").textContent="Saving…";
+  try{const r=await fetch("/api/admin",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({action:"badge",email,badge})}),j=await r.json();
+    if(!r.ok)throw new Error(j.error||"Error");BADGES=j.badges||{};drawTags();draw();$("tMsg").textContent=badge?"✓ Saved. It shows up next time they open the app.":"✓ Removed."}
+  catch(e){$("tMsg").textContent="⚠ "+e.message}}
+$("tagForm").onsubmit=e=>{e.preventDefault();const em=$("tEmail").value.trim().toLowerCase();if(!/.+@.+\..+/.test(em)){$("tMsg").textContent="Enter their email.";return}
+  if(!$("tText").value.trim()){$("tMsg").textContent="Type a tag, or use Remove to take one away.";return}saveTag(em,$("tText").value.trim())};
+document.addEventListener("click",e=>{const t=e.target.closest("[data-tag],[data-edit]");if(t){const em=t.dataset.tag||t.dataset.edit;$("tEmail").value=em;$("tText").value=BADGES[em.toLowerCase()]||"";$("tText").focus();scrollTo({top:$("tagForm").offsetTop-80,behavior:"smooth"});return}
+  const d=e.target.closest("[data-del]");if(d&&confirm("Remove the tag for "+d.dataset.del+"?"))saveTag(d.dataset.del,"")});
 $("q").oninput=draw;
 (async()=>{
   try{
@@ -51,9 +71,10 @@ $("q").oninput=draw;
     await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
     const sb=supabase.createClient(c.supabaseUrl,c.supabaseKey),{data}=await sb.auth.getSession();
     if(!data.session)throw new Error("Sign in on the home page first, then come back here.");
-    const r=await fetch("/api/admin",{headers:{Authorization:"Bearer "+data.session.access_token}}),j=await r.json();
+    TOKEN=data.session.access_token;
+    const r=await fetch("/api/admin",{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();
     if(!r.ok)throw new Error(j.error||"Error");
-    USERS=j.users;const wk=Date.now()-7*864e5;
+    USERS=j.users;BADGES=j.badges||{};drawTags();const wk=Date.now()-7*864e5;
     $("tUsers").textContent=USERS.length;
     $("tActive").textContent=USERS.filter(u=>u.last_seen&&new Date(u.last_seen)>wk).length;
     $("tAnswers").textContent=USERS.reduce((a,u)=>a+(u.answers||0),0);

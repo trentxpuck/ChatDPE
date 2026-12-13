@@ -99,9 +99,25 @@ async function getUser(req) {
     return u;
   } catch (e) { return null; }
 }
-// Special title shown next to a rank (only these accounts). The real rank and progress still show too.
-const BADGES = { "trentxpuck@gmail.com": "👑 CEO", "jackkhodarahmi@icloud.com": "⭐ Day 1", "tlaf15@gmail.com": "🦅 EAGLE DRIVER", "ndaigle117@gmail.com": "🌱 ROOTS" };
-const badgeFor = email => BADGES[String(email || "").toLowerCase()] || null;
+// Special titles shown next to a rank (like "👑 CEO"). The real rank and progress still show too.
+// Stored in Redis (hash "badges": email -> title) and managed from the admin page. The first ones are seeded once.
+const SEED_BADGES = { "trentxpuck@gmail.com": "👑 CEO", "jackkhodarahmi@icloud.com": "⭐ Day 1", "tlaf15@gmail.com": "🦅 EAGLE DRIVER", "ndaigle117@gmail.com": "🌱 ROOTS" };
+let BCACHE = null, BTIME = 0;
+async function badgeMap(fresh) {
+  if (!fresh && BCACHE && Date.now() - BTIME < 30000) return BCACHE;
+  try {
+    if ((await rd("SET", "badges_seeded", "1", "NX")) === "OK") await rd("HSET", "badges", ...Object.entries(SEED_BADGES).flat());
+    const arr = (await rd("HGETALL", "badges")) || [], m = {};
+    for (let k = 0; k < arr.length; k += 2) m[String(arr[k]).toLowerCase()] = arr[k + 1];
+    BCACHE = m; BTIME = Date.now(); return m;
+  } catch (e) { return BCACHE || SEED_BADGES; }
+}
+const badgeFor = async email => (await badgeMap())[String(email || "").toLowerCase()] || null;
+async function setBadge(email, text) {
+  email = String(email || "").trim().toLowerCase(); text = String(text || "").replace(/[<>\r\n]/g, "").trim().slice(0, 24);
+  if (text) await rd("HSET", "badges", email, text); else await rd("HDEL", "badges", email);
+  return badgeMap(true);
+}
 const isAdmin = u => !!(u && u.email && process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.toLowerCase().split(",").map(x => x.trim()).includes(u.email));
 // The owner's signed-in account (ADMIN_EMAIL) gets master access automatically, no code needed.
 const ownerReq = async req => { try { return isAdmin(await getUser(req)); } catch (e) { return false; } };
@@ -143,4 +159,4 @@ const splitQ = t => {
   const a = Math.max(0, k - 1) === 0 && k > 0 ? 1 : Math.max(0, k - 1);
   return { fb: s.slice(0, a).join(" "), q: s.slice(a, k + 1).join(" ") };
 };
-module.exports = { badgeFor, readyCode, readyUser, splitQ, paidUser, ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
+module.exports = { badgeFor, badgeMap, setBadge, readyCode, readyUser, splitQ, paidUser, ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
