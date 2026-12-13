@@ -53,11 +53,9 @@ module.exports = async (req, res) => {
       delete patch.avatar; await L.sb("profiles?id=eq." + u.id, { method: "PATCH", body: patch }).catch(() => {}); });
     let notice = null;
     // Sharing with a CFI is for paid students: questions left on the account, or bought at least once (and the owner).
-    const credits = (await L.credits(prof.code)) || 0;
-    let paid = credits > 0 || L.isAdmin(u);
-    if (!paid) paid = !!((await L.sb("purchases?select=session_id&limit=1&user_id=eq." + u.id).catch(() => [])) || []).length;
+    const paid = await L.paidUser(u);
     // Link this student to a CFI by the CFI's code (the student chooses to share their progress).
-    if (body.linkCfi && !paid) notice = "Sharing with your CFI is included with a question pack. Buy one to unlock it.";
+    if (body.linkCfi && !paid) notice = "CFI sharing is a Pro feature. Upgrade to Pro to unlock it.";
     else if (body.linkCfi) {
       const cc = String(body.linkCfi).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20);
       const c = await L.sb("profiles?select=id&is_cfi=eq.true&cfi_code=eq." + encodeURIComponent(cc)).catch(() => []);

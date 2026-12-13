@@ -99,7 +99,7 @@ module.exports = async (req, res) => {
     // Free trial is counted per device (a random id the browser keeps), so a whole flight school on one wifi
     // each gets their own free questions. A bigger per-network cap stops someone farming new devices.
     // Counts live in the database (Upstash) so refreshing or a server restart doesn't reset them.
-    const day = new Date().toISOString().slice(0, 10), cap = +process.env.TRIAL_LIMIT || 14, netCap = +process.env.NETWORK_TRIAL_LIMIT || 300;
+    const day = new Date().toISOString().slice(0, 10), cap = +process.env.TRIAL_LIMIT || 10, netCap = +process.env.NETWORK_TRIAL_LIMIT || 300;
 
     // Signed-in students are counted by account, so switching devices doesn't reset (or share) their free questions.
 

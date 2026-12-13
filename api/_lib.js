@@ -114,4 +114,15 @@ const proOk = async (t, chars) => {
   try { const used = await rd("INCRBY", "pt:" + sig, String(chars)); if (used <= chars) await rd("EXPIRE", "pt:" + sig, "300"); return used <= 2 * +max + 50 ? kind || "pro" : false; } // 2x: replay or a browser asking twice
   catch (e) { return false; }
 };
-module.exports = { ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
+// Pro = the owner, questions left on the account, or bought a pack at least once.
+const paidUser = async u => {
+  if (!u) return false;
+  if (isAdmin(u)) return true;
+  try {
+    const p = await sb("profiles?select=code&id=eq." + u.id), code = p && p[0] && p[0].code;
+    if (code && (await credits(code)) > 0) return true;
+    const b = await sb("purchases?select=session_id&limit=1&user_id=eq." + u.id);
+    return !!(b && b.length);
+  } catch (e) { return false; }
+};
+module.exports = { paidUser, ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };

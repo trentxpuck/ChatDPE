@@ -72,6 +72,8 @@ async function rowsFor(filter, extra = "") {
 module.exports = async (req, res) => {
   const u = await L.getUser(req);
   if (!u) return res.status(401).json({ error: "Sign in to see your progress." });
+  // Progress tracking and ranks are Pro. Answers are still saved, so everything shows up the moment they upgrade.
+  if (!(await L.paidUser(u))) return res.status(402).json({ locked: true });
   const cert = String((req.query && req.query.cert) || "private").replace(/[^a-z]/g, "").slice(0, 20) || "private";
   try {
     const rows = await rowsFor("user_id=eq." + u.id + "&cert=eq." + cert);
