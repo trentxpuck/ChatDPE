@@ -147,6 +147,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
 .tabbar{transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
 /* exam screen polish */
 .b{border-radius:20px}.b.me{background:var(--me)}#signin .card{background:var(--panel);border:0;border-radius:22px}
+#codebox .row{display:flex;gap:8px;margin-top:6px}#codebox .row input{flex:1;min-width:0}#codebox .tip{margin-top:6px;font-size:13px}#codebox .tip:empty{display:none}
 </style></head><body>
 <section id="signin" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
@@ -231,7 +232,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <a class="li" id="becfi" href="#"><span>I'm a CFI: set up my CFI Hub</span><span class="chev">›</span></a>
    <a class="li" id="admin" href="/admin.html" hidden><span>Admin dashboard</span><span class="chev">›</span></a>
    <a class="li" id="addcode" href="#"><span>Add an old access code</span><span class="chev">›</span></a>
-   <label class="li stack" id="codebox">Access code (for guests who bought one)<input id="code" type="password" autocomplete="off" placeholder="DPE-XXXX-XXXX-XXXX"></label>
+   <div class="li stack" id="codebox"><span>Access code (for guests who bought one)</span><div class="row"><input id="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="DPE-XXXX-XXXX-XXXX" aria-label="Access code"><button class="btn small" id="applycode">Apply</button></div><span class="tip" id="codemsg"></span></div>
   </div>
   <div class="sq list">
    <a class="li" href="#" id="bug1"><span>Report a bug</span><span class="chev">›</span></a>
@@ -355,6 +356,17 @@ function unlock(){player.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAAB
 const PRICE="$10",PACK=250;
 async function buy(){try{const r=await fetch("/api/checkout",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:$("code").value.trim()})}),j=await r.json();if(j.url)location.href=j.url;else alert(j.error||"Purchases aren’t open yet.")}catch(e){alert("Couldn’t open checkout. Try again.")}}
 $("buy").onclick=buy;
+// Apply button for the access code box: saves the code and checks it right away.
+async function applyCode(){const c=$("code").value.trim(),m=$("codemsg");if(!c){m.textContent="Enter a code first.";return}
+  $("code").value=c;localStorage.setItem("dpe_code",c);m.textContent="Checking…";$("applycode").disabled=true;
+  try{const r=await fetch("/api/check",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:c})}),j=await r.json();
+    m.textContent=j.ok?(j.master?"✓ Owner code applied. Unlimited access.":"✓ Code applied. "+j.credits+" questions left."):"⚠ "+(j.error||"That code didn’t work.")}
+  catch(e){m.textContent="⚠ Couldn’t check right now. Try again."}
+  $("applycode").disabled=false}
+$("applycode").onclick=e=>{e.preventDefault();applyCode()};
+$("code").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();applyCode()}});
+$("code").addEventListener("input",()=>$("codemsg").textContent="");
+
 function paywall(kind){const out=kind==="credits_out";
   const d=bubble("sys",out?"You’ve used all your questions. Buy "+PACK+" more for "+PRICE+". They’re added to your code.":"Free trial used up. Buy "+PACK+" questions for "+PRICE+" and get the realistic examiner voice with no daily limit.");
   const a=document.createElement("button");a.className="btn";a.textContent=out?"Buy "+PACK+" more ("+PRICE+")":"Buy "+PACK+" questions ("+PRICE+")";a.onclick=buy;d.appendChild(a);
