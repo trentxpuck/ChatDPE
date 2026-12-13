@@ -50,7 +50,7 @@ module.exports = async (req, res) => {
   const L = require("./_lib");
   const input = String(text || "").slice(0, 1500), fem = voice === "f";
   if (!input) return res.status(400).end();
-  const full = !get && ((await L.canUse(code)) || (await L.ownerReq(req)));
+  const full = !get && ((await L.canUse(code)) || (await L.ownerReq(req)) || (await L.compReq(req)));
   const ok = full || (await L.proOk(pro, input.length));
   if (!ok) return res.status(501).end();
   const basic = !full && ok === "basic"; // free voice: standard OpenAI voice, never ElevenLabs

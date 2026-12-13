@@ -1,7 +1,7 @@
 module.exports = async (req, res) => {
   const { code, audio, mime } = req.body || {};
   const L = require("./_lib");
-  if (!process.env.OPENAI_API_KEY || !((await L.canUse(code)) || (await L.ownerReq(req))))
+  if (!process.env.OPENAI_API_KEY || !((await L.canUse(code)) || (await L.ownerReq(req)) || (await L.compReq(req))))
     return res.status(501).json({ error: "Voice input needs the access code" });
   if (!audio || audio.length > 4400000) return res.status(400).json({ error: "Recording too long" });
   try {

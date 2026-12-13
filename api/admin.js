@@ -6,6 +6,7 @@
 //   ready { code, on }            turn Checkride Ready on or off
 //   cfi { id, on }                make an account a CFI (gets a CFI code) or remove CFI access
 //   resetFree { id }              give back today's 10 free questions
+//   comp { id, on, days, note }    give an account Pro for free (days 0 = no end date) or take it away
 //   gift { credits, ready, note } make a new access code to give away
 //   delete { id }                 delete an account (can't be undone)
 const L = require("./_lib");
@@ -50,6 +51,15 @@ module.exports = async (req, res) => {
         }
         throw new Error("could not make a CFI code");
       }
+      if (a === "comp") {
+        const id = String(b.id || "").replace(/[^a-f0-9-]/gi, "");
+        if (!id) return res.status(400).json({ error: "That user has no account yet." });
+        if (!b.on) { await L.rd("DEL", "comp:" + id); return res.json({ comp: null }); }
+        const days = Math.max(0, Math.min(3650, parseInt(b.days, 10) || 0));
+        const c = { note: String(b.note || "").replace(/[<>\r\n]/g, "").trim().slice(0, 60), at: new Date().toISOString(), until: days ? new Date(Date.now() + days * 86400000).toISOString() : null };
+        if (days) await L.rd("SET", "comp:" + id, JSON.stringify(c), "EX", String(days * 86400)); else await L.rd("SET", "comp:" + id, JSON.stringify(c));
+        return res.json({ comp: c });
+      }
       if (a === "resetFree") {
         const id = String(b.id || "").replace(/[^a-f0-9-]/gi, "");
         await L.rd("DEL", "t:u:" + id + ":" + new Date().toISOString().slice(0, 10));
@@ -91,6 +101,12 @@ module.exports = async (req, res) => {
       const p = byEmail[String(x.email || "").toLowerCase()] || {};
       x.id = x.id || p.id || null; x.name = p.display_name || ""; x.isCfi = !!p.is_cfi; x.cfiCode = p.cfi_code || null;
     });
+    const ids = users.map(x => x.id).filter(Boolean);
+    if (ids.length) {
+      const cv = await L.rd("MGET", ...ids.map(id => "comp:" + id)).catch(() => []), cm = {};
+      ids.forEach((id, i) => { try { cm[id] = cv[i] ? JSON.parse(cv[i]) : null; } catch (e) { cm[id] = null; } });
+      users.forEach(x => { x.comp = x.id ? cm[x.id] || null : null; });
+    }
     const gifts = (giftsRaw || []).map(s => { try { return JSON.parse(s); } catch (e) { return null; } }).filter(Boolean);
     if (gifts.length) { const gl = await L.rd("MGET", ...gifts.map(g => "c:" + g.code)).catch(() => []); gifts.forEach((g, i) => g.left = gl[i] == null ? null : parseInt(gl[i], 10)); }
     res.json({ users, purchases, badges: await L.badgeMap(true), gifts });

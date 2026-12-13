@@ -631,15 +631,15 @@ function showAcct(){const on=!!ME;$("out1").hidden=on;$("in1").hidden=!on;$("cod
   paintAvatar($("meInit"),on);paintAvatar($("avatarBtn"),on);
   if(on){$("photoBtn").textContent=ME.avatar?"Change photo":"Add photo";$("photoDel").hidden=!ME.avatar}
   leftLine();
-  if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.credits>0?ME.credits+" questions left on your account":"Free: 10 questions a day. Upgrade to Pro for 250 questions, progress tracking, and CFI sharing.";$("admin").hidden=!ME.admin;$("code").value=ME.code}proUI();showShare();showCfiHome()}
+  if(on){$("who").textContent=ME.email;$("qleft").textContent=ME.comp?"Pro is on for your account: unlimited questions.":ME.credits>0?ME.credits+" questions left on your account":"Free: 10 questions a day. Upgrade to Pro for 250 questions, progress tracking, and CFI sharing.";$("admin").hidden=!ME.admin;$("code").value=ME.code}proUI();showShare();showCfiHome()}
 // ---------- Pro status: PRO tag by the logo, and Reload instead of Upgrade ----------
 let GUEST={pro:false,credits:null}; // guests who applied a paid or owner code (no account)
 const isPro=()=>!!((ME&&ME.paid)||GUEST.pro||TIER==="paid"||TIER==="master"||isReady());
 const isReady=()=>!!((ME&&(ME.ready||ME.admin))||GUEST.ready||GUEST.master);
 const proLeft=()=>ME?ME.credits:GUEST.credits;
 function proUI(){const p=isPro();if(W&&W.pro!==p&&!$("tab-written").hidden)wLoad(true);document.querySelectorAll(".protag").forEach(t=>t.hidden=!p);$("offer").hidden=p;$("reload").hidden=!p;
-  const n=proLeft();$("rlLeft").textContent=GUEST.master||(ME&&ME.admin)?"Owner account: unlimited questions.":n>0?"You have "+n+" questions left. Add 250 more anytime.":"You're out of Pro questions. Reload to keep practicing past the 10 free a day.";
-  if(GUEST.master||(ME&&ME.admin))$("reload").hidden=true;leftLine();syncSeg();readyUI()}
+  const n=proLeft();$("rlLeft").textContent=GUEST.master||(ME&&ME.admin)?"Owner account: unlimited questions.":ME&&ME.comp?"Pro is on for your account: unlimited questions.":n>0?"You have "+n+" questions left. Add 250 more anytime.":"You're out of Pro questions. Reload to keep practicing past the 10 free a day.";
+  if(GUEST.master||(ME&&(ME.admin||ME.comp)))$("reload").hidden=true;leftLine();syncSeg();readyUI()}
 // ---------- Checkride Ready: modes, countdown plan, PDF debrief ----------
 let DEBRIEF="";
 function readyUI(){const r=isReady();$("readyCard").classList.toggle("on",r);$("readyBuyBox").hidden=r;$("readyPrice").hidden=r;
@@ -867,7 +867,7 @@ $("setupSheet").addEventListener("click",e=>{if(e.target.closest("[data-close]")
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("setupSheet").hidden){$("setupSheet").hidden=true;setupSum()}});
 ["aircraft","area"].forEach(id=>$(id).addEventListener("change",setupSum));$("airport").addEventListener("change",setupSum);
 function leftLine(){$("guestNote").hidden=!!ME||!SBC;const n=typeof proLeft==="function"?proLeft():null;
-  $("leftline").textContent=(ME&&ME.admin)||GUEST.master?"Owner · unlimited questions":n>0?n+" Pro questions left":isPro()?"0 Pro questions left · 10 free a day · Reload anytime for $19":"Free · 10 questions a day · Upgrade to Pro for 250 questions, progress tracking, and CFI sharing"}
+  $("leftline").textContent=(ME&&ME.admin)||GUEST.master?"Owner · unlimited questions":ME&&ME.comp?"Pro · unlimited questions":n>0?n+" Pro questions left":isPro()?"0 Pro questions left · 10 free a day · Reload anytime for $19":"Free · 10 questions a day · Upgrade to Pro for 250 questions, progress tracking, and CFI sharing"}
 // Guests with a saved paid/owner code: check it quietly so the PRO tag and Reload show up.
 setTimeout(async()=>{const c=$("code").value.trim();if(ME||!c)return;try{const r=await fetch("/api/redeem",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:c})}),j=await r.json();
   if(j.ok&&!ME){GUEST={pro:!!j.master||j.credits>0,master:!!j.master,ready:!!j.ready,credits:j.master?null:j.credits};proUI()}}catch(e){}},1500);

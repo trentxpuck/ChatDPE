@@ -101,7 +101,8 @@ module.exports = async (req, res) => {
   arr.push(now); hits.set(ip, arr);
   if (!Array.isArray(messages) || !messages.length || messages.length > 60) return res.status(400).json({ error: "Bad request" });
   const master = L.isMaster(code) || (userP ? L.isAdmin(await userP) : false), dpe = !master && /^DPE-/i.test(String(code || "").trim());
-  let left = null, tier = master ? "master" : "free", charged = false, trialKey = null;
+  const comp = !master && userP ? await L.compOn(await userP) : false; // comped Pro from the admin page: unlimited, nothing charged
+  let left = null, tier = master ? "master" : comp ? "paid" : "free", charged = false, trialKey = null;
   // Paywalls (checked before any question is used): Instrument, Commercial and the Tough examiner are Pro;
   // the mock checkride, cross-country scenario and weak-area drill are Checkride Ready.
   const XM = { mock: 1, xc: 1, drill: 1 }, xm = XM[xmode] ? xmode : null;
@@ -117,8 +118,8 @@ module.exports = async (req, res) => {
     if (xm && !ready) return res.status(402).json({ error: "ready_only" });
     if (wantsPro && !pro && !ready) return res.status(402).json({ error: "pro_only" });
   }
-  let free = !master;
-  if (dpe) {
+  let free = !master && !comp;
+  if (dpe && !comp) {
     try {
       const bal = await L.credits(code);
       if (bal == null) return res.status(401).json({ error: "That code isn’t valid. Check it and try again." });

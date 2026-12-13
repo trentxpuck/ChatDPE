@@ -20,7 +20,7 @@ input,select{font:inherit;color:var(--ink);background:var(--panel2);border:0;bor
 .tip{color:var(--mute);font-size:13px;margin:0}.msg{color:var(--acc);font-size:14px;margin:0;min-height:1em}
 .ceo{display:inline-block;background:linear-gradient(135deg,#ffe08a,#ff9a1a);color:#1a1200;font-size:11px;font-weight:800;letter-spacing:.05em;padding:3px 8px;border-radius:7px;white-space:nowrap}
 .pill{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.05em;padding:3px 7px;border-radius:7px;background:var(--panel2);color:var(--mute)}
-.pill.pro{background:var(--acc);color:#1a1200}.pill.rdy{background:linear-gradient(135deg,#cfe4ff,#4f8cff);color:#061226}.pill.cfi{background:rgba(52,199,89,.18);color:var(--ok)}
+.pill.pro{background:var(--acc);color:#1a1200}.pill.rdy{background:linear-gradient(135deg,#cfe4ff,#4f8cff);color:#061226}.pill.cfi{background:rgba(52,199,89,.18);color:var(--ok)}.pill.comp{background:rgba(255,204,0,.16);color:var(--acc);border:1px solid var(--acc)}
 .list{background:var(--panel);border-radius:16px;overflow:hidden}
 .u{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:.5px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit;text-align:left}
 .u:last-child{border-bottom:0}.u .av{flex:none;width:38px;height:38px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-weight:700;color:var(--mute)}
@@ -34,7 +34,7 @@ input,select{font:inherit;color:var(--ink);background:var(--panel2);border:0;bor
 .ph{display:flex;justify-content:space-between;align-items:center}.ph b{font-size:18px}.link{background:none;border:0;color:var(--acc);font:inherit;font-weight:600;cursor:pointer}
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat div{background:var(--panel2);border-radius:12px;padding:10px}.stat b{display:block;font-size:20px}.stat small{color:var(--mute);font-size:12px}
 .sec{background:var(--panel2);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}.sec h3{margin:0;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
-.sec input,.sec .btn.g{background:#3a3a3c}.sw{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sec input,.sec select,.sec .btn.g{background:#3a3a3c}.sw{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .sw input{display:none}.sw i{flex:none;width:51px;height:31px;border-radius:999px;background:#48484a;position:relative;transition:background .2s;cursor:pointer}
 .sw i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .2s}
 .sw input:checked+i{background:var(--ok)}.sw input:checked+i::after{transform:translateX(20px)}
@@ -88,13 +88,13 @@ let USERS=[],BADGES={},GIFTS=[],TOKEN="",FILT="all",OPEN=null;
 const toast=t=>{const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,2200)};
 async function act(body){const r=await fetch("/api/admin",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify(body)}),j=await r.json();if(!r.ok)throw new Error(j.error||"Error");return j}
 const tagOf=u=>BADGES[(u.email||"").toLowerCase()];
-const isPro=u=>(u.credits||0)>0||u.ready;
+const isPro=u=>(u.credits||0)>0||u.ready||!!u.comp;
 function draw(){const q=$("q").value.trim().toLowerCase();
   const list=USERS.filter(u=>(!q||[u.email,u.name,u.code].some(x=>(x||"").toLowerCase().includes(q)))&&
     (FILT==="all"||FILT==="pro"&&isPro(u)||FILT==="ready"&&u.ready||FILT==="cfi"&&u.isCfi||FILT==="tag"&&tagOf(u)));
   $("users").innerHTML=list.slice(0,300).map(u=>{const t=tagOf(u),i=USERS.indexOf(u);
     return `<button class="u" data-u="${i}"><span class="av">${esc(((u.name||u.email||"?")[0]||"?").toUpperCase())}</span><span class="t"><b>${esc(u.name||u.email)}</b><small>${u.name?esc(u.email)+" · ":""}${u.credits==null?"":u.credits+" left · "}${u.answers||0} answered · ${ago(u.last_seen)}</small>
-      <span class="tags">${t?`<span class="ceo">${esc(t)}</span>`:""}${u.ready?'<span class="pill rdy">READY</span>':isPro(u)?'<span class="pill pro">PRO</span>':""}${u.isCfi?'<span class="pill cfi">CFI</span>':""}</span></span><span class="chev">›</span></button>`}).join("")||'<p class="tip" style="padding:14px">No matching users.</p>'}
+      <span class="tags">${t?`<span class="ceo">${esc(t)}</span>`:""}${u.ready?'<span class="pill rdy">READY</span>':u.comp?'<span class="pill comp">FREE PRO</span>':isPro(u)?'<span class="pill pro">PRO</span>':""}${u.isCfi?'<span class="pill cfi">CFI</span>':""}</span></span><span class="chev">›</span></button>`}).join("")||'<p class="tip" style="padding:14px">No matching users.</p>'}
 function openUser(i){OPEN=i;const u=USERS[i],t=tagOf(u)||"",acc=u.answers?Math.round(100*u.correct/u.answers)+"%":"–";
   $("uPanel").innerHTML=`<div class="ph"><b>${esc(u.name||u.email)}</b><button class="link" data-close>Done</button></div>
   <p class="tip" style="margin-top:-6px">${esc(u.email)} · joined ${day(u.created_at)} · seen ${ago(u.last_seen)}</p>
@@ -102,6 +102,8 @@ function openUser(i){OPEN=i;const u=USERS[i],t=tagOf(u)||"",acc=u.answers?Math.r
   <div class="sec"><h3>Questions</h3><div class="row"><button class="btn g sm" data-cr="-10">−10</button><button class="btn g sm" data-cr="10">+10</button><button class="btn g sm" data-cr="50">+50</button><button class="btn sm" data-cr="250">+250</button></div>
     <div class="row"><input id="crN" type="number" inputmode="numeric" placeholder="Custom amount (use − to remove)"><button class="btn g sm" id="crGo">Apply</button></div>
     <button class="btn g" id="frReset">Reset today's 10 free questions</button></div>
+  <div class="sec"><label class="sw"><span><b>Free Pro</b><br><small class="tip">${u.comp?(u.comp.until?"On until "+day(u.comp.until):"On, no end date")+(u.comp.note?" · "+esc(u.comp.note):""):"Every Pro feature and unlimited questions, on the house"}</small></span><input type="checkbox" id="compT" ${u.comp?"checked":""} ${u.id?"":"disabled"}><i></i></label>
+    ${u.comp?"":`<div class="row"><select id="compD"><option value="0">No end date</option><option value="7">1 week</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select><input id="compN" maxlength="60" placeholder="Why (CFI, friend, tester…)"></div>`}</div>
   <div class="sec"><label class="sw"><span><b>Checkride Ready</b><br><small class="tip">Mock checkride, cross-country, drill, PDF debrief, countdown</small></span><input type="checkbox" id="rdyT" ${u.ready?"checked":""}><i></i></label></div>
   <div class="sec"><label class="sw"><span><b>CFI Hub</b><br><small class="tip">${u.isCfi&&u.cfiCode?"CFI code "+esc(u.cfiCode):"Lets them see students who share with them"}</small></span><input type="checkbox" id="cfiT" ${u.isCfi?"checked":""}><i></i></label></div>
   <div class="sec"><h3>Tag</h3><div class="row"><input id="tagIn" maxlength="24" placeholder="Like 🦅 EAGLE DRIVER" value="${esc(t)}"><button class="btn sm" id="tagGo">Save</button></div>${t?'<button class="btn g" id="tagDel">Remove tag</button>':""}</div>
@@ -121,6 +123,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="delU"){if(!confirm("Delete "+u.email+"'s account? Their progress is gone for good. This can't be undone."))return;
     return run(async()=>{await act({action:"delete",id:u.id});USERS.splice(OPEN,1);$("uSheet").hidden=true;OPEN=null},"Account deleted")}});
 document.addEventListener("change",e=>{const u=OPEN!=null?USERS[OPEN]:null;if(!u)return;
+  if(e.target.id==="compT"){const on=e.target.checked;run(async()=>{u.comp=(await act({action:"comp",id:u.id,on,days:on?$("compD").value:0,note:on?$("compN").value:""})).comp},on?"Free Pro on":"Free Pro off")}
   if(e.target.id==="rdyT"){const on=e.target.checked;run(async()=>{await act({action:"ready",code:u.code,on});u.ready=on},on?"Checkride Ready on":"Checkride Ready off")}
   if(e.target.id==="cfiT"){const on=e.target.checked;run(async()=>{const j=await act({action:"cfi",id:u.id,on});u.isCfi=j.isCfi;if(j.cfiCode)u.cfiCode=j.cfiCode},on?"CFI Hub on":"CFI Hub off")}});
 $("q").oninput=draw;

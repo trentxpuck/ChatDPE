@@ -140,10 +140,17 @@ const readyUser = async u => {
   if (!u) return false; if (isAdmin(u)) return true;
   try { const p = await sb("profiles?select=code&id=eq." + u.id), code = p && p[0] && p[0].code; return code ? await readyCode(code) : false; } catch (e) { return false; }
 };
-// Pro = the owner, questions left on the account, or bought a pack at least once.
+// Comped Pro: the owner can switch Pro on for any account from the admin page, free.
+// Stored in Redis "comp:<user id>" as JSON { note, at, until }. An end date makes the key expire on its own.
+// Comped accounts get every Pro feature and unlimited questions (no questions are used up). Checkride Ready stays its own switch.
+const compInfo = async id => { if (!id) return null; try { const v = await rd("GET", "comp:" + id); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+const compOn = async u => !!(u && u.id && await compInfo(u.id));
+const compReq = async req => { try { return await compOn(await getUser(req)); } catch (e) { return false; } };
+// Pro = the owner, comped by the owner, questions left on the account, or bought a pack at least once.
 const paidUser = async u => {
   if (!u) return false;
   if (isAdmin(u)) return true;
+  if (await compOn(u)) return true;
   try {
     const p = await sb("profiles?select=code&id=eq." + u.id), code = p && p[0] && p[0].code;
     if (code && (await credits(code)) > 0) return true;
@@ -159,4 +166,4 @@ const splitQ = t => {
   const a = Math.max(0, k - 1) === 0 && k > 0 ? 1 : Math.max(0, k - 1);
   return { fb: s.slice(0, a).join(" "), q: s.slice(a, k + 1).join(" ") };
 };
-module.exports = { badgeFor, badgeMap, setBadge, readyCode, readyUser, splitQ, paidUser, ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
+module.exports = { compInfo, compOn, compReq, badgeFor, badgeMap, setBadge, readyCode, readyUser, splitQ, paidUser, ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
