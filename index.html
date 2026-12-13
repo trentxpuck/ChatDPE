@@ -721,17 +721,20 @@ document.querySelectorAll("[data-cclose]").forEach(b=>b.onclick=()=>$("chartShee
 $("chartSeg").onclick=e=>{const b=e.target.closest("button");if(b)chartLayer(b.dataset.l)};
 
 // ---------- CFI code: one-tap copy and share ----------
-const cfiInvite=()=>"Practice your checkride oral on ChatDPE and share your progress with me: go to chatdpe.io, sign in, and enter my CFI code "+(ME&&ME.cfiCode||"")+" under Share progress with your CFI in Account.";
+const cfiLink=()=>"https://www.chatdpe.io/?cfi="+encodeURIComponent(ME&&ME.cfiCode||"");
+const cfiInvite=()=>"Practice your checkride oral on ChatDPE and share your progress with me. Sign in, then enter my CFI code "+(ME&&ME.cfiCode||"")+" under Share progress with your CFI in Account.";
 $("mycfiBtn").onclick=()=>{const c=ME&&ME.cfiCode;if(!c)return;navigator.clipboard.writeText(c).then(()=>{$("mycfiBtn").classList.add("ok");$("cfiCopyT").textContent="✓ Copied";setTimeout(()=>{$("mycfiBtn").classList.remove("ok");$("cfiCopyT").textContent="Tap to copy"},1600)}).catch(()=>{})};
-$("cfiShare").onclick=async()=>{const t=cfiInvite();try{if(navigator.share){await navigator.share({title:"ChatDPE",text:t});return}}catch(e){if(e&&e.name==="AbortError")return}
-  navigator.clipboard.writeText(t).then(()=>{$("cfiShare").textContent="✓ Invite copied";setTimeout(()=>$("cfiShare").textContent="Share invite",1600)}).catch(()=>{})};
+$("cfiShare").onclick=async()=>{const t=cfiInvite();try{if(navigator.share){await navigator.share({title:"ChatDPE",text:t,url:cfiLink()});return}}catch(e){if(e&&e.name==="AbortError")return}
+  navigator.clipboard.writeText(t+" "+cfiLink()).then(()=>{$("cfiShare").textContent="✓ Invite copied";setTimeout(()=>$("cfiShare").textContent="Share invite",1600)}).catch(()=>{})};
 
 // ---------- Share with CFI / CFI setup ----------
 function showCfiHome(){const cfi=!!(ME&&ME.isCfi);$("cfiWidget").hidden=!cfi;$("hubPill").hidden=!cfi;$("cfiAsk").hidden=cfi;
   if(cfi&&ME.cfiCode)$("cfiWSub").textContent="Code "+ME.cfiCode+" · see every student's rank, weak areas and misses"}
 $("cfiAsk").onclick=()=>{tab("account");if(ME)$("becfi").click();else setTimeout(()=>{const a=$("acct");if(a)a.scrollIntoView({behavior:"smooth",block:"start"})},50)};
 try{showCfiHome()}catch(e){}
+try{const ic=new URLSearchParams(location.search).get("cfi");if(ic&&/^CFI-[A-Z0-9]{3,12}$/i.test(ic))localStorage.setItem("dpe_cfi_invite",ic.toUpperCase())}catch(e){}
 function showShare(){const on=!!ME&&ME.cfis!==undefined;$("share").hidden=!on;if(!on)return;
+  try{const ic=localStorage.getItem("dpe_cfi_invite");if(ic&&!$("cficode").value&&!(ME.cfis||[]).length)$("cficode").value=ic}catch(e){}
   const locked=ME.paid===false;$("sharelock").hidden=!locked;$("shareform").hidden=locked;
   if(document.activeElement!==$("myname"))$("myname").value=ME.name||"";
   $("linked").innerHTML="";(ME.cfis||[]).forEach(c=>{const d=document.createElement("div");d.className="lk";const s=document.createElement("span");s.textContent="Sharing with "+c.name;
@@ -741,7 +744,7 @@ async function meCall(extra){try{const r=await fetch("/api/me",{method:"POST",he
   if(!r.ok)throw new Error(j.error||"Error");ME=j;showAcct();$("smsg2").textContent=j.notice||"";return j}catch(e){$("smsg2").textContent="⚠ "+e.message}}
 $("linkbtn").onclick=async()=>{const code=$("cficode").value.trim(),nm=$("myname").value.trim();if(!code){$("smsg2").textContent="Enter your CFI's code.";return}
   if(!nm){$("smsg2").textContent="Add your name so your CFI knows who you are.";$("myname").focus();return}
-  $("linkbtn").disabled=true;const j=await meCall({name:nm,linkCfi:code});$("linkbtn").disabled=false;if(j&&/now shared/.test(j.notice||""))$("cficode").value=""};
+  $("linkbtn").disabled=true;const j=await meCall({name:nm,linkCfi:code});$("linkbtn").disabled=false;if(j&&/now shared/.test(j.notice||"")){$("cficode").value="";try{localStorage.removeItem("dpe_cfi_invite")}catch(e){}}};
 $("myname").onchange=()=>meCall({name:$("myname").value.trim()});
 $("becfi").onclick=async e=>{e.preventDefault();let nm=$("myname").value.trim()||(ME&&ME.name)||"";
   if(!nm){nm=(prompt("Your name, as students will see it (like \"Jake Smith, CFI\"):")||"").trim();if(!nm)return;await meCall({name:nm})}
