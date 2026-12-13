@@ -575,7 +575,7 @@ const loadLeaflet=()=>LEAF||(LEAF=new Promise((ok,no)=>{const c=document.createE
   const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";s.onload=ok;s.onerror=()=>{LEAF=null;no()};document.head.appendChild(s)}));
 const loadCoords=()=>COORDS?Promise.resolve(COORDS):fetch("/airport-coords.json").then(r=>r.json()).then(j=>COORDS=j).catch(()=>({}));
 function chartLayer(k){CKIND=k;document.querySelectorAll("#chartSeg button").forEach(b=>b.classList.toggle("on",b.dataset.l===k));if(!CMAP)return;
-  if(CLAYER)CMAP.removeLayer(CLAYER);CLAYER=L.tileLayer(CHARTS[k].url,{maxNativeZoom:CHARTS[k].nz,maxZoom:14,minZoom:5,attribution:"FAA Aeronautical Information Services"}).addTo(CMAP)}
+  if(CLAYER)CMAP.removeLayer(CLAYER);CLAYER=L.tileLayer(CHARTS[k].url,{maxNativeZoom:CHARTS[k].nz,maxZoom:14,minZoom:5,attribution:"FAA Aeronautical Information Services"}).addTo(CMAP);if(k==="tac"&&CMAP._loaded&&CMAP.getZoom()<11)CMAP.setZoom(11)}
 async function openChart(id){$("chartSheet").hidden=false;
   const ap=(id||(cfg.airport||$("airport").value||"").trim().split(/[\s,]/)[0]||"").toUpperCase();
   $("chartTitle").textContent=ap?ap+" sectional":"Sectional";
