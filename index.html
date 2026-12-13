@@ -259,7 +259,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    </div>
    <div class="sq offer" id="wUpsell" hidden>
     <p class="ohead">Unlock the full written bank</p>
-    <p class="tip" id="wUpText">Free: a few sample questions from every topic. Pro unlocks every question, timed practice tests and missed-question review, plus 250 oral questions, progress tracking and CFI sharing.</p>
+    <p class="tip" id="wUpText">Free: 40 questions on any topic you want. Pro unlocks every question, timed practice tests and missed-question review, plus 250 oral questions, progress tracking and CFI sharing.</p>
     <button class="btn" id="wBuy">Upgrade to Pro for $10</button>
    </div>
    <p class="fine">Questions are written by ChatDPE to cover the FAA Private Pilot ACS. They are not actual FAA test questions. Instrument and Commercial are coming soon.</p>
@@ -727,6 +727,9 @@ $("revGo").onclick=()=>{$("qmode").value="review";$("qmode").dispatchEvent(new E
 
 // ---------- Written test prep ----------
 let W=null,WL=false,WS={missed:{},seen:{},tests:[]},WR=null;
+// Free written prep: 40 questions total on any topic. This device id counts them for guests (accounts use the account).
+const WDEV=(()=>{try{let d=localStorage.getItem("dpe_dev");if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,"0")).join("");localStorage.setItem("dpe_dev",d)}return d}catch(e){return ""}})();
+const wFreeOut=()=>W&&!W.pro&&W.free&&W.free.used>=W.free.limit;
 try{WS=Object.assign(WS,JSON.parse(localStorage.getItem("dpe_w_private")||"{}"))}catch(e){}
 const wSave=()=>{try{localStorage.setItem("dpe_w_private",JSON.stringify(WS))}catch(e){}};
 // Signed-in students: written answers sync to their account (and their CFI's Hub).
@@ -738,21 +741,22 @@ async function wPull(){if(!TOKEN)return;try{const r=await fetch("/api/written",{
   const all=WS.tests.concat(j.tests||[]),seenT=new Set();WS.tests=all.filter(t=>{const k=Math.round(t.date/60000)+":"+t.pct;if(seenT.has(k))return false;seenT.add(k);return true}).sort((a,b)=>a.date-b.date).slice(-20);
   wSave();wMenu()}catch(e){}}
 async function wLoad(force){if(WL&&!force&&W&&W.pro===isPro())return;WL=true;wPull();
-  try{const r=await fetch("/api/written",{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify({cert:"private",code:$("code").value})});
+  try{const r=await fetch("/api/written",{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify({cert:"private",code:$("code").value,dev:WDEV})});
     W=await r.json();if(!r.ok)throw 0}catch(e){$("wStats").textContent="Couldn't load questions. Check your connection.";return}
   const sel=$("wArea"),v=sel.value;sel.innerHTML='<option value="all">All topics ('+W.total+')</option>';
   W.areas.forEach(a=>{const o=document.createElement("option");o.value=a.key;o.textContent=a.name+" ("+a.total+")";sel.appendChild(o)});sel.value=v||"all";if(!sel.value)sel.value="all";
   $("wFacts").textContent=W.questions+" questions · "+(W.minutes/60)+" hours · "+W.pass+"% to pass · "+W.total+" questions in the bank";wMenu()}
 function wMenu(){if(!W)return;const p=W.pro;$("wProTag").hidden=!p;$("wUpsell").hidden=p;
-  $("wUpText").textContent=(isPro()?"Your Pro access is loading. Pull to refresh if this doesn't update.":"Free: "+W.items.length+" sample questions across every topic. Pro unlocks all "+W.total+" questions, timed practice tests and missed-question review, plus 250 oral questions, progress tracking and CFI sharing.");
+  const fr=W.free||{used:0,limit:40},fl=Math.max(0,fr.limit-fr.used);
+  $("wUpText").textContent=(isPro()?"Your Pro access is loading. Pull to refresh if this doesn't update.":(fl?"Free: "+fl+" of "+fr.limit+" questions left, on any topic you want.":"You've used all "+fr.limit+" free questions. You can still revisit the ones you opened.")+" Pro unlocks all "+W.total+" questions, timed practice tests and missed-question review, plus 250 oral questions, progress tracking and CFI sharing.");
   const n=Object.keys(WS.missed).length;$("wMissedSub").textContent=n?n+" to retry":"Retry the ones you got wrong";
   const last=WS.tests.slice(-3).reverse();$("wStats").textContent=last.length?"Recent tests: "+last.map(t=>t.pct+"%").join(", "):""}
-const wPool=()=>{const a=$("wArea").value;return W.items.filter(q=>a==="all"||q.area===a)};
+const wPool=()=>{const a=$("wArea").value,out=wFreeOut();return W.items.filter(q=>(a==="all"||q.area===a)&&!(out&&q.locked))};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function wStart(mode){if(!W)return;
   if((mode==="test"||mode==="missed")&&!W.pro){$("wUpsell").hidden=false;$("wUpsell").scrollIntoView({behavior:"smooth"});return}
   let qs=mode==="test"?shuffle(W.items).slice(0,W.questions):mode==="missed"?shuffle(W.items.filter(q=>WS.missed[q.id])):mode==="quiz"?shuffle(wPool()):wPool();
-  if(!qs.length){$("wStats").textContent=mode==="missed"?"No missed questions yet. Nice.":"No questions in this topic yet.";return}
+  if(!qs.length){if(wFreeOut()){$("wUpsell").hidden=false;$("wUpsell").scrollIntoView({behavior:"smooth"});return}$("wStats").textContent=mode==="missed"?"No missed questions yet. Nice.":"No questions in this topic yet.";return}
   WR={mode,qs,i:0,ans:{},t0:Date.now()};$("wMenu").hidden=true;$("wRun").hidden=false;$("wDone").hidden=true;
   $("wTimer").hidden=mode!=="test";if(mode==="test")wTick();wShow();scrollTo(0,0)}
 let wTimerId=null;
@@ -760,8 +764,21 @@ function wTick(){clearInterval(wTimerId);wTimerId=setInterval(()=>{if(!WR||WR.mo
   const left=W.minutes*60000-(Date.now()-WR.t0);if(left<=0){clearInterval(wTimerId);return wFinish()}
   const m=Math.floor(left/60000),s=Math.floor(left%60000/1000);$("wTimer").textContent="⏱ "+Math.floor(m/60)+":"+String(m%60).padStart(2,"0")+":"+String(s).padStart(2,"0")},1000)}
 const AREA_NAME=k=>(W.areas.find(a=>a.key===k)||{name:k}).name;
-function wShow(){const r=WR,q=r.qs[r.i],ch=$("wCh"),ex=$("wEx");$("wPos").textContent=(r.i+1)+" / "+r.qs.length;
-  $("wTag").textContent=r.mode==="study"?"Study":r.mode==="test"?"Practice test":r.mode==="missed"?"Missed":"Quiz";$("wRef").textContent=AREA_NAME(q.area)+" · "+q.acs;
+async function wUnlock(q){const r=WR,ch=$("wCh");$("wQ").textContent="Loading question…";ch.innerHTML="";$("wEx").hidden=true;$("wNext").disabled=true;
+  try{const res=await fetch("/api/written",{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify({cert:"private",action:"unlock",id:q.id,code:$("code").value,dev:WDEV})}),j=await res.json();
+    if(WR!==r)return;
+    if(res.status===402){W.free={used:j.used,limit:j.limit};$("wQ").textContent="You've used all "+j.limit+" free written questions.";
+      const p=document.createElement("p");p.className="tip";p.textContent="Upgrade to Pro to unlock all "+W.total+" questions, timed practice tests and missed-question review. Questions you already opened stay free.";
+      const b=document.createElement("button");b.className="btn";b.textContent="Upgrade to Pro for $10";b.onclick=e=>{e.preventDefault();buy()};const ex=$("wEx");ex.className="wex";ex.innerHTML="";ex.style.display="flex";ex.style.flexDirection="column";ex.style.gap="12px";ex.append(p,b);ex.hidden=false;
+      $("wNext").disabled=false;r.qs=r.qs.filter((x,k)=>k<=r.i||!x.locked);$("wPos").textContent=(r.i+1)+" / "+r.qs.length;if(r.i===r.qs.length-1)$("wNext").textContent="Finish";return}
+    if(!res.ok)throw new Error(j.error||"Error");
+    const k=W.items.findIndex(x=>x.id===q.id);if(k>=0)W.items[k]=j.item;r.qs[r.i]=j.item;W.free=j.free;
+    $("wPos").textContent=(r.i+1)+" / "+r.qs.length+(W.free?" · "+Math.max(0,W.free.limit-W.free.used)+" free left":"");wShow(true)}
+  catch(e){if(WR===r)$("wQ").textContent="Couldn't load this question. Check your connection and tap Next to try again.";$("wNext").disabled=false}}
+function wShow(keepPos){const r=WR,q=r.qs[r.i],ch=$("wCh"),ex=$("wEx");if(!keepPos)$("wPos").textContent=(r.i+1)+" / "+r.qs.length;
+  $("wTag").textContent=r.mode==="study"?"Study":r.mode==="test"?"Practice test":r.mode==="missed"?"Missed":"Quiz";
+  if(q.locked){$("wRef").textContent=AREA_NAME(q.area)+" · "+q.acs;$("wPrev").disabled=r.i===0;$("wNext").textContent=r.i===r.qs.length-1?"Finish":"Next ›";return wUnlock(q)}
+  $("wRef").textContent=AREA_NAME(q.area)+" · "+q.acs;
   $("wQ").textContent=q.q;ch.innerHTML="";ex.hidden=true;const picked=r.ans[q.id];
   q.c.forEach((c,k)=>{const b=document.createElement("button");const i=document.createElement("i");i.textContent="ABC"[k];b.append(i,document.createTextNode(c));
     if(r.mode==="study"){b.disabled=true;if(k===q.a)b.className="right"}
@@ -771,7 +788,7 @@ function wShow(){const r=WR,q=r.qs[r.i],ch=$("wCh"),ex=$("wEx");$("wPos").textCo
   if(r.mode==="study"||(r.mode!=="test"&&picked!=null))wExplain(q,r.mode==="study"?null:picked===q.a);
   $("wPrev").disabled=r.i===0;$("wNext").textContent=r.i===r.qs.length-1?(r.mode==="test"?"Submit test":"Finish"):"Next ›";
   $("wNext").disabled=r.mode!=="study"&&r.mode!=="test"&&picked==null}
-function wExplain(q,ok){const ex=$("wEx");ex.hidden=false;ex.className="wex"+(ok===true?" ok":ok===false?" no":"");ex.innerHTML="";
+function wExplain(q,ok){const ex=$("wEx");ex.hidden=false;ex.style.cssText="";ex.className="wex"+(ok===true?" ok":ok===false?" no":"");ex.innerHTML="";
   const h=document.createElement("b");h.textContent=ok===true?"Correct. ":ok===false?"Not quite. ":"Answer: "+"ABC"[q.a]+". ";
   const t=document.createTextNode(q.x+" ");const rf=document.createElement("b");rf.textContent="("+q.r+")";rf.style.fontWeight="500";ex.append(h,t,rf)}
 function wAnswer(q,k){WR.ans[q.id]=k;WS.seen[q.id]=1;if(k===q.a)delete WS.missed[q.id];else WS.missed[q.id]=1;wSave();wSync({answers:[{id:q.id,picked:k}]});wShow()}

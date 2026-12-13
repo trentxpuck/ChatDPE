@@ -1,8 +1,16 @@
 // Written test prep (FAA knowledge test). Serves the question bank.
-// Pro (paid account, paid access code, or the owner) gets every question; everyone else gets a free sample per area.
+// Pro (paid account, paid access code, or the owner) gets every question.
+// Free: 40 questions total, on any topic. Free users get the list of questions without their text, and each
+// question is unlocked when they open it ("unlock"). Unlocked ids live in Redis ("wf:u:<user id>" or "wf:d:<device id>").
 const L = require("./_lib");
 const BANKS = { private: () => require("./_written/private.json") };
-const FREE_PER_AREA = 3;
+const FREE_TOTAL = 40;
+const freeKey = async (req, b) => {
+  const u = L.sbOn() && req.headers.authorization ? await L.getUser(req).catch(() => null) : null;
+  if (u) return "wf:u:" + u.id;
+  const d = String(b.dev || "").replace(/[^a-zA-Z0-9]/g, "").slice(0, 40);
+  return d.length >= 12 ? "wf:d:" + d : null;
+};
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
@@ -44,11 +52,26 @@ module.exports = async (req, res) => {
     pro = L.isMaster(code) || ((await L.credits(code).catch(() => null)) || 0) > 0;
     if (!pro && L.sbOn() && req.headers.authorization) pro = await L.paidUser(await L.getUser(req));
   } catch (e) {}
-  const per = {};
-  const items = pro ? bank.items : bank.items.filter(q => (per[q.area] = (per[q.area] || 0) + 1) <= FREE_PER_AREA);
+  let items = bank.items, free = null;
+  if (!pro) {
+    const key = await freeKey(req, b);
+    const open = new Set(key ? ((await L.rd("SMEMBERS", key).catch(() => [])) || []) : []);
+    if (b.action === "unlock") {
+      const q = bank.items.find(x => x.id === b.id);
+      if (!q) return res.status(404).json({ error: "Question not found." });
+      if (!key) return res.status(400).json({ error: "Refresh the page and try again." });
+      if (!open.has(q.id)) {
+        if (open.size >= FREE_TOTAL) return res.status(402).json({ error: "free_limit", used: open.size, limit: FREE_TOTAL });
+        await L.rd("SADD", key, q.id); open.add(q.id);
+      }
+      return res.json({ item: q, free: { used: open.size, limit: FREE_TOTAL } });
+    }
+    items = bank.items.map(q => open.has(q.id) ? q : { id: q.id, area: q.area, acs: q.acs, locked: true });
+    free = { used: open.size, limit: FREE_TOTAL };
+  }
   const counts = {};
   for (const q of bank.items) counts[q.area] = (counts[q.area] || 0) + 1;
   res.setHeader("cache-control", "private, no-store");
   res.json({ pro, name: bank.name, test: bank.test, questions: bank.questions, minutes: bank.minutes, pass: bank.pass,
-    areas: bank.areas.map(a => ({ ...a, total: counts[a.key] || 0 })), total: bank.items.length, items });
+    areas: bank.areas.map(a => ({ ...a, total: counts[a.key] || 0 })), total: bank.items.length, items, free });
 };
