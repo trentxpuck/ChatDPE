@@ -178,7 +178,7 @@ label{gap:6px}
 html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{min-height:100vh;min-height:100dvh}
 .tabbar{transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
 /* exam screen polish */
-.b{border-radius:20px}.b.me{background:var(--me)}#signin .card{background:var(--panel);border:0;border-radius:22px}
+.b{border-radius:20px}.b.me{background:var(--me)}#signin .card{background:var(--panel);border:0;border-radius:22px}#signin #sendcode{padding:12px;font-size:15px;font-weight:600;border-radius:12px}#signin .card .sm{margin:0;font-size:13px;color:var(--mute)}
 #codebox .row{display:flex;gap:8px;margin-top:6px}#codebox .row input{flex:1;min-width:0}#codebox .tip{margin-top:6px;font-size:13px}#codebox .tip:empty{display:none}
 #revList{display:flex;flex-direction:column;gap:10px}.rv{background:#2c2c2e;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .rv .rq{font-weight:600;color:var(--ink)}.rv .rm{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute)}.rv .rr{font-weight:700;padding:2px 8px;border-radius:8px;background:#1c1c1e}
@@ -200,11 +200,14 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
 <section id="signin" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
   <h2>Sign in to start your <b>oral</b>.</h2>
-  <p class="tag">Your questions, rank and progress follow you to any device. No password needed.</p>
-  <div class="card" id="step1">
-    <label>Email<input id="email" type="email" placeholder="you@example.com" autocomplete="email" inputmode="email"></label>
-    <button class="btn" id="sendcode">Email me a sign-in code</button>
-  </div>
+  <p class="tag">Your questions, rank and progress follow you to any device.</p>
+  <form class="card" id="step1" autocomplete="on">
+    <label>Email<input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="username email" inputmode="email"></label>
+    <label>Password<input id="pw" name="password" type="password" placeholder="Your password" autocomplete="current-password"></label>
+    <button class="btn" id="pwsignin" type="submit">Sign in</button>
+    <button class="btn ghost" id="sendcode" type="button">Email me a sign-in code instead</button>
+    <p class="sm">New here, or haven't set a password yet? Use the code. You can set a password right after.</p>
+  </form>
   <div class="card" id="step2" hidden>
     <p class="sm">We sent a code to <b id="sentto" style="color:var(--ink)"></b>. Enter it below, or just tap the link in the email.</p>
     <input id="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="10">
@@ -366,6 +369,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <a class="li" href="/refunds.html"><span>Refund Policy</span><span class="chev">›</span></a>
   </div>
   <div class="sq list" id="acctDanger" hidden>
+   <a class="li" id="pwset" href="#" hidden><span id="pwsetT">Set a password</span><span class="chev">›</span></a>
    <a class="li" id="signout" href="#"><span>Sign out</span></a>
    <a class="li danger" id="delacct" href="#"><span>Delete account</span></a>
   </div>
@@ -401,6 +405,14 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
     <button class="btn ghost" id="chartBtn">🗺 Sectional</button><button class="btn ghost" id="repeat">🔁 Repeat</button><button class="btn ghost" id="exit">🚪 Exit exam</button><button class="btn ghost" id="bug2">🐞 Report a bug</button></div>
   <footer><button id="mic">🎤 Respond</button><input id="txt" placeholder="Or type your answer…" autocomplete="off"><button class="btn" id="send">Send</button></footer>
 </section>
+<div class="sheet" id="pwSheet" hidden><div class="scrim" data-pwclose></div>
+ <form class="panel" id="pwForm"><div class="sheethead"><b id="pwTitle">Set a password</b><button class="link" type="button" data-pwclose>Not now</button></div>
+  <p class="tip" id="pwWhy">Sign in with your email and password next time instead of waiting for a code. On iPhone, save it to your Keychain and Face ID fills it in for you.</p>
+  <input type="email" id="pwUser" autocomplete="username" hidden>
+  <label>New password<input type="password" id="pw1" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></label>
+  <label>Confirm password<input type="password" id="pw2" autocomplete="new-password" minlength="8" placeholder="Type it again"></label>
+  <button class="btn" type="submit" id="pwSave">Save password</button>
+  <p class="tip" id="pwMsg"></p></form></div>
 <div class="sheet" id="cdSheet" hidden><div class="scrim" data-cdclose></div>
  <div class="panel"><div class="sheethead"><b>Checkride countdown</b><button class="link" data-cdclose>Done</button></div>
   <label>Checkride date<input type="date" id="cdDate"></label>
@@ -714,7 +726,7 @@ const firstTimer=setTimeout(goHome,6000); // never leave a blank screen if sign-
 (async()=>{try{const c=await(await fetch("/api/config")).json();if(!c.supabaseUrl||!c.supabaseKey){clearTimeout(firstTimer);return view("home")}
   await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
   SBC=supabase.createClient(c.supabaseUrl,c.supabaseKey);leftLine();$("acct").hidden=false;
-  SBC.auth.onAuthStateChange((ev,ses)=>{const t=ses?ses.access_token:"";const was=TOKEN;TOKEN=t;if(!t){ME=null;showAcct()}else if(!was){loadMe();if(!$("signin").hidden){view("home");tab("practice")}}});
+  SBC.auth.onAuthStateChange((ev,ses)=>{const t=ses?ses.access_token:"";const was=TOKEN;TOKEN=t;if(!t){ME=null;showAcct()}else if(!was){loadMe();if(!$("signin").hidden){view("home");tab("practice")}setTimeout(()=>pwPrompt(false),800)}});
   const {data}=await SBC.auth.getSession();clearTimeout(firstTimer);
   if(data.session){if(!TOKEN){TOKEN=data.session.access_token;loadMe()}view("home")}
   else view(sessionStorage.getItem("dpe_guest")?"home":"signin")}catch(e){clearTimeout(firstTimer);goHome()}})();
@@ -732,7 +744,26 @@ $("sendcode").onclick=async()=>{const em=$("email").value.trim();if(!/.+@.+\..+/
 $("verify").onclick=async()=>{const t=$("otp").value.replace(/\D/g,"");if(t.length<6){$("smsg").textContent="Enter the 6 digit code from the email.";return}
   $("verify").disabled=true;$("smsg").textContent="Signing in…";const {error}=await SBC.auth.verifyOtp({email:$("email").value.trim(),token:t,type:"email"});$("verify").disabled=false;
   $("smsg").textContent=error?"That code didn’t work. Check it or send a new one.":""};
-$("otp").onkeydown=e=>{if(e.key==="Enter")$("verify").click()};$("email").onkeydown=e=>{if(e.key==="Enter")$("sendcode").click()};
+$("otp").onkeydown=e=>{if(e.key==="Enter")$("verify").click()};
+// Password sign-in. iPhone offers to save it to the Keychain, then Face ID fills it in next time.
+$("step1").onsubmit=async e=>{e.preventDefault();const em=$("email").value.trim(),pw=$("pw").value;
+  if(!/.+@.+\..+/.test(em)){$("smsg").textContent="Enter your email address.";return}
+  if(!pw){$("smsg").textContent="Enter your password, or tap Email me a sign-in code.";$("pw").focus();return}
+  if(!SBC){$("smsg").textContent="Sign-in is still loading. Try again in a second.";return}
+  $("pwsignin").disabled=true;$("smsg").textContent="Signing in…";const {error}=await SBC.auth.signInWithPassword({email:em,password:pw});$("pwsignin").disabled=false;
+  $("smsg").textContent=error?(/invalid/i.test(error.message)?"Wrong email or password. If you haven't set a password yet, tap Email me a sign-in code, then set one in Account.":"⚠ "+error.message):""};
+// Offer to set a password after a code sign-in (at most once a week if they tap Not now).
+async function pwPrompt(force){if(!SBC)return;const {data}=await SBC.auth.getUser();const u=data&&data.user;if(!u)return;
+  const has=!!(u.user_metadata&&u.user_metadata.pw);$("pwset").hidden=false;$("pwsetT").textContent=has?"Change password":"Set a password";
+  if(!force){if(has)return;let last=0;try{last=+localStorage.getItem("dpe_pwask")||0}catch(e){}if(Date.now()-last<7*864e5)return}
+  $("pwTitle").textContent=has?"Change password":"Set a password";$("pwUser").value=u.email||"";$("pw1").value=$("pw2").value="";$("pwMsg").textContent="";$("pwSheet").hidden=false}
+document.querySelectorAll("[data-pwclose]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("dpe_pwask",String(Date.now()))}catch(e){}$("pwSheet").hidden=true});
+$("pwset").onclick=e=>{e.preventDefault();pwPrompt(true)};
+$("pwForm").onsubmit=async e=>{e.preventDefault();const a=$("pw1").value,b=$("pw2").value;
+  if(a.length<8){$("pwMsg").textContent="Use at least 8 characters.";return}if(a!==b){$("pwMsg").textContent="Those don't match.";return}
+  $("pwSave").disabled=true;$("pwMsg").textContent="Saving…";const {error}=await SBC.auth.updateUser({password:a,data:{pw:1}});$("pwSave").disabled=false;
+  if(error){$("pwMsg").textContent=/reauth|recent/i.test(error.message)?"For security, sign out, sign back in with a code, then set your password right away.":"⚠ "+error.message;return}
+  $("pwMsg").textContent="✓ Saved. Next time, sign in with your email and password.";$("pwsetT").textContent="Change password";setTimeout(()=>$("pwSheet").hidden=true,1200)};
 $("signout").onclick=async()=>{await SBC.auth.signOut();ME=null;TOKEN="";$("code").value="";localStorage.removeItem("dpe_code");sessionStorage.removeItem("dpe_guest");$("amsg").textContent="";showAcct();
   $("step2").hidden=true;$("step1").hidden=false;$("smsg").textContent="Signed out.";view("signin")};
 $("addcode").onclick=async()=>{const c=prompt("Paste your old access code (DPE-XXXX-XXXX-XXXX):");if(!c)return;localStorage.setItem("dpe_code",c.trim());await loadMe();if(ME&&!ME.merged)$("amsg").textContent="No questions were found on that code."};
