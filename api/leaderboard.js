@@ -35,8 +35,8 @@ module.exports = async (req, res) => {
     const studentIds = [...new Set(links.map(l => l.student_id))];
     const [cfis, profs, rows, flags] = await Promise.all([
       L.sb("profiles?select=id,display_name,email&id=in.(" + cfiIds.join(",") + ")"),
-      studentIds.length ? L.sb("profiles?select=id,display_name,avatar&id=in.(" + studentIds.join(",") + ")")
-        .catch(() => L.sb("profiles?select=id,display_name&id=in.(" + studentIds.join(",") + ")")) : [],
+      studentIds.length ? L.sb("profiles?select=id,display_name,email,avatar&id=in.(" + studentIds.join(",") + ")")
+        .catch(() => L.sb("profiles?select=id,display_name,email&id=in.(" + studentIds.join(",") + ")")) : [],
       studentIds.length ? P.rowsFor("user_id=in.(" + studentIds.join(",") + ")") : [],
       studentIds.length ? L.rd("MGET", ...studentIds.map(id => "lbh:" + id)).catch(() => []) : []
     ]);
@@ -46,7 +46,7 @@ module.exports = async (req, res) => {
     const stats = {};
     for (const p of profs) {
       const c = P.compute(byUser[p.id] || []);
-      stats[p.id] = { id: p.id, name: shortName(p.display_name), avatar: p.avatar || null, rank: c.rank, ri: RANKS.indexOf(c.rank),
+      stats[p.id] = { id: p.id, name: shortName(p.display_name), badge: L.badgeFor(p.email), avatar: p.avatar || null, rank: c.rank, ri: RANKS.indexOf(c.rank),
         readiness: c.readiness, score: Math.round(c.areas.reduce((s, a) => s + a.points, 0)), answered: c.total };
     }
     const boards = cfiIds.map(cid => {
@@ -58,7 +58,7 @@ module.exports = async (req, res) => {
       const entries = list.map(s => {
         const off = hidden.has(s.id);
         if (!off) pos++;
-        return { pos: off ? null : pos, name: s.name, avatar: s.avatar, rank: s.rank, readiness: s.readiness, score: s.score, answered: s.answered, me: s.id === u.id, hidden: off };
+        return { pos: off ? null : pos, name: s.name, badge: s.badge, avatar: s.avatar, rank: s.rank, readiness: s.readiness, score: s.score, answered: s.answered, me: s.id === u.id, hidden: off };
       });
       return { cfi: cid === u.id ? "Your students" : (cfi.display_name || "Your CFI"), own: cid === u.id, entries,
         hiddenCount: ids.filter(id => hidden.has(id) && id !== u.id).length };

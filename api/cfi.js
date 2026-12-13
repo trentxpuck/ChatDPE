@@ -74,7 +74,7 @@ module.exports = async (req, res) => {
       const wr0 = (wrByUser[p.id] || [])[0], or0 = mine[0];
       const lastActive = [or0 && or0.created_at, wr0 && wr0.created_at].filter(Boolean).sort().pop() || p.last_seen;
       const written = writtenSummary(wrByUser[p.id] || []);
-      return { written, id: p.id, name: p.display_name || "", email: p.email, avatar: p.avatar || null, linkedAt: (links.find(l => l.student_id === p.id) || {}).created_at,
+      return { written, id: p.id, name: p.display_name || "", badge: L.badgeFor(p.email), email: p.email, avatar: p.avatar || null, linkedAt: (links.find(l => l.student_id === p.id) || {}).created_at,
         lastActive, thisWeek: mine.filter(r => new Date(r.created_at) > weekAgo).length, total: mine.length,
         mainCert: order[0] || null, byCert, missed };
     }).sort((a, b) => new Date(b.lastActive || 0) - new Date(a.lastActive || 0));

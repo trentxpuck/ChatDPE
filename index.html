@@ -125,7 +125,7 @@ body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",
 .lbr .pf{width:32px;height:32px;border-radius:50%;background:#2c2c2e center/cover;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--mute)}
 .lbr .nm{min-width:0}.lbr .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lbr .nm small{display:flex;align-items:center;gap:4px;color:var(--mute);font-size:12px}.lbr .nm small svg{width:16px;height:16px}
 .lbr .sc{text-align:right}.lbr .sc b{display:block;font-size:16px}.lbr .sc small{color:var(--mute);font-size:11px}
-.lbsub{margin:14px 0 4px;font-size:13px;font-weight:700;color:var(--acc)}
+.ceo{display:inline-block;margin-left:8px;vertical-align:2px;background:linear-gradient(135deg,#ffe08a,#ff9a1a);color:#1a1200;font-size:11px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:7px;white-space:nowrap}.lbsub{margin:14px 0 4px;font-size:13px;font-weight:700;color:var(--acc)}
 .lbtgl{display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between;gap:12px;border-top:.5px solid var(--sep);padding-top:12px;cursor:pointer}
 .lbtgl b{display:block;font-size:15px;color:var(--ink)}.lbtgl small{color:var(--mute);font-size:12px}
 .lbtgl input{position:absolute;opacity:0;width:1px;height:1px}.lbtgl i{flex:none;width:51px;height:31px;border-radius:999px;background:#39393d;position:relative;transition:background .2s}
@@ -251,7 +251,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <p class="hint center" id="leftline"></p>
    <p class="guestnote" id="guestNote" hidden>You're not signed in, so your rank and progress won't be saved. <a href="#" id="guestSignin">Sign in</a></p>
   </div>
-  <button class="sq widget" id="rankWidget" hidden><svg id="rwIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span class="wt"><small class="cap">Rank</small><b id="rwName"></b><small id="rwSub"></small></span><span class="chev">›</span></button>
+  <button class="sq widget" id="rankWidget" hidden><svg id="rwIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span class="wt"><small class="cap">Rank</small><b id="rwName"></b><span class="ceo" id="rwTitle" hidden></span><small id="rwSub"></small></span><span class="chev">›</span></button>
   <div class="sq ready" id="readyCard">
    <div class="otop"><span class="rtag">CHECKRIDE READY</span><span class="oprice" id="readyPrice">$49 <small>one-time</small></span></div>
    <p class="ohead" id="readyHead">Prep like it's checkride day</p>
@@ -323,7 +323,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
   <div class="seg" data-for="cert" role="radiogroup" aria-label="Checkride"><button data-v="private">Private</button><button data-v="instrument">Instrument</button><button data-v="commercial">Commercial</button></div>
   <div class="sq" id="prog" hidden>
    <div class="lbl">Rank</div>
-   <div class="rank"><b><svg id="rankIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span id="rankName"></span></b><span id="rankPct"></span></div>
+   <div class="rank"><b><svg id="rankIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span id="rankName"></span><span class="ceo" id="rankTitle" hidden></span></b><span id="rankPct"></span></div>
    <div class="bar big" title=""><i id="rankBar" style="width:0"></i></div>
    <p class="tip" id="rankTip"></p>
   </div>
@@ -878,7 +878,7 @@ async function loadBoard(){if(!TOKEN){$("lbCard").hidden=true;return}
       b.entries.forEach(e=>{const d=document.createElement("div");d.className="lbr"+(e.me?" you":"");
         const ps=document.createElement("span");ps.className="ps"+(e.pos&&e.pos<4?" p"+e.pos:"");ps.textContent=e.pos?e.pos:"–";
         const pf=document.createElement("span");pf.className="pf";if(e.avatar)pf.style.backgroundImage="url("+JSON.stringify(e.avatar)+")";else pf.textContent=(e.name||"?")[0];
-        const nm=document.createElement("span");nm.className="nm";const b1=document.createElement("b");b1.textContent=e.name+(e.me?" (you)":"");
+        const nm=document.createElement("span");nm.className="nm";const b1=document.createElement("b");b1.textContent=e.name+(e.me?" (you)":"");if(e.badge){const t=document.createElement("span");t.className="ceo";t.textContent="👑 "+e.badge;b1.appendChild(t)}
         const sm=document.createElement("small");sm.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true">'+badge(e.rank)+"</svg>";sm.append(e.rank+(e.hidden?" · hidden from others":""));nm.append(b1,sm);
         const sc=document.createElement("span");sc.className="sc";const s1=document.createElement("b");s1.textContent=e.score;const s2=document.createElement("small");s2.textContent="pts";sc.append(s1,s2);
         d.append(ps,pf,nm,sc);L.appendChild(d)});
@@ -888,7 +888,7 @@ $("lbShow").onchange=async()=>{const hide=!$("lbShow").checked;$("lbShow").disab
   try{await fetch("/api/leaderboard",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({hide})});await loadBoard()}catch(e){}$("lbShow").disabled=false};
 async function loadProgress(){if(!TOKEN){progOff();return}
   try{const r=await fetch("/api/progress?cert="+$("cert").value,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(r.status===402)return progLocked();if(!r.ok)throw 0;
-    PROG=j;readyUI();loadBoard();$("prog").hidden=false;$("progLock").hidden=true;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);
+    PROG=j;readyUI();loadBoard();{const bt=ME&&ME.badge;["rankTitle","rwTitle"].forEach(id=>{$(id).hidden=!bt;$(id).textContent=bt?"👑 "+bt:""})}$("prog").hidden=false;$("progLock").hidden=true;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);
     $("rankPct").textContent=j.next?j.readiness+"% to "+j.next.name:"Top rank";$("rankBar").style.width=j.readiness+"%";
     $("rankBar").parentNode.title=j.next?j.readiness+"% of the way to "+j.next.name:"Top rank";
     const pp=j.perAnswer||{friendly:1,standard:2,tough:3};

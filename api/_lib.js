@@ -99,6 +99,9 @@ async function getUser(req) {
     return u;
   } catch (e) { return null; }
 }
+// Special title shown next to a rank (only these accounts). The real rank and progress still show too.
+const BADGES = { "trentxpuck@gmail.com": "CEO" };
+const badgeFor = email => BADGES[String(email || "").toLowerCase()] || null;
 const isAdmin = u => !!(u && u.email && process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.toLowerCase().split(",").map(x => x.trim()).includes(u.email));
 // The owner's signed-in account (ADMIN_EMAIL) gets master access automatically, no code needed.
 const ownerReq = async req => { try { return isAdmin(await getUser(req)); } catch (e) { return false; } };
@@ -140,4 +143,4 @@ const splitQ = t => {
   const a = Math.max(0, k - 1) === 0 && k > 0 ? 1 : Math.max(0, k - 1);
   return { fb: s.slice(0, a).join(" "), q: s.slice(a, k + 1).join(" ") };
 };
-module.exports = { readyCode, readyUser, splitQ, paidUser, ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
+module.exports = { badgeFor, readyCode, readyUser, splitQ, paidUser, ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };

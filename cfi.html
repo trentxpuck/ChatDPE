@@ -35,6 +35,7 @@ h3{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.05e
 .empty{background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute)}
 .empty ol{text-align:left;display:inline-block;margin:10px 0 0}
 #msg{color:var(--acc)}.rm{font-size:13px;color:var(--mute);background:none;border:0;text-decoration:underline;padding:0;margin-top:12px}
+.ceo{display:inline-block;margin-left:6px;background:linear-gradient(135deg,#ffe08a,#ff9a1a);color:#1a1200;font-size:11px;font-weight:800;letter-spacing:.06em;padding:2px 7px;border-radius:7px;white-space:nowrap}
 .mob{display:none!important}
 .lb{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px}
 .lbh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.lbn{color:var(--mute);font-size:13px;margin:6px 0 8px}
@@ -110,7 +111,7 @@ function draw(){
   $("list").innerHTML=L.map(s=>{const m=main(s);const weak=m?(m.weak||[]):[];
     return `<div class="st${openId===s.id?" open":""}" data-id="${s.id}"><button aria-expanded="${openId===s.id}">
       <span>${badge(m?m.rank:"Iron")}</span>
-      <span class="nm"><b><span class="pfp" style="${s.avatar&&/^data:image\//.test(s.avatar)?`background-image:url('${s.avatar}')`:""}">${s.avatar?"":esc(((s.name||s.email||"?").trim()[0]||"?").toUpperCase())}</span>${esc(s.name||s.email)}</b><small>${esc(s.name?s.email:"")}${m?" · "+esc(m.label):""}</small><small class="mob">${m?esc(m.rank)+" · ":""}<span class="${stale(s)?"stale":""}">${ago(s.lastActive)}</span></small></span>
+      <span class="nm"><b><span class="pfp" style="${s.avatar&&/^data:image\//.test(s.avatar)?`background-image:url('${s.avatar}')`:""}">${s.avatar?"":esc(((s.name||s.email||"?").trim()[0]||"?").toUpperCase())}</span>${esc(s.name||s.email)}${s.badge?`<span class="ceo">👑 ${esc(s.badge)}</span>`:""}</b><small>${esc(s.name?s.email:"")}${m?" · "+esc(m.label):""}</small><small class="mob">${m?esc(m.rank)+" · ":""}<span class="${stale(s)?"stale":""}">${ago(s.lastActive)}</span></small></span>
       <span class="cell"><b>${m?m.rank:"No answers yet"}</b><small>${m?(m.next?m.readiness+"% to "+esc(m.next.name):"Top rank"):""}</small>${m?`<div class="bar"><i style="width:${m.readiness}%"></i></div>`:""}</span>
       <span class="cell"><b class="${stale(s)?"stale":""}">${ago(s.lastActive)}</b><small>${s.thisWeek} answered this week · ${s.total} total</small>${s.written&&s.written.tests.length?`<small>Written: last test ${esc(s.written.tests[0].score.split(" ")[0])}</small>`:""}</span>
       <span class="cell weak">${weak.length?weak.map(a=>`<span class="chip ${cls(a.acc)}">${esc(a.name)} ${a.acc}%</span>`).join(""):m&&m.total?`<span class="chip ok">No weak areas</span>`:`<small>Hasn't practiced yet</small>`}</span>
@@ -137,7 +138,7 @@ let LBC="private";
 async function loadLb(c){LBC=c;document.querySelectorAll("#lbTabs button").forEach(b=>b.classList.toggle("on",b.dataset.c===c));
   try{const r=await fetch("/api/leaderboard?cert="+c,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(!r.ok)throw 0;
     const b=(j.boards||[]).find(x=>x.own);if(!b){$("lb").hidden=true;return}$("lb").hidden=false;
-    $("lbList").innerHTML=b.entries.length?b.entries.map(e=>`<div class="lbr"><span class="ps${e.pos<4?" p"+e.pos:""}">${e.pos}</span><span class="pfp" ${e.avatar?`style="background-image:url('${esc(e.avatar)}')"`:""}>${e.avatar?"":esc((e.name||"?")[0])}</span><span><b>${esc(e.name)}</b><br><small>${esc(e.rank)} · ${e.readiness}% to next rank · ${e.answered} answered</small></span><span class="sc">${e.score}<small>pts</small></span></div>`).join("")
+    $("lbList").innerHTML=b.entries.length?b.entries.map(e=>`<div class="lbr"><span class="ps${e.pos<4?" p"+e.pos:""}">${e.pos}</span><span class="pfp" ${e.avatar?`style="background-image:url('${esc(e.avatar)}')"`:""}>${e.avatar?"":esc((e.name||"?")[0])}</span><span><b>${esc(e.name)}</b>${e.badge?`<span class="ceo">👑 ${esc(e.badge)}</span>`:""}<br><small>${esc(e.rank)} · ${e.readiness}% to next rank · ${e.answered} answered</small></span><span class="sc">${e.score}<small>pts</small></span></div>`).join("")
       :`<p class="lbn">No ${c} scores yet.</p>`;
     if(b.hiddenCount)$("lbList").insertAdjacentHTML("beforeend",`<p class="lbn" style="margin-top:8px">${b.hiddenCount} hidden from the leaderboard (still in your list below).</p>`)
   }catch(e){$("lb").hidden=true}}
