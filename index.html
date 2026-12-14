@@ -619,12 +619,63 @@ function pcmRetime(){if(!AC||!PQ.items.length)return;const nr=Math.min(2,Math.ma
   PQ.t=cur;PQ.rate=nr}
 function acInit(){try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}}
   if(AC.state!=="running")AC.resume().catch(()=>{})}catch(e){AC=null}}
-function pcmStop(){PQ.items.forEach(x=>{try{x.src.stop()}catch(e){}});PQ.items=[];PQ.t=0}
+function pcmStop(){PQ.items.forEach(x=>{try{x.src.stop()}catch(e){}});PQ.items=[];PQ.t=0;if(WN)WN.port.postMessage({reset:true});if(wDone){const d=wDone;wDone=null;d()}}
+// Pitch-preserving speed control: the voice streams through a time-stretch worklet, so changing speed never makes it sound high or low.
+const WSRC=`// Time-stretch for the examiner's voice: changes speed without changing pitch (WSOLA), live, as audio streams in.
+// Input: 24 kHz mono floats. Output: the audio context's rate.
+const N=768,HS=384,D=144,SR=24000,WIN=new Float32Array(N);for(let i=0;i<N;i++)WIN[i]=0.5-0.5*Math.cos(2*Math.PI*i/N);
+class Stretch extends AudioWorkletProcessor{
+  constructor(){super();this.tempo=1;this.reset();this.port.onmessage=e=>{const d=e.data;if(d.reset)this.reset();if(d.tempo)this.tempo=Math.min(4,Math.max(.2,d.tempo));if(d.push)this.push(d.push);if(d.end)this.ended=true}}
+  reset(){this.inb=new Float32Array(1<<16);this.inLen=0;this.pos=0;this.prev=-1;this.ola=new Float32Array(N);this.out=new Float32Array(1<<14);this.oLen=0;this.oRd=0;this.ended=false;this.fin=false;this.told=false}
+  push(a){if(this.inLen+a.length>this.inb.length){const b=new Float32Array(Math.max(this.inb.length*2,this.inLen+a.length));b.set(this.inb.subarray(0,this.inLen));this.inb=b}
+    this.inb.set(a,this.inLen);this.inLen+=a.length;this.fin=false;this.told=false}
+  frame(){const ib=this.inb,L=this.inLen,t=Math.round(this.pos);
+    if(t>=L){if(this.ended)this.fin=true;return false}
+    let best=t;
+    if(this.prev>=0){const nat=this.prev+HS;
+      if(!this.ended&&Math.max(t+D,nat)+N>L)return false;
+      let bv=-Infinity;for(let k=-D;k<=D;k+=2){const c=t+k;if(c<0)continue;let s=0;for(let i=0;i<N;i+=4){const a=c+i,b=nat+i;if(a>=L||b>=L)break;s+=ib[a]*ib[b]}if(s>bv){bv=s;best=c}}
+    }else if(!this.ended&&t+N>L)return false;
+    const o=this.ola;for(let i=0;i<N;i++){const j=best+i;o[i]+=(j<L?ib[j]:0)*WIN[i]}
+    if(this.oLen+HS>this.out.length){const r=Math.floor(this.oRd);this.out.copyWithin(0,r,this.oLen);this.oLen-=r;this.oRd-=r;
+      if(this.oLen+HS>this.out.length){const b=new Float32Array(this.out.length*2);b.set(this.out.subarray(0,this.oLen));this.out=b}}
+    this.out.set(o.subarray(0,HS),this.oLen);this.oLen+=HS;o.copyWithin(0,HS);o.fill(0,N-HS);
+    this.prev=best;this.pos+=HS*this.tempo;
+    const cut=Math.min(this.prev,Math.floor(this.pos))-D-16;
+    if(cut>16384){ib.copyWithin(0,cut,L);this.inLen-=cut;this.prev-=cut;this.pos-=cut}
+    return true}
+  process(_,outputs){const ch=outputs[0][0],step=SR/sampleRate;
+    for(let i=0;i<ch.length;i++){
+      while(Math.floor(this.oRd)+1>=this.oLen){if(!this.frame())break}
+      const r=Math.floor(this.oRd);if(r+1>=this.oLen){ch[i]=0;continue}
+      const f=this.oRd-r;ch[i]=this.out[r]*(1-f)+this.out[r+1]*f;this.oRd+=step}
+    for(let c=1;c<outputs[0].length;c++)outputs[0][c].set(ch);
+    if(this.ended&&this.fin&&Math.floor(this.oRd)+1>=this.oLen&&!this.told){this.told=true;this.port.postMessage("done")}
+    return true}}
+registerProcessor("stretch",Stretch);
+`;
+let WN=null,wReady=null,wDone=null;
+function wInit(){if(WN)return Promise.resolve(WN);if(!AC||!AC.audioWorklet||!window.AudioWorkletNode)return Promise.resolve(null);
+  if(!wReady)wReady=AC.audioWorklet.addModule(URL.createObjectURL(new Blob([WSRC],{type:"text/javascript"}))).then(()=>{
+    WN=new AudioWorkletNode(AC,"stretch",{numberOfInputs:0,outputChannelCount:[1]});WN.connect(AC.destination);
+    WN.port.onmessage=e=>{if(e.data==="done"&&wDone){const d=wDone;wDone=null;d()}};WN.port.postMessage({tempo:SPD});return WN}).catch(()=>null);
+  return wReady}
 async function pcmSpeak(text,tok,id){
   if(!window.ReadableStream)return false;acInit();if(!AC)return false;
-  let r;try{r=await api("/api/tts",{text,pro:tok||undefined,fmt:"pcm",speed:SPD})}catch(e){return false}
+  const W=await wInit();
+  let r;try{r=await api("/api/tts",{text,pro:tok||undefined,fmt:"pcm",speed:W?1:SPD})}catch(e){return false}
   if(id!==spkId)return true;if(!r.ok||!r.body)return false;
   if(AC.state!=="running")try{await AC.resume()}catch(e){}
+  if(W){const rd=r.body.getReader();let rest=null,got=false;W.port.postMessage({reset:true,tempo:SPD});
+    try{for(;;){const {done,value}=await rd.read();if(id!==spkId){rd.cancel().catch(()=>{});return true}if(done)break;
+      let u=value;if(rest){const m=new Uint8Array(rest.length+u.length);m.set(rest);m.set(u,rest.length);u=m;rest=null}
+      if(u.length%2){rest=u.slice(-1);u=u.slice(0,-1)}if(!u.length)continue;
+      const dv=new DataView(u.buffer,u.byteOffset,u.length),n=u.length/2,f=new Float32Array(n);for(let i=0;i<n;i++)f[i]=dv.getInt16(i*2,true)/32768;
+      W.port.postMessage({push:f},[f.buffer]);got=true}}
+    catch(e){if(!got)return false}
+    if(!got)return false;
+    await new Promise(ok=>{wDone=ok;W.port.postMessage({end:true});const iv=setInterval(()=>{if(id!==spkId||!wDone){clearInterval(iv);if(wDone===ok)wDone=null;ok()}},100)});
+    return true}
   const rd=r.body.getReader();PQ.applied=parseFloat(r.headers.get("x-speed"))||1;PQ.rate=Math.min(2,Math.max(.25,SPD/PQ.applied));PQ.items=[];PQ.t=0;let rest=null,got=false;
   try{for(;;){const {done,value}=await rd.read();if(id!==spkId){rd.cancel().catch(()=>{});return true}if(done)break;
     let u=value;if(rest){const m=new Uint8Array(rest.length+u.length);m.set(rest);m.set(u,rest.length);u=m;rest=null}
@@ -1233,7 +1284,7 @@ $("send").onclick=()=>send($("txt").value);
 function spdUI(){$("spdV").textContent="Speed "+(SPD===1?"1":String(SPD))+"×";const i=SPDS.indexOf(SPD);$("spdDn").disabled=i<=0;$("spdUp").disabled=i>=SPDS.length-1}
 function spdStep(d){const i=SPDS.indexOf(SPD);SPD=SPDS[Math.max(0,Math.min(SPDS.length-1,i+d))];try{localStorage.setItem("dpe_spd",SPD)}catch(e){}spdUI();
   // Change it right away, even mid-sentence.
-  try{if(!player.paused)player.playbackRate=Math.min(3,1.15*SPD/(player.xs||1))}catch(e){}pcmRetime()}
+  try{if(!player.paused)player.playbackRate=Math.min(3,1.15*SPD/(player.xs||1))}catch(e){}if(WN)WN.port.postMessage({tempo:SPD});else pcmRetime()}
 $("spdDn").onclick=()=>spdStep(-1);$("spdUp").onclick=()=>spdStep(1);spdUI();
 $("txt").onkeydown=e=>{if(e.key==="Enter")send($("txt").value)};
 $("end").onclick=()=>{debriefPending=true;send("END EXAM","End exam, give me my debrief.")};
