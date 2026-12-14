@@ -76,10 +76,10 @@ input,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px s
  </div>
  <div class="card">
   <div class="grid">
-   <label>Airport<input id="airport" placeholder="KAPA" maxlength="8" autocomplete="off" autocapitalize="characters"></label>
+   <label>Airport<input id="airport" placeholder="Example: KAPA" maxlength="8" autocomplete="off" autocapitalize="characters"></label>
    <label>Callsign<input id="callsign" placeholder="Cessna 12345" maxlength="30" autocomplete="off"></label>
   </div>
-  <label style="margin-top:10px">Aircraft<input id="plane" placeholder="Cessna 172" maxlength="40" autocomplete="off"></label>
+  <label style="margin-top:10px">Aircraft<select id="plane"><option value="Cessna 172 Skyhawk">Cessna 172 Skyhawk</option><option value="Cessna 152">Cessna 152</option><option value="Piper PA-28-161 Warrior">Piper Warrior (PA-28-161)</option><option value="Piper PA-28-181 Archer">Piper Archer (PA-28-181)</option><option value="Piper PA-28R Arrow">Piper Arrow (PA-28R)</option><option value="Cessna 172RG Cutlass">Cessna 172RG Cutlass</option><option value="Diamond DA20">Diamond DA20</option><option value="Diamond DA40">Diamond DA40</option><option value="Cirrus SR20">Cirrus SR20</option><option value="Cirrus SR22">Cirrus SR22</option><option value="Beechcraft Bonanza">Beechcraft Bonanza</option><option value="Piper PA-44 Seminole">Piper Seminole (PA-44, twin)</option></select></label>
  </div>
  <button class="btn" id="go">Start session</button>
  <p class="note" id="setupMsg">Pro: unlimited sessions. Free accounts: 1 session a day.</p>
@@ -127,7 +127,7 @@ const TITLES={pattern:"Ground and tower",clearance:"ATIS and clearance",followin
 const CODE=(()=>{try{return localStorage.getItem("dpe_code")||""}catch(e){return ""}})();
 // Prefill from the main app's setup and this page's last session.
 try{const s=JSON.parse(localStorage.getItem("dpe_setup")||"{}"),c=JSON.parse(localStorage.getItem("dpe_comms")||"{}");
-  $("airport").value=(c.airport||String(s.airport||"").split(/[\s,]/)[0]||"").toUpperCase();$("plane").value=c.plane||s.plane||"";$("callsign").value=c.callsign||"";
+  $("airport").value=(c.airport||String(s.airport||"").split(/[\s,]/)[0]||"").toUpperCase();{const want=String(c.plane||s.plane||"").replace(/ \(complex\)$/,"");if([...$("plane").options].some(o=>o.value===want))$("plane").value=want}$("callsign").value=c.callsign||"";
   if(c.scen&&TITLES[c.scen])pick(c.scen)}catch(e){}
 function pick(v){SCEN=v;document.querySelectorAll("#scen button").forEach(b=>b.setAttribute("aria-checked",b.dataset.v===v))}
 $("scen").onclick=e=>{const b=e.target.closest("button");if(b)pick(b.dataset.v)};
@@ -141,7 +141,7 @@ $("scen").onkeydown=e=>{const bs=[...document.querySelectorAll("#scen button")],
   const sb=supabase.createClient(c.supabaseUrl,c.supabaseKey),{data}=await sb.auth.getSession();if(data&&data.session)TOKEN=data.session.access_token;
   sb.auth.onAuthStateChange((_e,s)=>{TOKEN=s?s.access_token:""})}catch(e){}})();
 const post=(p,b)=>fetch(p,{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify(b)});
-const base=()=>({scenario:SCEN,airport:$("airport").value.trim().toUpperCase(),callsign:$("callsign").value.trim()||"Cessna 12345",plane:$("plane").value.trim()||"Cessna 172",code:CODE});
+const base=()=>({scenario:SCEN,airport:$("airport").value.trim().toUpperCase(),callsign:$("callsign").value.trim()||"Cessna 12345",plane:$("plane").value||"Cessna 172 Skyhawk",code:CODE});
 
 // ---------- Radio audio: ATC voice through a radio filter, with squelch and mic clicks ----------
 let AC=null,srcs=[],spk=0;
@@ -194,7 +194,7 @@ function handle(o,first){
 
 // ---------- Start / transmit / end ----------
 $("go").onclick=async()=>{if(busy)return;ac();const b=base();
-  try{localStorage.setItem("dpe_comms",JSON.stringify({scen:SCEN,airport:b.airport,callsign:$("callsign").value.trim(),plane:$("plane").value.trim()}))}catch(e){}
+  try{localStorage.setItem("dpe_comms",JSON.stringify({scen:SCEN,airport:b.airport,callsign:$("callsign").value.trim(),plane:$("plane").value}))}catch(e){}
   busy=true;$("go").disabled=true;$("setupMsg").className="note";$("setupMsg").textContent="Tuning the radio…";
   try{const r=await post("/api/comms",{action:"start",...b}),j=await r.json();
     if(!r.ok){$("setupMsg").className="note err";$("setupMsg").innerHTML="";$("setupMsg").textContent=j.message||"Couldn’t start. Try again.";
