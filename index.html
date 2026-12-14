@@ -535,7 +535,7 @@ const PAY_URL=""; // paste your Stripe payment link here to show a "Get full acc
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const player=new Audio(),log=$("log");
 // Examiner speaking speed (the − / + buttons in the exam). Saved on this device.
-const SPDS=[0.75,0.85,1,1.1,1.25,1.4];let SPD=1;try{SPD=parseFloat(localStorage.getItem("dpe_spd"))||1}catch(e){}if(!SPDS.includes(SPD))SPD=1;
+const SPDS=[0.25,0.5,0.75,1,1.25,1.5,1.75,2];let SPD=1;try{SPD=parseFloat(localStorage.getItem("dpe_spd"))||1}catch(e){}if(!SPDS.includes(SPD))SPD=1;
 player.defaultPlaybackRate=1.15;
 let turns=[],cfg={},active=false,busy=false,rec=null,listening=false,ttsOK=null,last="",sc={correct:0,partial:0,wrong:0};
 $("code").value=localStorage.getItem("dpe_code")||"";
@@ -613,7 +613,7 @@ async function pcmSpeak(text,tok,id){
   let r;try{r=await api("/api/tts",{text,pro:tok||undefined,fmt:"pcm",speed:SPD})}catch(e){return false}
   if(id!==spkId)return true;if(!r.ok||!r.body)return false;
   if(AC.state!=="running")try{await AC.resume()}catch(e){}
-  const rd=r.body.getReader(),rate=Math.min(2,Math.max(.5,SPD/(parseFloat(r.headers.get("x-speed"))||1)));let t=0,rest=null,got=false;
+  const rd=r.body.getReader(),rate=Math.min(2,Math.max(.25,SPD/(parseFloat(r.headers.get("x-speed"))||1)));let t=0,rest=null,got=false;
   try{for(;;){const {done,value}=await rd.read();if(id!==spkId){rd.cancel().catch(()=>{});return true}if(done)break;
     let u=value;if(rest){const m=new Uint8Array(rest.length+u.length);m.set(rest);m.set(u,rest.length);u=m;rest=null}
     if(u.length%2){rest=u.slice(-1);u=u.slice(0,-1)}if(!u.length)continue;

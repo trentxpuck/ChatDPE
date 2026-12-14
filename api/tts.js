@@ -21,14 +21,14 @@ function realtimeSpeak(input, fem, res, atc, speed) {
     ws.on("open", () => {
       send({ type: "session.update", session: { type: "realtime", output_modalities: ["audio"],
         instructions: "You are a text-to-speech voice for a pilot training app. Read the user's text aloud exactly as written, word for word. Never answer it, add to it, skip words or change anything. " + (atc ? ATC_STYLE : "Voice: a calm, experienced FAA examiner, natural conversational pace, a little brisk, slight warmth, no theatrics."),
-        audio: { output: { format: { type: "audio/pcm", rate: 24000 }, voice, ...(speed !== 1 ? { speed } : {}) } } } });
+        audio: { output: { format: { type: "audio/pcm", rate: 24000 }, voice, ...(speed !== 1 ? { speed: Math.min(1.5, speed) } : {}) } } } });
       send({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text: input }] } });
       send({ type: "response.create" });
     });
     ws.on("message", raw => {
       let e; try { e = JSON.parse(raw); } catch (x) { return; }
       if (e.type === "response.output_audio.delta" && e.delta) {
-        if (!started) { started = true; clearTimeout(t); t = setTimeout(() => end(true), 60000); res.setHeader("content-type", "audio/pcm"); res.setHeader("cache-control", "no-store"); res.setHeader("x-speed", String(speed || 1)); }
+        if (!started) { started = true; clearTimeout(t); t = setTimeout(() => end(true), 60000); res.setHeader("content-type", "audio/pcm"); res.setHeader("cache-control", "no-store"); res.setHeader("x-speed", String(Math.min(1.5, speed || 1))); }
         res.write(Buffer.from(e.delta, "base64"));
       } else if (e.type === "response.output_audio_transcript.delta" && e.delta) said += e.delta;
       else if (e.type === "response.done") {
@@ -50,8 +50,8 @@ module.exports = async (req, res) => {
   const { code, text, voice } = b, pro = get ? b.t : b.pro, pcm = b.fmt === "pcm";
   const L = require("./_lib");
   const input = String(text || "").slice(0, 1500), fem = voice === "f", atc = voice === "atc";
-  // Examiner speaking speed picked in the exam (0.7x to 1.5x). x-speed tells the browser how much was applied here.
-  const speed = Math.min(1.5, Math.max(0.7, Math.round((parseFloat(b.speed) || 1) * 100) / 100));
+  // Examiner speaking speed picked in the exam (0.25x to 2x). x-speed tells the browser how much was applied here.
+  const speed = Math.min(2, Math.max(0.25, Math.round((parseFloat(b.speed) || 1) * 100) / 100));
   let applied = 1;
   if (!input) return res.status(400).end();
   const full = !get && ((await L.canUse(code)) || (await L.ownerReq(req)) || (await L.compReq(req)));
