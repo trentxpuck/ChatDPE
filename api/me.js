@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
       // Existing account plus an old code: move that code's questions into the account.
       const left = parseInt(await L.rd("GETDEL", "c:" + claim), 10) || 0;
       if (left > 0) await L.rd("INCRBY", "c:" + prof.code, String(left));
-      if ((await L.rd("GET", "rdy:" + claim).catch(() => null)) === "1") await L.rd("SET", "rdy:" + prof.code, "1"); // gift codes can carry Checkride Ready
+      if ((await L.rd("GET", "rdy:" + claim).catch(() => null)) === "1") await L.rd("SET", "rdy:" + prof.code, "1"); // gift codes can carry Pro Plus
       merged = left;
     }
     const body = req.body || {};

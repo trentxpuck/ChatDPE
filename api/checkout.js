@@ -1,9 +1,9 @@
 const { FMT, norm } = require("./_lib");
-// Two products: Pro ($19, 250 questions) and Checkride Ready ($49, 250 questions plus the Ready features).
+// Two products: Pro ($19, 250 questions) and Pro Plus ($49, 250 questions plus the Ready features).
 // Prices live here (in cents), so changing a price is a one-line edit. Env vars can override them.
 const TIERS = {
   pro: { cents: +process.env.PRO_CENTS || 1900, name: "ChatDPE Pro: 250 oral questions", desc: "250 questions that never expire, progress tracking, CFI sharing, the full written bank, Instrument and Commercial, and the Tough examiner." },
-  ready: { cents: +process.env.READY_CENTS || 4900, name: "ChatDPE Checkride Ready", desc: "Everything in Pro (250 questions) plus a full mock checkride, cross-country scenario, weak-area drill, PDF debrief and a checkride countdown plan." }
+  ready: { cents: +process.env.READY_CENTS || 4900, name: "ChatDPE Pro Plus", desc: "Everything in Pro (250 questions) plus a full mock checkride, cross-country scenario, weak-area drill, PDF debrief and a checkride countdown plan." }
 };
 // Stripe Managed Payments needs a product tax code. Reuse the one on the original product (STRIPE_PRICE_ID),
 // or STRIPE_TAX_CODE, falling back to Stripe's general electronically supplied services code.

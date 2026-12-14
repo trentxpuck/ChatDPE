@@ -262,6 +262,11 @@ body.boot #progLoad{display:flex!important}
 .exitbtn{background:linear-gradient(135deg,#ffcc5c,#ff9a1a)!important;color:#1a1200!important;font-weight:800!important;border:0!important;box-shadow:0 4px 16px rgba(255,170,30,.35)}
 #exam .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;row-gap:8px}#exam .top>.logo{justify-self:start}#exam .top .mid{display:flex;gap:6px;align-items:center;justify-content:center}#exam .top .exitbtn{justify-self:end;margin-left:0;order:0}.xbar{grid-column:1/-1}
 .ic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:6px}#mic .ic{width:22px;height:22px;stroke-width:2.2;vertical-align:-4px;margin-right:8px}.xbar{order:3;flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute)}.xbar label{display:flex;align-items:center;gap:6px}.xbar .spd b{min-width:70px}.xbar .spd button{width:28px}
+.whylink{all:unset;cursor:pointer;color:var(--acc,#ffb020);font-size:14px;font-weight:600;margin:-4px 0 4px;text-decoration:underline;text-underline-offset:3px}
+#whySheet .panel{max-height:88vh;overflow:auto}#whySheet h3{margin:0;font-size:22px;letter-spacing:-.01em}#whySheet .lead{margin:0;color:var(--mute);font-size:15px}
+.why{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}.why li{display:grid;grid-template-columns:24px 1fr;gap:10px;font-size:15px}.why li b{display:block;font-size:15.5px}.why li span{color:var(--mute)}
+.why svg{width:22px;height:22px;fill:none;stroke:var(--acc,#ffb020);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+.cmp{width:100%;border-collapse:collapse;font-size:14px}.cmp th,.cmp td{padding:8px 6px;border-bottom:.5px solid var(--sep,#333);text-align:center}.cmp th:first-child,.cmp td:first-child{text-align:left;color:var(--mute)}.cmp th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.cmp .on{color:var(--acc,#ffb020);font-weight:700}
 </style></head><body class="boot">
 <div class="ld" id="appLd" hidden aria-live="polite"><div><div class="stage sc-rw"><div class="rw"></div><div class="pl"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="#1a1200" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div></div><div class="it"><b id="appLdT">Preflight check…</b><small id="appLdS">Getting ChatDPE ready</small></div></div></div>
 <div class="ld" id="xLd" hidden aria-live="polite" role="status"><div><div class="kick" id="xLdK">Checkride brief</div><div class="stage" id="xLdSc"></div><div class="it"><b id="xLdT"></b><small id="xLdS"></small></div><span class="chip" id="xLdC"></span></div><button class="skip" id="xLdX">Tap to skip</button></div>
@@ -325,15 +330,16 @@ body.boot #progLoad{display:flex!important}
   <button class="sq widget" id="rankWidget" hidden><svg id="rwIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span class="wt"><small class="cap">Rank</small><b id="rwName"></b><small id="rwSub"></small></span><span class="chev">›</span></button>
   <a class="sq widget cfiw" id="commsWidget" href="/comms.html"><span class="cfiic">📻</span><span class="wt"><small class="cap">New</small><b>Comms practice</b><small>Talk to AI ATC at your airport and get graded on every call</small></span><span class="chev">›</span></a>
   <div class="sq ready" id="readyCard">
-   <div class="otop"><span class="rtag">CHECKRIDE READY</span><span class="oprice" id="readyPrice">$49 <small>one-time</small></span></div>
+   <div class="otop"><span class="rtag">PRO PLUS</span><span class="oprice" id="readyPrice">$49 <small>one-time</small></span></div>
    <p class="ohead" id="readyHead">Prep like it's checkride day</p>
+   <button type="button" class="whylink" id="whyPlus">Why Pro Plus?</button>
    <p class="cdline" id="cdLine" hidden></p>
    <button class="rowbtn" data-x="mock"><span><b>🎯 Full mock checkride</b><small>The whole oral start to finish, graded pass or fail like the real thing</small></span><span class="chev">›</span></button>
    <button class="rowbtn" data-x="xc"><span><b>🗺 Cross-country scenario</b><small>Plan a real trip from your home airport and get grilled on it</small></span><span class="chev">›</span></button>
    <button class="rowbtn" data-x="drill"><span><b>💪 Weak-area drill</b><small id="drillSub">Hammers your weakest ACS areas until they're green</small></span><span class="chev">›</span></button>
    <button class="rowbtn" id="cdBtn"><span><b>📅 Checkride countdown</b><small id="cdSub">Set your checkride date and get a day-by-day plan</small></span><span class="chev">›</span></button>
    <p class="tip">Every exam ends with a PDF debrief you can hand to your CFI.</p>
-   <div id="readyBuyBox"><button class="btn" id="readyBuy">Get Checkride Ready for $49</button>
+   <div id="readyBuyBox"><button class="btn" id="readyBuy">Get Pro Plus for $49</button>
    <p class="free">Includes everything in Pro and 250 questions. One-time, no subscription. By purchasing you agree to the <a href="/terms.html">Terms</a> and <a href="/refunds.html">Refund Policy</a>.</p></div>
   </div>
   <a class="sq widget cfiw" id="cfiWidget" href="/cfi.html" hidden><span class="cfiic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 1 8.5 12 14l9-4.5V16h2V8.5L12 3zm-6 9.7V16c0 1.9 2.7 3.5 6 3.5s6-1.6 6-3.5v-3.3L12 16l-6-3.3z"/></svg></span><span class="wt"><small class="cap">CFI Hub</small><b>Your students</b><small id="cfiWSub">See every student's rank, weak areas and misses</small></span><span class="chev">›</span></a>
@@ -508,6 +514,26 @@ body.boot #progLoad{display:flex!important}
     <button class="btn ghost" id="chartBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15"/><path d="M15 6v15"/></svg>Sectional</button><button class="btn ghost" id="repeat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Repeat</button><button class="btn ghost" id="end"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg>End &amp; debrief</button><button class="btn ghost" id="bug2"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10a4 4 0 0 1 8 0v4a4 4 0 0 1-8 0z"/><path d="M12 10v8"/><path d="M4 13h4M16 13h4M5 7.5l3.2 2M19 7.5l-3.2 2M5 19l3.2-2M19 19l-3.2-2"/></svg>Report a bug</button><label><input type="checkbox" id="auto" checked> Auto-send when I pause</label></div>
   <footer><span id="cd" hidden aria-live="polite" title="Sending when the countdown ends. Keep talking to cancel."><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle id="cdArc" cx="18" cy="18" r="15"/></svg><b id="cdN">3</b></span><button id="mic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>Respond</button><input id="txt" placeholder="Or type your answer…" autocomplete="off"><button class="btn" id="send">Send</button></footer>
 </section>
+<div class="sheet" id="whySheet" hidden><div class="scrim" data-whyclose></div>
+ <div class="panel" role="dialog" aria-modal="true" aria-labelledby="whyT"><div class="sheethead"><h3 id="whyT">Why Pro Plus?</h3><button class="link" type="button" data-whyclose>Close</button></div>
+  <p class="lead">Pro gets you practicing. Pro Plus gets you ready for the real thing, with practice that runs like checkride day.</p>
+  <ul class="why">
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Full mock checkride</b><span>The whole oral, start to finish, graded pass or fail. The closest thing to sitting across from your DPE.</span></div></li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Cross-country scenario</b><span>Plan a real trip from your home airport and defend every decision, like the scenario part of the real oral.</span></div></li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Weak-area drill</b><span>Goes straight at your lowest ACS areas until they're green.</span></div></li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Checkride countdown</b><span>Set your date and get a day-by-day plan for what to study.</span></div></li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>PDF debrief</b><span>After every exam, a report you can hand to your CFI before sign-off.</span></div></li>
+  </ul>
+  <table class="cmp"><thead><tr><th></th><th>Pro</th><th>Pro Plus</th></tr></thead><tbody>
+   <tr><td>Questions</td><td>250</td><td>250</td></tr>
+   <tr><td>Instrument, Commercial, Tough examiner</td><td class="on">✓</td><td class="on">✓</td></tr>
+   <tr><td>Progress and ranks</td><td class="on">✓</td><td class="on">✓</td></tr>
+   <tr><td>Mock checkride, cross-country, weak-area drill</td><td>–</td><td class="on">✓</td></tr>
+   <tr><td>Countdown plan and PDF debrief</td><td>–</td><td class="on">✓</td></tr>
+   <tr><td>Price</td><td>$19</td><td><b>$49</b></td></tr></tbody></table>
+  <p class="lead" style="font-size:13px">Pay once, no subscription. Refundable within 6 days if you've used 15 or fewer questions. <a href="/refunds.html">Refund policy</a></p>
+  <button class="btn" type="button" id="whyBuy">Get Pro Plus for $49</button>
+ </div></div>
 <div class="sheet" id="pwSheet" hidden><div class="scrim" data-pwclose></div>
  <form class="panel" id="pwForm"><div class="sheethead"><b id="pwTitle">Set a password</b><button class="link" type="button" data-pwclose>Not now</button></div>
   <p class="tip" id="pwWhy">Set a password so you can sign in with your email and password instead of a code. On iPhone, save it to your Keychain and Face ID fills it in for you.</p>
@@ -710,8 +736,8 @@ $("code").addEventListener("input",()=>$("codemsg").textContent="");
 
 function paywall(kind){
   if(kind==="pro_only"||kind==="ready_only"){const r=kind==="ready_only";
-    const d=bubble("sys",r?"🔒 This exam mode is part of Checkride Ready: full mock checkride, cross-country scenario, weak-area drill, PDF debrief and a countdown plan, plus "+PACK+" questions. "+RPRICE+", one time.":"🔒 Instrument, Commercial and the Tough examiner are Pro. Upgrade for "+PACK+" questions, progress tracking and CFI sharing. "+PRICE+", one time.");
-    const a=document.createElement("button");a.className="btn";a.textContent=r?"Get Checkride Ready ("+RPRICE+")":"Upgrade to Pro ("+PRICE+")";a.onclick=()=>buy(r?"ready":"pro");d.appendChild(a);
+    const d=bubble("sys",r?"🔒 This exam mode is part of Pro Plus: full mock checkride, cross-country scenario, weak-area drill, PDF debrief and a countdown plan, plus "+PACK+" questions. "+RPRICE+", one time.":"🔒 Instrument, Commercial and the Tough examiner are Pro. Upgrade for "+PACK+" questions, progress tracking and CFI sharing. "+PRICE+", one time.");
+    const a=document.createElement("button");a.className="btn";a.textContent=r?"Get Pro Plus ("+RPRICE+")":"Upgrade to Pro ("+PRICE+")";a.onclick=()=>buy(r?"ready":"pro");d.appendChild(a);
     const b=document.createElement("button");b.className="btn ghost";b.textContent="Back to home";b.onclick=()=>$("exit").click();d.appendChild(b);return}
   const out=kind==="credits_out";
   const d=bubble("sys",out?"You’ve used all your questions. Buy "+PACK+" more for "+PRICE+". They’re added to your account.":(isPro()?"That’s your 10 free questions for today. Reload "+PACK+" Pro questions for "+PRICE+" to keep going.":"That’s your 10 free questions for today. Upgrade to Pro for "+PACK+" questions, progress tracking, and CFI sharing. "+PRICE+", one time."));
@@ -741,7 +767,7 @@ async function turn(){
       sc[m[1]]++;tally();const k=m[2].trim().toLowerCase().slice(0,40)||"general";(areas[k]=areas[k]||{correct:0,partial:0,wrong:0})[m[1]]++;lastSc={r:m[1],k}}
     last=j.text.replace(/\[\[SCORE:[^\]]*\]\]/g,"").trim();d.textContent=last;
     if(debriefPending&&!m){debriefPending=false;DEBRIEF=last;const pb=document.createElement("button");pb.className="chartchip";
-      pb.textContent=isReady()?"📄 Download PDF debrief":"🔒 PDF debrief (Checkride Ready)";pb.onclick=()=>isReady()?makePDF():buy("ready");d.appendChild(document.createElement("br"));d.appendChild(pb)}
+      pb.textContent=isReady()?"📄 Download PDF debrief":"🔒 PDF debrief (Pro Plus)";pb.onclick=()=>isReady()?makePDF():buy("ready");d.appendChild(document.createElement("br"));d.appendChild(pb)}
     if(j.chart){const cb=document.createElement("button");cb.className="chartchip";cb.textContent="View "+j.chart+" on the sectional";cb.onclick=()=>openChart(j.chart);d.appendChild(document.createElement("br"));d.appendChild(cb)}
     const q=last.match(/[^.!?]*\?/g);if(q)asked.push(q[q.length-1].trim().slice(0,120));
     TIER=j.tier||TIER;lastPro=j.pro||j.vt||null;if(j.tier==="paid"&&!ME)GUEST.credits=j.left;proUI();
@@ -781,7 +807,7 @@ const proLeft=()=>ME?ME.credits:GUEST.credits;
 function proUI(){const p=isPro();if(W&&W.pro!==p&&!$("tab-written").hidden)wLoad(true);document.querySelectorAll(".protag").forEach(t=>t.hidden=!p);$("offer").hidden=p;$("reload").hidden=!p;
   const n=proLeft();$("rlLeft").textContent=GUEST.master||(ME&&ME.admin)?"Owner account: unlimited questions.":ME&&ME.comp?"Pro is on for your account: unlimited questions.":n>0?"You have "+n+" questions left. Add 250 more anytime.":"You're out of Pro questions. Reload to keep practicing past the 10 free a day.";
   if(GUEST.master||(ME&&(ME.admin||ME.comp)))$("reload").hidden=true;leftLine();syncSeg();readyUI()}
-// ---------- Checkride Ready: modes, countdown plan, PDF debrief ----------
+// ---------- Pro Plus (internally "ready"): modes, countdown plan, PDF debrief ----------
 let DEBRIEF="";
 function readyUI(){const r=isReady();$("readyCard").classList.toggle("on",r);$("readyBuyBox").hidden=r;$("readyPrice").hidden=r;
   $("readyHead").textContent=r?"Your checkride prep tools":"Prep like it's checkride day";
@@ -948,6 +974,9 @@ async function pwPrompt(force){if(!SBC)return;const {data}=await SBC.auth.getUse
   const md=u.user_metadata||{},has=!!md.pw;$("pwset").hidden=false;$("pwsetT").textContent=has?"Change password":"Set a password";$("pwUser").value=u.email||"";
   if(!force){if(has)return;let last=0;try{last=+localStorage.getItem("dpe_pwask")||0}catch(e){}if(Date.now()-last<7*864e5)return}
   $("pwTitle").textContent=has?"Change password":"Set a password";$("pwWhy").hidden=has;$("pw1").value=$("pw2").value="";$("pwMsg").textContent="";$("pwSheet").hidden=false}
+$("whyPlus").onclick=()=>{$("whySheet").hidden=false;$("whyBuy").focus()};
+document.querySelectorAll("[data-whyclose]").forEach(b=>b.onclick=()=>$("whySheet").hidden=true);
+$("whyBuy").onclick=()=>{$("whySheet").hidden=true;buy("ready")};
 document.querySelectorAll("[data-pwclose]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("dpe_pwask",String(Date.now()))}catch(e){}$("pwSheet").hidden=true});
 $("pwset").onclick=e=>{e.preventDefault();pwPrompt(true)};
 $("pwForm").onsubmit=async e=>{e.preventDefault();const a=$("pw1").value,b=$("pw2").value;

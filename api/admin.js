@@ -3,7 +3,7 @@
 // POST { action, ... }:
 //   badge { email, badge }        set or remove a tag (empty badge removes it)
 //   credits { code, delta }       add or take away questions on an access code
-//   ready { code, on }            turn Checkride Ready on or off
+//   ready { code, on }            turn Pro Plus on or off
 //   cfi { id, on }                make an account a CFI (gets a CFI code) or remove CFI access
 //   resetFree { id }              give back today's 10 free questions
 //   comp { id, on, days, note }    give an account Pro for free (days 0 = no end date) or take it away
@@ -67,7 +67,7 @@ module.exports = async (req, res) => {
       }
       if (a === "gift") {
         const credits = Math.max(0, Math.min(5000, parseInt(b.credits, 10) || 0));
-        if (!credits && !b.ready) return res.status(400).json({ error: "Give it some questions or Checkride Ready." });
+        if (!credits && !b.ready) return res.status(400).json({ error: "Give it some questions or Pro Plus." });
         const code = L.derive("gift:" + crypto.randomBytes(12).toString("hex"));
         await L.rd("SET", "c:" + code, String(credits));
         if (b.ready) await L.rd("SET", "rdy:" + code, "1");

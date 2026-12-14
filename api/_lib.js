@@ -56,7 +56,7 @@ async function fulfill(sid) {
       method: "POST",
       headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "content-type": "application/json" },
       body: JSON.stringify({ from: process.env.RESEND_FROM, reply_to: process.env.SUPPORT_EMAIL || "support@chatdpe.io", to: email, subject: "Your Chat DPE access code",
-        text: `Thanks for your purchase!\n\nYour access code: ${code}\n\n${PER} questions were added${tier === "ready" ? ", and Checkride Ready is unlocked (mock checkride, cross-country scenario, weak-area drill, PDF debrief and countdown plan)" : ""}. Open Chat DPE, paste the code on the home screen, and start your mock oral. When you run out, buy more with the same code and they stack.\n\nStudy tool only.` })
+        text: `Thanks for your purchase!\n\nYour access code: ${code}\n\n${PER} questions were added${tier === "ready" ? ", and Pro Plus is unlocked (mock checkride, cross-country scenario, weak-area drill, PDF debrief and countdown plan)" : ""}. Open Chat DPE, paste the code on the home screen, and start your mock oral. When you run out, buy more with the same code and they stack.\n\nStudy tool only.` })
     }).catch(() => {});
   }
   if (added && sbOn()) {
@@ -134,7 +134,7 @@ const proOk = async (t, chars) => {
   try { const used = await rd("INCRBY", "pt:" + sig, String(chars)); if (used <= chars) await rd("EXPIRE", "pt:" + sig, "300"); return used <= 2 * +max + 50 ? kind || "pro" : false; } // 2x: replay or a browser asking twice
   catch (e) { return false; }
 };
-// Checkride Ready: a one-time upgrade, stored on the access code (Redis "rdy:<code>"). The owner always has it.
+// Pro Plus: a one-time upgrade, stored on the access code (Redis "rdy:<code>"). The owner always has it.
 const readyCode = async code => { const c = norm(code); if (isMaster(c)) return true; if (!FMT.test(c)) return false; try { return (await rd("GET", "rdy:" + c)) === "1"; } catch (e) { return false; } };
 const readyUser = async u => {
   if (!u) return false; if (isAdmin(u)) return true;
@@ -142,7 +142,7 @@ const readyUser = async u => {
 };
 // Comped Pro: the owner can switch Pro on for any account from the admin page, free.
 // Stored in Redis "comp:<user id>" as JSON { note, at, until }. An end date makes the key expire on its own.
-// Comped accounts get every Pro feature and unlimited questions (no questions are used up). Checkride Ready stays its own switch.
+// Comped accounts get every Pro feature and unlimited questions (no questions are used up). Pro Plus stays its own switch.
 const compInfo = async id => { if (!id) return null; try { const v = await rd("GET", "comp:" + id); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
 const compOn = async u => !!(u && u.id && await compInfo(u.id));
 const compReq = async req => { try { return await compOn(await getUser(req)); } catch (e) { return false; } };

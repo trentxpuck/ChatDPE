@@ -83,7 +83,7 @@ input,select{font:inherit;color:var(--ink);background:var(--panel2);border:0;bor
   <h2>Gift codes</h2>
   <div class="card">
     <p class="tip">Make a code to give away (CFIs, giveaways, TikTok). They paste it under Account → Add an old access code, or on the home page as a guest.</p>
-    <div class="row"><input id="gQ" type="number" inputmode="numeric" min="0" max="5000" value="250" placeholder="Questions"><label class="sw" style="flex:0 0 auto"><span style="font-size:14px">Checkride Ready</span><input type="checkbox" id="gR"><i></i></label></div>
+    <div class="row"><input id="gQ" type="number" inputmode="numeric" min="0" max="5000" value="250" placeholder="Questions"><label class="sw" style="flex:0 0 auto"><span style="font-size:14px">Pro Plus</span><input type="checkbox" id="gR"><i></i></label></div>
     <input id="gNote" placeholder="Note (who it's for)" maxlength="60">
     <button class="btn" id="gMake">Make gift code</button>
     <p class="msg" id="gMsg"></p>
@@ -129,7 +129,7 @@ function openUser(i){OPEN=i;const u=USERS[i],t=tagOf(u)||"",acc=u.answers?Math.r
     <button class="btn g" id="frReset">Reset today's 10 free questions</button></div>
   <div class="sec"><label class="sw"><span><b>Free Pro</b><br><small class="tip">${u.comp?(u.comp.until?"On until "+day(u.comp.until):"On, no end date")+(u.comp.note?" · "+esc(u.comp.note):""):"Every Pro feature and unlimited questions, on the house"}</small></span><input type="checkbox" id="compT" ${u.comp?"checked":""} ${u.id?"":"disabled"}><i></i></label>
     ${u.comp?"":`<div class="row"><select id="compD"><option value="0">No end date</option><option value="7">1 week</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select><input id="compN" maxlength="60" placeholder="Why (CFI, friend, tester…)"></div>`}</div>
-  <div class="sec"><label class="sw"><span><b>Checkride Ready</b><br><small class="tip">Mock checkride, cross-country, drill, PDF debrief, countdown</small></span><input type="checkbox" id="rdyT" ${u.ready?"checked":""}><i></i></label></div>
+  <div class="sec"><label class="sw"><span><b>Pro Plus</b><br><small class="tip">Mock checkride, cross-country, drill, PDF debrief, countdown</small></span><input type="checkbox" id="rdyT" ${u.ready?"checked":""}><i></i></label></div>
   <div class="sec"><label class="sw"><span><b>CFI Hub</b><br><small class="tip">${u.isCfi&&u.cfiCode?"CFI code "+esc(u.cfiCode):"Lets them see students who share with them"}</small></span><input type="checkbox" id="cfiT" ${u.isCfi?"checked":""}><i></i></label></div>
   <div class="sec"><h3>Tag</h3><div class="row"><input id="tagIn" maxlength="24" placeholder="Like 🦅 EAGLE DRIVER" value="${esc(t)}"><button class="btn sm" id="tagGo">Save</button></div>${t?'<button class="btn g" id="tagDel">Remove tag</button>':""}</div>
   <p class="mono">Access code: ${esc(u.code||"none yet")}</p>
@@ -149,7 +149,7 @@ document.addEventListener("click",e=>{
     return run(async()=>{await act({action:"delete",id:u.id});USERS.splice(OPEN,1);$("uSheet").hidden=true;OPEN=null},"Account deleted")}});
 document.addEventListener("change",e=>{const u=OPEN!=null?USERS[OPEN]:null;if(!u)return;
   if(e.target.id==="compT"){const on=e.target.checked;run(async()=>{u.comp=(await act({action:"comp",id:u.id,on,days:on?$("compD").value:0,note:on?$("compN").value:""})).comp},on?"Free Pro on":"Free Pro off")}
-  if(e.target.id==="rdyT"){const on=e.target.checked;run(async()=>{await act({action:"ready",code:u.code,on});u.ready=on},on?"Checkride Ready on":"Checkride Ready off")}
+  if(e.target.id==="rdyT"){const on=e.target.checked;run(async()=>{await act({action:"ready",code:u.code,on});u.ready=on},on?"Pro Plus on":"Pro Plus off")}
   if(e.target.id==="cfiT"){const on=e.target.checked;run(async()=>{const j=await act({action:"cfi",id:u.id,on});u.isCfi=j.isCfi;if(j.cfiCode)u.cfiCode=j.cfiCode},on?"CFI Hub on":"CFI Hub off")}});
 $("q").oninput=draw;
 document.querySelectorAll("#filt button").forEach(b=>b.onclick=()=>{FILT=b.dataset.f;document.querySelectorAll("#filt button").forEach(x=>x.classList.toggle("on",x===b));draw()});

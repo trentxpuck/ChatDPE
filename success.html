@@ -25,7 +25,7 @@ const $=id=>document.getElementById(id);
     let r,j;for(let i=0;i<4;i++){r=await fetch("/api/redeem?session_id="+encodeURIComponent(sid));j=await r.json();if(r.status!==402)break;await new Promise(o=>setTimeout(o,2000))}
     if(!r.ok)throw new Error(j.error||"Error");
     try{localStorage.setItem("dpe_code",j.code)}catch(e){}
-    $("msg").textContent="You’re in! You have "+j.credits+" questions left"+(j.ready?" and Checkride Ready is unlocked":"")+"."+(j.email?" A copy of your code is also on its way to "+j.email+" if email is set up.":"");
+    $("msg").textContent="You’re in! You have "+j.credits+" questions left"+(j.ready?" and Pro Plus is unlocked":"")+"."+(j.email?" A copy of your code is also on its way to "+j.email+" if email is set up.":"");
     $("code").textContent=j.code;$("code").hidden=false;$("note").hidden=false;$("copy").hidden=false;
     $("go").href="/?code="+encodeURIComponent(j.code);$("go").hidden=false;
     $("copy").onclick=()=>{navigator.clipboard.writeText(j.code).then(()=>$("copy").textContent="Copied")};

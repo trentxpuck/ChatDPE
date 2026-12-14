@@ -104,7 +104,7 @@ module.exports = async (req, res) => {
   const comp = !master && userP ? await L.compOn(await userP) : false; // comped Pro from the admin page: unlimited, nothing charged
   let left = null, tier = master ? "master" : comp ? "paid" : "free", charged = false, trialKey = null;
   // Paywalls (checked before any question is used): Instrument, Commercial and the Tough examiner are Pro;
-  // the mock checkride, cross-country scenario and weak-area drill are Checkride Ready.
+  // the mock checkride, cross-country scenario and weak-area drill are Pro Plus.
   const XM = { mock: 1, xc: 1, drill: 1 }, xm = XM[xmode] ? xmode : null;
   const wantsPro = (cert && cert !== "private") || level === "tough";
   if (!master && (wantsPro || xm)) {
