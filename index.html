@@ -246,6 +246,11 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
 .newacct{margin:0 0 14px;padding:14px 16px;border-radius:22px;background:linear-gradient(135deg,rgba(255,176,32,.16),rgba(255,154,26,.06));border:1px solid rgba(255,176,32,.45);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .newacct[hidden]{display:none}.newacct span{font-size:17px;font-weight:700}.newacct .btn{width:100%;background:linear-gradient(135deg,#ffc24a,#ff9a1a);color:#1a1200;font-weight:700}.newacct small{color:var(--mute);font-size:13px}
 #authSeg button[data-a=up]:not(.on){color:#ffc24a}
+footer{position:relative}
+#cd{position:absolute;top:2px;right:16px;width:36px;height:36px;z-index:3;display:grid;place-items:center;pointer-events:none;animation:cdin .2s ease-out}#cd[hidden]{display:none}
+#cd svg{position:absolute;inset:0;transform:rotate(-90deg)}#cd circle{fill:rgba(0,0,0,.78);stroke:rgba(255,255,255,.18);stroke-width:3}
+#cd #cdArc{fill:none;stroke:#fff;stroke-linecap:round;stroke-dasharray:94.25;transition:stroke-dashoffset .2s linear}#cd b{position:relative;color:#fff;font-size:15px;font-variant-numeric:tabular-nums}
+@keyframes cdin{from{transform:scale(.6);opacity:0}}
 </style></head><body>
 <div class="ld" id="appLd" hidden aria-live="polite"><div><div class="stage sc-rw"><div class="rw"></div><div class="pl"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="#1a1200" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div></div><div class="it"><b id="appLdT">Preflight check…</b><small id="appLdS">Getting ChatDPE ready</small></div></div></div>
 <div class="ld" id="xLd" hidden aria-live="polite" role="status"><div><div class="kick" id="xLdK">Checkride brief</div><div class="stage" id="xLdSc"></div><div class="it"><b id="xLdT"></b><small id="xLdS"></small></div><span class="chip" id="xLdC"></span></div><button class="skip" id="xLdX">Tap to skip</button></div>
@@ -487,7 +492,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
     <label><input type="checkbox" id="auto" checked> Auto-send when I pause</label>
     <label>Examiner<select id="gender" style="padding:3px 6px;font-size:13px"><option value="m">Male</option><option value="f">Female</option></select></label>
     <button class="btn ghost" id="chartBtn">🗺 Sectional</button><button class="btn ghost" id="repeat">🔁 Repeat</button><button class="btn ghost" id="exit">🚪 Exit exam</button><button class="btn ghost" id="bug2">🐞 Report a bug</button></div>
-  <footer><button id="mic">🎤 Respond</button><input id="txt" placeholder="Or type your answer…" autocomplete="off"><button class="btn" id="send">Send</button></footer>
+  <footer><span id="cd" hidden aria-live="polite" title="Sending when the countdown ends. Keep talking to cancel."><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle id="cdArc" cx="18" cy="18" r="15"/></svg><b id="cdN">3</b></span><button id="mic">🎤 Respond</button><input id="txt" placeholder="Or type your answer…" autocomplete="off"><button class="btn" id="send">Send</button></footer>
 </section>
 <div class="sheet" id="pwSheet" hidden><div class="scrim" data-pwclose></div>
  <form class="panel" id="pwForm"><div class="sheethead"><b id="pwTitle">Set a password</b><button class="link" type="button" data-pwclose>Not now</button></div>
@@ -1211,12 +1216,15 @@ async function toWav(blob){const ac=new(window.AudioContext||window.webkitAudioC
   const oc=new OfflineAudioContext(1,Math.max(1,Math.ceil(buf.duration*16000)),16000),src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start();
   const out=await oc.startRendering();return{blob:wavBlob(out.getChannelData(0),16000),secs:buf.duration}}
 let mr=null,chunks=[],stream=null,ctx=null,silenceT=null,capT=null;
+const SEND_AFTER=5000,CD_FROM=3000; // auto-send after 5 s of quiet; the countdown circle shows for the last 3 s
+function cdShow(quietMs){const left=SEND_AFTER-quietMs;if(quietMs<SEND_AFTER-CD_FROM||left<=0){$("cd").hidden=true;return}
+  $("cd").hidden=false;$("cdN").textContent=Math.ceil(left/1000);$("cdArc").style.strokeDashoffset=94.25*(1-left/CD_FROM)}
 async function startServerMic(){
   stream=await navigator.mediaDevices.getUserMedia({audio:true});
   const type=MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":(MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":"");
   mr=new MediaRecorder(stream,type?{mimeType:type}:{});chunks=[];
   mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  mr.onstop=async()=>{clearInterval(silenceT);clearTimeout(capT);stream.getTracks().forEach(t=>t.stop());if(ctx){ctx.close();ctx=null}
+  mr.onstop=async()=>{clearInterval(silenceT);$("cd").hidden=true;clearTimeout(capT);stream.getTracks().forEach(t=>t.stop());if(ctx){ctx.close();ctx=null}
     setListening(false);status("Transcribing…");
     const raw=new Blob(chunks,{type:mr.mimeType||"audio/webm"});
     if(raw.size<1500){status("");bubble("sys","Didn’t hear anything. Try again.");return}
@@ -1230,7 +1238,8 @@ async function startServerMic(){
   if($("auto").checked){ctx=new(window.AudioContext||window.webkitAudioContext)();ctx.resume();const an=ctx.createAnalyser();ctx.createMediaStreamSource(stream).connect(an);
     const buf=new Uint8Array(an.fftSize);let spoke=false,quiet=0;
     silenceT=setInterval(()=>{an.getByteTimeDomainData(buf);let s=0;for(const v of buf)s+=Math.abs(v-128);const l=s/buf.length;
-      if(l>3){spoke=true;quiet=0}else if(spoke&&++quiet>26&&mr.state==="recording")mr.stop()},120)}
+      if(l>3){spoke=true;quiet=0}else if(spoke)quiet++;
+      cdShow(spoke?quiet*120:0);if(spoke&&quiet*120>=SEND_AFTER&&mr.state==="recording"){$("cd").hidden=true;mr.stop()}},120)}
   clearTimeout(capT);capT=setTimeout(()=>{if(mr&&mr.state==="recording")mr.stop()},80000)}
 $("mic").onclick=()=>{
   stopAudio();
@@ -1239,10 +1248,11 @@ $("mic").onclick=()=>{
     startServerMic().catch(()=>{setListening(false);bubble("sys","Mic is blocked. Click the lock icon in the address bar and allow the microphone.")});return}
   if(!SR){bubble("sys","Voice input needs Chrome or Safari. Type instead.");$("txt").focus();return}
   if(listening){rec.stop();return}
-  rec=new SR();rec.lang="en-US";rec.interimResults=true;rec.continuous=!$("auto").checked;$("txt").value="";
-  rec.onresult=e=>{let s="";for(let i=0;i<e.results.length;i++)s+=e.results[i][0].transcript;$("txt").value=s};
+  rec=new SR();rec.lang="en-US";rec.interimResults=true;rec.continuous=true;$("txt").value="";let lastHeard=0;clearInterval(silenceT);
+  if($("auto").checked)silenceT=setInterval(()=>{const q=lastHeard?Date.now()-lastHeard:0;cdShow(q);if(lastHeard&&q>=SEND_AFTER){clearInterval(silenceT);$("cd").hidden=true;try{rec.stop()}catch(e){}}},120);
+  rec.onresult=e=>{lastHeard=Date.now();let s="";for(let i=0;i<e.results.length;i++)s+=e.results[i][0].transcript;$("txt").value=s};
   rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")bubble("sys","Mic is blocked. Allow microphone for this site in your browser settings.");else if(e.error!=="no-speech"&&e.error!=="aborted")bubble("sys","Mic error: "+e.error)};
-  rec.onend=()=>{setListening(false);const t=$("txt").value.trim();if(t)send(t)};
+  rec.onend=()=>{clearInterval(silenceT);$("cd").hidden=true;setListening(false);const t=$("txt").value.trim();if(t)send(t)};
   try{rec.start();setListening(true)}catch(e){bubble("sys","Couldn’t start the mic. Try again.")}};
 function openBug(e){if(e)e.preventDefault();$("bstat").textContent="";$("bug").hidden=false;$("bmsg").focus()}
 $("bug1").onclick=openBug;$("bug2").onclick=openBug;$("bcancel").onclick=()=>{$("bug").hidden=true};
