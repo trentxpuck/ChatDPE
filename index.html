@@ -208,7 +208,45 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
 .wrow{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}.wrow b{color:var(--ink)}
 .rm{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute)}.rr{font-weight:700;padding:2px 8px;border-radius:8px;background:#1c1c1e}
 @media(max-width:420px){.tabbar{padding-left:2px;padding-right:2px}.tabbar button{font-size:10px;letter-spacing:-.01em}}
+
+/* ---------- Loading screens: app entry and exam start ---------- */
+.ld{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(900px 600px at 50% 40%,#14284a 0%,#05080f 75%);transition:opacity .5s;color:#fff;padding:24px;text-align:center}
+.ld.out{opacity:0;pointer-events:none}.ld[hidden]{display:none}
+.ld .stage{position:relative;width:min(460px,88vw);height:190px;margin:0 auto;overflow:hidden}
+.ld .pl{position:absolute;width:68px;height:68px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(135deg,#ffc24a,#ff9a1a);box-shadow:0 10px 40px rgba(255,176,32,.35)}
+.ld .it b{display:block;font-size:25px;letter-spacing:-.01em;margin-top:4px}.ld .it b span{color:#ffb020}
+.ld .it small{display:block;color:#9fb0c7;font-size:14.5px;min-height:20px;margin-top:6px;transition:opacity .3s}
+.ld .kick{color:#6f8099;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.ld .chip{display:inline-block;margin-top:14px;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;background:rgba(255,176,32,.12);color:#ffc24a;border:1px solid rgba(255,176,32,.35)}
+.ld .chip.friendly{background:rgba(61,220,151,.1);color:#7dffb4;border-color:rgba(61,220,151,.35)}.ld .chip.tough{background:rgba(255,90,77,.12);color:#ff8a80;border-color:rgba(255,90,77,.4)}
+.ld .skip{all:unset;cursor:pointer;position:absolute;bottom:calc(22px + env(safe-area-inset-bottom));left:0;right:0;color:#6f8099;font-size:13px}
+/* runway (app entry and Private) */
+.sc-rw .rw{position:absolute;left:0;right:0;bottom:44px;height:4px;background:repeating-linear-gradient(90deg,#ffb020 0 26px,transparent 26px 56px);opacity:.55;animation:ldrw .5s linear infinite}
+.sc-rw .pl{left:50%;bottom:50px;margin-left:-34px;animation:ldbob 1.2s ease-in-out infinite}.sc-rw .pl svg{transform:rotate(90deg)}
+@keyframes ldrw{to{background-position:-56px 0}}@keyframes ldbob{50%{transform:translateY(-6px)}}
+.ld.go .sc-rw .pl{animation:ldclimb 1s cubic-bezier(.5,0,.75,.4) forwards}
+@keyframes ldclimb{25%{transform:translateX(30px) rotate(-6deg)}100%{transform:translate(420px,-190px) rotate(-24deg)}}
+/* instrument: clouds and an ILS needle centering up */
+.sc-ifr .cl{position:absolute;width:160px;height:46px;border-radius:50%;background:rgba(200,215,235,.13);filter:blur(10px);animation:ldcl 5s linear infinite}
+.sc-ifr .cl:nth-child(2){top:110px;width:220px;animation-duration:7s;animation-delay:-3s}.sc-ifr .cl:nth-child(3){top:20px;width:130px;animation-duration:6s;animation-delay:-1.5s}
+@keyframes ldcl{from{transform:translateX(480px)}to{transform:translateX(-240px)}}
+.sc-ifr .ils{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:3px solid #2b3d5a;background:#0b1424;box-shadow:inset 0 0 30px rgba(0,0,0,.6)}
+.sc-ifr .ils i{position:absolute;background:#ffb020;border-radius:2px;box-shadow:0 0 8px rgba(255,176,32,.6)}
+.sc-ifr .ils .loc{left:50%;top:18px;bottom:18px;width:4px;margin-left:-2px;animation:ldloc 2.4s ease-in-out infinite alternate}
+.sc-ifr .ils .gs{top:50%;left:18px;right:18px;height:4px;margin-top:-2px;animation:ldgs 2.4s ease-in-out infinite alternate}
+.sc-ifr .ils .dot{left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:none;border:2px solid #4a6185;box-shadow:none}
+@keyframes ldloc{from{transform:translateX(34px)}to{transform:translateX(0)}}@keyframes ldgs{from{transform:translateY(-28px)}to{transform:translateY(0)}}
+/* commercial: turns around a point */
+.sc-com .pt{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#ffb020;box-shadow:0 0 0 6px rgba(255,176,32,.15),0 0 0 14px rgba(255,176,32,.06)}
+.sc-com .ring{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px;border-radius:50%;border:2px dashed rgba(255,176,32,.25)}
+.sc-com .orb{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px;animation:ldorb 3s linear infinite}
+.sc-com .pl{left:50%;top:0;width:48px;height:48px;margin:-24px;border-radius:14px}.sc-com .pl svg{width:30px;height:30px;transform:rotate(90deg)}
+@keyframes ldorb{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ld *{animation:none!important}}
 </style></head><body>
+<div class="ld" id="appLd" hidden aria-live="polite"><div><div class="stage sc-rw"><div class="rw"></div><div class="pl"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="#1a1200" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div></div><div class="it"><b id="appLdT">Preflight check…</b><small id="appLdS">Getting ChatDPE ready</small></div></div></div>
+<div class="ld" id="xLd" hidden aria-live="polite" role="status"><div><div class="kick" id="xLdK">Checkride brief</div><div class="stage" id="xLdSc"></div><div class="it"><b id="xLdT"></b><small id="xLdS"></small></div><span class="chip" id="xLdC"></span></div><button class="skip" id="xLdX">Tap to skip</button></div>
+
 <section id="signin" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
   <h2>Sign in to start your <b>oral</b>.</h2>
@@ -604,9 +642,9 @@ function summary(){
 async function turn(){
   busy=true;setUI();const d=bubble("ex","…");
   try{const r=await api("/api/chat",{...cfg,messages:turns.slice(-13),summary:summary(),wrongs:sc.wrong});let j;try{j=await r.json()}catch(e){j={error:"retry"}}
-    if(r.status===402){d.remove();turns.pop();active=false;busy=false;setUI();return paywall(j.error)}
+    if(r.status===402){examLoaderDone();d.remove();turns.pop();active=false;busy=false;setUI();return paywall(j.error)}
     if(!r.ok||!j.text)throw new Error(j.error||"retry");
-    turns.push({role:"assistant",content:j.text});
+    turns.push({role:"assistant",content:j.text});examLoaderDone();
     const m=j.text.match(/\[\[SCORE:(\w+)\|AREA:([^\]|]*)(?:\|TASK:([^\]|]*))?(\|REGRADE:yes)?\]\]/);
     const rg=m&&m[4]&&lastSc;
     if(m&&m[3]&&!rg){const tk=m[3].trim().toUpperCase().replace(/[^IVX.A-H]/g,"").slice(0,8);if(tk)tasks[tk]=(tasks[tk]||0)+1}
@@ -635,7 +673,7 @@ async function turn(){
     // Tough mode: 7 wrong answers fails the oral.
     if(cfg.level==="tough"&&sc.wrong>=7){active=false;const f=bubble("sys","Oral failed: 7 wrong answers. Review your weak areas and try again.");
       const nb=document.createElement("button");nb.className="btn";nb.textContent="Start a new exam";nb.onclick=()=>$("exit").click();f.appendChild(nb)}}
-  catch(e){
+  catch(e){examLoaderDone();
     // Keep the student's answer and offer a retry. Failed tries don't use up a question.
     d.className="b sys";d.textContent=e.message==="retry"?"The examiner lost connection. Your answer was saved.":"⚠ "+e.message;
     const b=document.createElement("button");b.className="btn";b.textContent="Try again";retryBox=d;
@@ -1104,6 +1142,45 @@ setInterval(async()=>{if(SBC){const {data}=await SBC.auth.getSession();if(data.s
 $("lockbuy").onclick=e=>{e.preventDefault();buy()};
 var XNAME={mock:"Full mock checkride",xc:"Cross-country scenario",drill:"Weak-area drill"};
 var weakAreas=()=>PROG&&PROG.areas?PROG.areas.filter(a=>a.answered).sort((a,b)=>a.pct-b.pct).slice(0,3).map(a=>a.name):[];
+
+// ---------- Loading screens ----------
+const PLSVG=document.querySelector("#appLd .pl").innerHTML;
+const ldOut=(el,ms)=>{el.classList.add("go");setTimeout(()=>el.classList.add("out"),ms||700);setTimeout(()=>{el.hidden=true;el.classList.remove("go","out")},(ms||700)+550)};
+// App entry: once per visit, until the app (and your account) has loaded.
+(()=>{let seen=false;try{seen=sessionStorage.getItem("dpe_intro")==="1";sessionStorage.setItem("dpe_intro","1")}catch(e){}
+  if(seen)return;const el=$("appLd"),t0=Date.now();el.hidden=false;
+  const h=new Date().getHours(),greet=h<12?"Good morning":h<18?"Good afternoon":"Good evening";
+  const iv=setInterval(()=>{const dt=Date.now()-t0,shown=!$("home").hidden||!$("signin").hidden||!$("exam").hidden;
+    if(dt<1500||(!shown&&dt<6500)||(TOKEN&&!ME&&dt<3800))return;clearInterval(iv);
+    const first=ME&&ME.name?String(ME.name).trim().split(/\s+/)[0]:"";
+    if(first){$("appLdT").textContent="";$("appLdT").append(greet+", ");const sp=document.createElement("span");sp.textContent=first;$("appLdT").append(sp)}else $("appLdT").textContent="Cleared for takeoff";
+    $("appLdS").textContent=first?"Ready for some practice?":"Practice your checkride oral out loud, at home.";
+    setTimeout(()=>ldOut(el),900)},150)})();
+// Exam start: a brief tailored to the checkride, mode, examiner, aircraft and airport, until the examiner's first question is in.
+const CERTN={private:"Private Pilot",instrument:"Instrument Rating",commercial:"Commercial Pilot"};
+const SCENE={private:'<div class="stage sc-rw"><div class="rw"></div><div class="pl">'+PLSVG+'</div></div>',
+  instrument:'<div class="stage sc-ifr"><div class="cl" style="top:60px"></div><div class="cl"></div><div class="cl"></div><div class="ils"><i class="dot"></i><i class="loc"></i><i class="gs"></i></div></div>',
+  commercial:'<div class="stage sc-com"><div class="ring"></div><div class="pt"></div><div class="orb"><div class="pl">'+PLSVG+'</div></div></div>'};
+let xLdIv=null,xLdT0=0;
+function examLoader(xm){const el=$("xLd"),c=cfg.cert in CERTN?cfg.cert:"private",pl=$("aircraft").selectedOptions[0].text.replace(/\s*\(.*\)$/,""),ap=(cfg.airport||"").split(" ")[0].toUpperCase();
+  $("xLdSc").outerHTML=SCENE[c].replace('class="stage','id="xLdSc" class="stage');
+  $("xLdK").textContent=xm?CERTN[c]+" · checkride brief":"Checkride brief";
+  $("xLdT").textContent=xm?XNAME[xm]:CERTN[c]+" oral";
+  const L={private:["Pulling the Private Pilot ACS…","Opening the "+pl+" POH…",ap?"Checking the weather at "+ap+"…":"Checking the weather…","Your examiner is reviewing your logbook…"],
+    instrument:["Pulling the Instrument Rating ACS…",ap?"Loading approach plates for "+ap+"…":"Loading approach plates…","Checking your IFR currency…","Briefing the "+pl+" avionics…"],
+    commercial:["Pulling the Commercial Pilot ACS…","Reviewing commercial privileges and limitations…","Running "+pl+" performance numbers…","Your examiner is setting up the scenario…"]}[c].slice();
+  if(xm==="mock")L.unshift("Start to finish, just like the real thing.");
+  if(xm==="xc")L.unshift(ap?"Planning a cross-country out of "+ap+"…":"Planning your cross-country…");
+  if(xm==="drill")L.unshift(cfg.weak&&cfg.weak.length?"Targeting your weak spots: "+cfg.weak.slice(0,2).join(" and ")+"…":"Targeting your weak areas…");
+  if(!xm&&cfg.qmode==="review")L.unshift("Pulling questions you missed…");
+  if(!xm&&cfg.area&&cfg.area!=="all")L.unshift("Focusing on "+$("area").selectedOptions[0].text+"…");
+  const lv=cfg.level||"standard";$("xLdC").className="chip "+lv;
+  $("xLdC").textContent=lv==="friendly"?"Friendly examiner · hints on":lv==="tough"?"Tough examiner · no hints · 7 misses fails":"Standard examiner";
+  let i=0;$("xLdS").textContent=L[0];clearInterval(xLdIv);xLdIv=setInterval(()=>{i=(i+1)%L.length;const s=$("xLdS");s.style.opacity=0;setTimeout(()=>{s.textContent=L[i];s.style.opacity=1},300)},1400);
+  el.classList.remove("go","out");el.hidden=false;xLdT0=Date.now()}
+function examLoaderDone(){const el=$("xLd");if(el.hidden||el.classList.contains("out"))return;const wait=Math.max(0,2200-(Date.now()-xLdT0));
+  setTimeout(()=>{clearInterval(xLdIv);ldOut(el)},wait)}
+$("xLdX").onclick=()=>{xLdT0=0;examLoaderDone()};
 $("start").onclick=()=>startExam(null);
 function startExam(xm){localStorage.setItem("dpe_code",$("code").value);
   if(!isPro()&&($("cert").value!=="private"||$("level").value==="tough")){if(!xm||!isReady()){tab("practice");view("home");lockMsg($("level").value==="tough"?"The Tough examiner is Pro.":"Instrument and Commercial are Pro.");$("lockhint").scrollIntoView({behavior:"smooth",block:"center"});return}}
@@ -1113,6 +1190,7 @@ function startExam(xm){localStorage.setItem("dpe_code",$("code").value);
   try{localStorage.setItem("dpe_setup",JSON.stringify({plane:cfg.plane,airport:cfg.airport,gender:$("gender").value,cert:cfg.cert,level:cfg.level,area:cfg.area,qmode:cfg.qmode}))}catch(e){}
   if(!ME&&SBC)setTimeout(()=>bubble("sys","Guest mode: this exam won't count toward your rank. Sign in to save your progress."),50);
   turns=[{role:"user",content:"Begin the exam now."}];TIER="free";nudged=false;hadSample=proHello=upsold=false;lastPro=null;$("pro").hidden=true;sc={correct:0,partial:0,wrong:0};areas={};lastSc=null;asked=[];tasks={};retryBox=null;tally();active=true;log.innerHTML="";
+  examLoader(xm);setTimeout(examLoaderDone,15000);
   unlock();view("exam");bubble("sys",[xm?XNAME[xm]:"",$("cert").selectedOptions[0].text,$("aircraft").selectedOptions[0].text,cfg.airport.split(" ")[0],$("area").value,$("level").value].filter(Boolean).join(" | "));turn()}
 $("exit").onclick=()=>{stopAudio();try{if(mr&&mr.state==="recording")mr.stop();else if(listening)rec.stop()}catch(e){}active=false;view("home");if(TOKEN)loadMe()};
 $("send").onclick=()=>send($("txt").value);
