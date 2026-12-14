@@ -260,6 +260,7 @@ body.boot #progLoad{display:flex!important}
 .spin{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--acc,#ffb020);animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .spd{display:inline-flex;align-items:center;gap:2px;background:var(--panel2,#2c2c2e);border-radius:99px;padding:2px}.spd button{border:0;background:none;color:var(--ink);width:30px;height:28px;border-radius:99px;font-size:18px;cursor:pointer;touch-action:manipulation}.spd button:disabled{opacity:.3}.spd b{min-width:84px;color:var(--ink);text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
 .exitbtn{background:linear-gradient(135deg,#ffcc5c,#ff9a1a)!important;color:#1a1200!important;font-weight:800!important;border:0!important;box-shadow:0 4px 16px rgba(255,170,30,.35)}
+#exam .top{flex-wrap:wrap}.xbar{order:3;flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute)}.xbar label{display:flex;align-items:center;gap:6px}.xbar .spd b{min-width:70px}.xbar .spd button{width:28px}
 </style></head><body class="boot">
 <div class="ld" id="appLd" hidden aria-live="polite"><div><div class="stage sc-rw"><div class="rw"></div><div class="pl"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="#1a1200" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div></div><div class="it"><b id="appLdT">Preflight check…</b><small id="appLdS">Getting ChatDPE ready</small></div></div></div>
 <div class="ld" id="xLd" hidden aria-live="polite" role="status"><div><div class="kick" id="xLdK">Checkride brief</div><div class="stage" id="xLdSc"></div><div class="it"><b id="xLdT"></b><small id="xLdS"></small></div><span class="chip" id="xLdC"></span></div><button class="skip" id="xLdX">Tap to skip</button></div>
@@ -496,13 +497,14 @@ body.boot #progLoad{display:flex!important}
 </section>
 <section id="exam" hidden>
   <div class="top"><div class="logo" id="homeBtn" role="button" tabindex="0" title="Back to home" style="cursor:pointer"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em><b class="protag" hidden>PRO</b></div>
-    <span class="chip" id="score"><span class="s-ok">✓ 0</span><span class="s-mid">~ 0</span><span class="s-bad">✗ 0</span></span><span class="chip" id="pro" hidden style="color:var(--acc)"></span><span class="chip" id="left" hidden></span><button class="btn endbtn exitbtn" id="exit">🚪 Exit exam</button></div>
+    <span class="chip" id="score"><span class="s-ok">✓ 0</span><span class="s-mid">~ 0</span><span class="s-bad">✗ 0</span></span><span class="chip" id="pro" hidden style="color:var(--acc)"></span><span class="chip" id="left" hidden></span><button class="btn endbtn exitbtn" id="exit">🚪 Exit exam</button>
+    <div class="xbar"><label><input type="checkbox" id="speak" checked> Voice</label><span class="spd" role="group" aria-label="Examiner speaking speed"><button type="button" id="spdDn" aria-label="Slower">−</button><b id="spdV" aria-live="polite">1×</b><button type="button" id="spdUp" aria-label="Faster">+</button></span><label><select id="gender" aria-label="Examiner voice" style="padding:3px 6px;font-size:13px"><option value="m">Male</option><option value="f">Female</option></select></label></div></div>
   <div id="log"></div><div id="status"></div>
-  <div class="tools"><label><input type="checkbox" id="speak" checked> Voice</label>
-    <label><input type="checkbox" id="auto" checked> Auto-send when I pause</label>
-    <span class="spd" role="group" aria-label="Examiner speaking speed"><button type="button" id="spdDn" aria-label="Slower">−</button><b id="spdV" aria-live="polite">1×</b><button type="button" id="spdUp" aria-label="Faster">+</button></span>
-    <label>Examiner<select id="gender" style="padding:3px 6px;font-size:13px"><option value="m">Male</option><option value="f">Female</option></select></label>
-    <button class="btn ghost" id="chartBtn">🗺 Sectional</button><button class="btn ghost" id="repeat">🔁 Repeat</button><button class="btn ghost" id="end">🏁 End &amp; debrief</button><button class="btn ghost" id="bug2">🐞 Report a bug</button></div>
+  <div class="tools">
+    
+    
+    
+    <button class="btn ghost" id="chartBtn">🗺 Sectional</button><button class="btn ghost" id="repeat">🔁 Repeat</button><button class="btn ghost" id="end">🏁 End &amp; debrief</button><button class="btn ghost" id="bug2">🐞 Report a bug</button><label><input type="checkbox" id="auto" checked> Auto-send when I pause</label></div>
   <footer><span id="cd" hidden aria-live="polite" title="Sending when the countdown ends. Keep talking to cancel."><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle id="cdArc" cx="18" cy="18" r="15"/></svg><b id="cdN">3</b></span><button id="mic">🎤 Respond</button><input id="txt" placeholder="Or type your answer…" autocomplete="off"><button class="btn" id="send">Send</button></footer>
 </section>
 <div class="sheet" id="pwSheet" hidden><div class="scrim" data-pwclose></div>
