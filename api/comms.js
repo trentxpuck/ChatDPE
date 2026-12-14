@@ -81,7 +81,7 @@ const RADIO = { name: "radio", description: "Send ATC's reply and the grade for 
     done: { type: "boolean" } }, required: ["station", "atc", "freq", "grade", "next", "done"] } };
 const ask = async (sys, msgs, maxTokens, tool) => {
   const body = { model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5", max_tokens: maxTokens, system: [{ type: "text", text: sys, cache_control: { type: "ephemeral" } }], messages: msgs };
-  if (tool) { body.tools = [RADIO]; body.tool_choice = { type: "tool", name: "radio" }; }
+  if (tool) { body.tools = [RADIO]; body.tool_choice = { type: "auto" }; } // forced tool choice isn't supported by this model's mode
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
@@ -89,7 +89,14 @@ const ask = async (sys, msgs, maxTokens, tool) => {
   });
   const data = await r.json();
   if (!r.ok) throw new Error((data.error && data.error.message) || "AI error " + r.status);
-  if (tool) { const t = (data.content || []).find(b => b.type === "tool_use"); if (!t) throw new Error("no tool call: " + data.stop_reason); return t.input; }
+  if (tool) {
+    const t = (data.content || []).find(b => b.type === "tool_use");
+    if (t) return t.input;
+    // No tool call: fall back to a JSON object written as text.
+    const txt = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("");
+    const m = txt.match(/\{[\s\S]*\}/); if (m) return JSON.parse(m[0].replace(/[\u0000-\u001f]+/g, " "));
+    throw new Error("no tool call: " + data.stop_reason);
+  }
   if (data.stop_reason !== "end_turn") throw new Error("incomplete:" + data.stop_reason);
   return (data.content || []).filter(b => b.type === "text").map(b => b.text).join("").trim();
 };
