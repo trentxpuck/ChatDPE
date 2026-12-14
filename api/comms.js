@@ -144,7 +144,11 @@ module.exports = async (req, res) => {
       // The real ATIS frequency from the airport data, so the student can tune it and listen before calling.
       const fa = airportFacts(b.airport), am = fa.text.split("\n")[0].match(/ATIS ([0-9]{3}\.[0-9]{1,3})/);
       const atisFreq = out.atis && am ? am[1] : null;
-      return res.json({ sid, pro: who.pro, ...out, atisFreq, atisVt: atisFreq ? L.proToken(out.atis.length) : null, vt: out.atc ? L.proToken(out.atc.length) : null });
+      // Published frequencies for the frequency list (from "Frequencies: ATIS 120.3, ground 121.8, tower 118.9, ...").
+      const NAMES = { atis: "ATIS", awos: "AWOS", asos: "ASOS", ground: "Ground", tower: "Tower", unicom: "UNICOM", ctaf: "CTAF", clearance: "Clearance Delivery", "clearance delivery": "Clearance Delivery", cd: "Clearance Delivery", approach: "Approach", departure: "Departure", center: "Center" };
+      const fl = (fa.text.split("\n")[0].match(/Frequencies: ([^.]*(?:\.\d+[^.]*)*)\./) || [])[1] || "";
+      const freqs = []; fl.split(",").forEach(x => { const m = x.trim().match(/^(.*?)\s+(\d{3}\.\d{1,3})$/); if (m) { const n = NAMES[m[1].toLowerCase()] || m[1]; if (!freqs.some(f => f.f === m[2] && f.name === n)) freqs.push({ name: n, f: m[2] }); } });
+      return res.json({ sid, pro: who.pro, ...out, freqs, atisFreq, atisVt: atisFreq ? L.proToken(out.atis.length) : null, vt: out.atc ? L.proToken(out.atc.length) : null });
     }
     const sess = b.sid && await L.rd("GET", "cms:" + String(b.sid).replace(/[^a-f0-9]/g, "").slice(0, 32));
     if (!sess) return res.status(410).json({ error: "expired", message: "This session ended. Start a new one." });
