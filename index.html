@@ -252,7 +252,13 @@ footer{position:relative}
 #cd #cdArc{fill:none;stroke:#ffb020;stroke-linecap:round;stroke-dasharray:28 66.25;transform-origin:18px 18px;animation:cdspin .8s linear infinite}
 @keyframes cdspin{to{transform:rotate(360deg)}}#cd b{position:relative;color:#fff;font-size:15px;font-variant-numeric:tabular-nums}
 @keyframes cdin{from{transform:scale(.6);opacity:0}}
-</style></head><body>
+/* While the account is loading, hide guest and upgrade bits so Pro users never see them flash */
+body.boot #progEmpty,body.boot #progLock,body.boot #offer,body.boot #guestNote,body.boot #out1,body.boot #codebox,body.boot #lockhint{display:none!important}
+body.boot #leftline{visibility:hidden}
+#progLoad{align-items:center;text-align:center;padding:34px 20px;color:var(--mute);gap:12px}#progLoad[hidden]{display:none}
+body.boot #progLoad{display:flex!important}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--acc,#ffb020);animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+</style></head><body class="boot">
 <div class="ld" id="appLd" hidden aria-live="polite"><div><div class="stage sc-rw"><div class="rw"></div><div class="pl"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="#1a1200" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div></div><div class="it"><b id="appLdT">Preflight check…</b><small id="appLdS">Getting ChatDPE ready</small></div></div></div>
 <div class="ld" id="xLd" hidden aria-live="polite" role="status"><div><div class="kick" id="xLdK">Checkride brief</div><div class="stage" id="xLdSc"></div><div class="it"><b id="xLdT"></b><small id="xLdS"></small></div><span class="chip" id="xLdC"></span></div><button class="skip" id="xLdX">Tap to skip</button></div>
 
@@ -412,6 +418,7 @@ footer{position:relative}
    <button class="btn" id="revGo" hidden>Review my misses in an exam</button>
   </div>
   <div class="sq empty" id="progLock" hidden><svg class="badge big" viewBox="0 0 32 32" id="lockBadge" aria-hidden="true"></svg><b>🔒 Progress tracking is a Pro feature</b><p>Upgrade to Pro for 250 questions, progress tracking, and CFI sharing. Your answers are already being saved, so your rank shows up the moment you upgrade.</p><button class="btn" id="progBuy">Upgrade to Pro for $19</button></div>
+  <div class="sq empty" id="progLoad" hidden role="status"><div class="spin" aria-hidden="true"></div>Loading your progress…</div>
   <div class="sq empty" id="progEmpty"><div class="ladder" id="emptyBadge" aria-hidden="true"></div><b>Rank up from Iron to Diamond</b><p>Sign in and answer questions to see your rank and a score for every ACS area.</p><button class="btn" id="progSignin">Sign in</button></div>
  </div>
 
@@ -818,17 +825,18 @@ $("becfi").onclick=async e=>{e.preventDefault();let nm=$("myname").value.trim()|
   try{const r=await fetch("/api/cfi",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({action:"become",name:nm})}),j=await r.json();
     if(!r.ok)throw new Error(j.error||"Error");await meCall({});$("smsg2").textContent="You're set up. Give students your code "+j.cfiCode+", then open your CFI Hub."}catch(e){$("smsg2").textContent="⚠ "+e.message}};
 async function loadMe(){try{const r=await fetch("/api/me",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({claim:localStorage.getItem("dpe_code")||""})}),j=await r.json();
-  if(!r.ok)throw new Error(j.error||"Error");ME=j;localStorage.setItem("dpe_code",j.code);showAcct();if(PENDING_NAME&&!j.name){const n=PENDING_NAME;PENDING_NAME="";meCall({name:n})}else PENDING_NAME="";loadProgress();if(j.merged>0)$("amsg").textContent=j.merged+" questions from your old code were added to your account."}
-  catch(e){$("amsg").textContent="⚠ "+e.message}}
+  if(!r.ok)throw new Error(j.error||"Error");ME=j;localStorage.setItem("dpe_code",j.code);showAcct();if(PENDING_NAME&&!j.name){const n=PENDING_NAME;PENDING_NAME="";meCall({name:n})}else PENDING_NAME="";loadProgress().finally(bootDone);if(j.merged>0)$("amsg").textContent=j.merged+" questions from your old code were added to your account."}
+  catch(e){$("amsg").textContent="⚠ "+e.message;bootDone()}}
+const bootDone=()=>document.body.classList.remove("boot");setTimeout(bootDone,7000);
 const goHome=()=>{if($("home").hidden&&$("exam").hidden)view("home")};
 const firstTimer=setTimeout(goHome,6000); // never leave a blank screen if sign-in can't load
-(async()=>{try{const c=await(await fetch("/api/config")).json();if(!c.supabaseUrl||!c.supabaseKey){clearTimeout(firstTimer);return view("home")}
+(async()=>{try{const c=await(await fetch("/api/config")).json();if(!c.supabaseUrl||!c.supabaseKey){clearTimeout(firstTimer);bootDone();return view("home")}
   await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
   SBC=supabase.createClient(c.supabaseUrl,c.supabaseKey);leftLine();$("acct").hidden=false;
   SBC.auth.onAuthStateChange((ev,ses)=>{const t=ses?ses.access_token:"";const was=TOKEN;TOKEN=t;if(!t){ME=null;showAcct()}else if(!was){loadMe();if(!$("signin").hidden){view("home");tab("practice")}setTimeout(()=>pwPrompt(false),800)}});
   const {data}=await SBC.auth.getSession();clearTimeout(firstTimer);
   if(data.session){if(!TOKEN){TOKEN=data.session.access_token;loadMe()}view("home")}
-  else view(sessionStorage.getItem("dpe_guest")?"home":"signin")}catch(e){clearTimeout(firstTimer);goHome()}})();
+  else{view(sessionStorage.getItem("dpe_guest")?"home":"signin");bootDone()}}catch(e){clearTimeout(firstTimer);goHome();bootDone()}})();
 document.querySelectorAll('a[href="#"]').forEach(x=>x.addEventListener("click",e=>e.preventDefault()));
 $("gosignin").onclick=()=>{view("signin");authMode("in");$("lgUser").focus()};
 $("guestbtn").onclick=()=>{sessionStorage.setItem("dpe_guest","1");view("home")};
@@ -949,7 +957,7 @@ let BID=0;function badge(t){const c=TIERS[t]||TIERS.Iron,id="g"+t+(BID++);
   `<path d="M16 2v28M4 9l12 7 12-7M4 23l12-7 12 7" stroke="rgba(255,255,255,.35)" stroke-width="1" fill="none"/>`+
   `<path d="M16 7 23 11v10l-7 4-7-4V11z" fill="rgba(255,255,255,.18)"/>`}
 function paintLadder(){const R=["Iron","Bronze","Silver","Gold","Platinum","Diamond"];$("emptyBadge").innerHTML=R.map((t,i)=>{const z=30+i*5;return `<span><svg viewBox="0 0 32 32" width="${z}" height="${z}">${badge(t)}</svg>${t}</span>`}).join("")}
-function progOff(){paintLadder();$("lbCard").hidden=true;if(!TOKEN)$("frCard").hidden=true;$("reviewCard").hidden=true;$("prog").hidden=true;$("areasCard").hidden=true;$("srcCard").hidden=true;$("progEmpty").hidden=false;$("progLock").hidden=true;$("rankWidget").hidden=true}
+function progOff(){$("progLoad").hidden=true;paintLadder();$("lbCard").hidden=true;if(!TOKEN)$("frCard").hidden=true;$("reviewCard").hidden=true;$("prog").hidden=true;$("areasCard").hidden=true;$("srcCard").hidden=true;$("progEmpty").hidden=false;$("progLock").hidden=true;$("rankWidget").hidden=true}
 try{paintLadder()}catch(e){}
 function progLocked(){progOff();$("progEmpty").hidden=true;$("progLock").hidden=false;$("lockBadge").innerHTML=badge("Iron");
   $("rankWidget").hidden=false;$("rwIcon").innerHTML=badge("Iron");$("rwName").textContent="🔒 Unlock ranks with Pro";$("rwSub").textContent="250 questions, progress tracking, and CFI sharing"}
@@ -1013,7 +1021,7 @@ async function loadBoard(){if(!TOKEN){$("lbCard").hidden=true;return}
 $("lbShow").onchange=async()=>{const hide=!$("lbShow").checked;$("lbShow").disabled=true;
   try{await fetch("/api/leaderboard",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({hide})});await loadBoard()}catch(e){}$("lbShow").disabled=false};
 async function loadProgress(){if(!TOKEN){progOff();return}
-  loadFriends();
+  loadFriends();if(!PROG){$("progEmpty").hidden=true;$("progLock").hidden=true;$("progLoad").hidden=false}
   try{const r=await fetch("/api/progress?cert="+$("cert").value,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(r.status===402)return progLocked();if(!r.ok)throw 0;
     PROG=j;readyUI();loadBoard();{const bt=ME&&ME.badge;["rankTitle","rwTitle"].forEach(id=>{$(id).hidden=!bt;$(id).textContent=bt||""})}$("prog").hidden=false;$("progLock").hidden=true;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);
     $("rankPct").textContent=j.next?j.readiness+"% to "+j.next.name:"Top rank";$("rankBar").style.width=j.readiness+"%";
@@ -1035,7 +1043,7 @@ async function loadProgress(){if(!TOKEN){progOff();return}
       v.textContent=a.answered?a.pct+"%"+(a.acc!=null?"  ·  "+a.acc+"% right":""):"not tried";
       const b=document.createElement("div");b.className="bar tick";b.title=a.name+": "+a.points+" of "+a.need+" points for "+(j.next?j.next.name:"Diamond")+(a.acc!=null?", "+a.acc+"% right on recent answers":"");
       const f=document.createElement("i");f.style.width=a.pct+"%";b.appendChild(f);d.append(n,v,b);$("areas").appendChild(d)});
-    $("areasCard").hidden=false;$("progEmpty").hidden=true;REV=j.history||[];revShown=8;renderRev();
+    $("areasCard").hidden=false;$("progEmpty").hidden=true;$("progLoad").hidden=true;REV=j.history||[];revShown=8;renderRev();
     $("rankWidget").hidden=false;$("rwIcon").innerHTML=badge(j.rank);$("rwName").textContent=j.rank+(j.next?" · "+j.readiness+"% to "+j.next.name:"");
     $("rwSub").textContent=!j.total?"Answer a few questions to start ranking up":j.maxed?"Top rank":j.left.length?j.left.length+(j.left.length===1?" area":" areas")+" left to reach 75%":"Ranking up"}
   catch(e){progOff()}}
