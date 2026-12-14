@@ -42,6 +42,7 @@ input,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px s
 .lcd{flex:1;min-width:0}.lcd small{display:block;color:#6f8099;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .lcd b{display:block;font:700 16px/1.25 ui-monospace,"SF Mono",Menlo,monospace;color:#ffcf5c;text-shadow:0 0 10px rgba(255,190,60,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rx{width:12px;height:12px;border-radius:50%;background:#2a3446;flex:none}.rx.on{background:#3ddc97;box-shadow:0 0 10px #3ddc97}.rx.tx{background:#ff6b5e;box-shadow:0 0 10px #ff6b5e}
+.freqs[hidden]{display:none!important}
 .freqs{margin-top:10px;border-top:1px solid #1f2d44;padding-top:8px;display:flex;flex-direction:column;gap:2px;max-height:40vh;overflow:auto}
 .freqs .fh{color:#6f8099;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:6px 2px 2px}
 .freqs button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:10px}.freqs button:hover,.freqs button:focus-visible{background:#121e30;outline:none}
@@ -67,6 +68,10 @@ input,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px s
 .tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
 .deb{white-space:pre-wrap}.tally{display:flex;gap:10px;justify-content:center;margin:8px 0}.tally span{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-weight:700;font-size:13px}
 .lock{border-color:var(--acc)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(10,18,32,.86);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid #1f2d44;z-index:20}
+.tabbar button{flex:1;min-width:0;max-width:140px;white-space:nowrap;border:0;background:none;color:#8e8e93;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px/1 system-ui,-apple-system,sans-serif;cursor:pointer;padding:4px 0;touch-action:manipulation}
+.tabbar svg{width:25px;height:25px}.tabbar button.on{color:var(--acc)}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}.dock{bottom:calc(60px + env(safe-area-inset-bottom))!important;padding-bottom:8px!important}
 </style></head><body><main>
 <div class="top"><a class="logo" href="/"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em>Chat<span>DPE</span></em></a><span class="sp"></span><a class="back" href="/">← Back to app</a></div>
 
@@ -120,6 +125,14 @@ input,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px s
  </div>
 </section>
 </main>
+<nav class="tabbar" aria-label="Sections">
+  <button data-tab="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor"/></svg><span>Oral prep</span></button>
+  <button data-tab="written"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 11h7M9 15h7M9 7h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Written prep</span></button>
+  <button data-href="/comms.html" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="3" y="13" width="4.5" height="7" rx="1.6" fill="currentColor"/><rect x="16.5" y="13" width="4.5" height="7" rx="1.6" fill="currentColor"/><path d="M19 20c0 1.2-1.5 2-4 2h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Comms</span></button>
+  <button data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16V10M12 16V5M17 16v-8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg><span>Progress</span></button>
+  <button data-tab="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg><span>Account</span></button>
+ </nav>
+<script>document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>{if(b.dataset.href)return;try{sessionStorage.setItem("dpe_tab",b.dataset.tab)}catch(e){}location.href="/"})</script>
 <script>
 const $=id=>document.getElementById(id);
 let TOKEN="",SID=null,SCEN="pattern",LOG=[],TALLY={good:0,ok:0,fix:0},busy=false,lastAtc=null,done=false,ended=false;

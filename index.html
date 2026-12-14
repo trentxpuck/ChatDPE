@@ -161,7 +161,7 @@ body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",
 .offer .free{text-align:left;font-size:12px}
 .fine{text-align:center;color:#636366;font-size:12px;margin:6px 0 0}
 .tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(22,22,24,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);z-index:20}
-.tabbar button{flex:1;max-width:140px;border:0;background:none;color:#8e8e93;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px/1 inherit;font-family:inherit;cursor:pointer;padding:4px 0}
+.tabbar button{flex:1;min-width:0;max-width:140px;white-space:nowrap;border:0;background:none;color:#8e8e93;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px/1 inherit;font-family:inherit;cursor:pointer;padding:4px 0}
 .tabbar svg{width:25px;height:25px}.tabbar button.on{color:var(--acc)}
 #prog .rank b{font-size:28px}#rankName{font-size:26px;font-weight:800;color:var(--ink)}#prog .badge{width:52px;height:52px}
 .empty{align-items:center;text-align:center;padding:28px 22px}.empty p{color:var(--mute);margin:0}.empty b{font-size:19px}.badge.big{width:72px;height:72px}.ladder{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin-bottom:4px}.ladder svg{flex:none}.ladder span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--mute);font-weight:600}
@@ -414,8 +414,9 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
  </div>
 
  <nav class="tabbar" aria-label="Sections">
-  <button data-tab="practice" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor"/></svg><span>Practice</span></button>
-  <button data-tab="written"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 11h7M9 15h7M9 7h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Written</span></button>
+  <button data-tab="practice" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor"/></svg><span>Oral prep</span></button>
+  <button data-tab="written"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 11h7M9 15h7M9 7h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Written prep</span></button>
+  <button data-href="/comms.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="3" y="13" width="4.5" height="7" rx="1.6" fill="currentColor"/><rect x="16.5" y="13" width="4.5" height="7" rx="1.6" fill="currentColor"/><path d="M19 20c0 1.2-1.5 2-4 2h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Comms</span></button>
   <button data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16V10M12 16V5M17 16v-8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg><span>Progress</span></button>
   <button data-tab="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg><span>Account</span></button>
  </nav>
@@ -853,7 +854,7 @@ $("avatarBtn").dataset.icon=$("avatarBtn").innerHTML;
 function tab(n){document.querySelectorAll(".tp").forEach(t=>t.hidden=t.id!=="tab-"+n);
   document.querySelectorAll(".tabbar button").forEach(b=>{const on=b.dataset.tab===n;b.classList.toggle("on",on);b.setAttribute("aria-current",on?"page":"false")});
   try{sessionStorage.setItem("dpe_tab",n)}catch(e){}scrollTo(0,0);if(n==="progress"&&TOKEN)loadProgress();if(n==="written")wLoad()}
-document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>b.dataset.href?location.href=b.dataset.href:tab(b.dataset.tab));
 $("avatarBtn").onclick=()=>tab("account");$("rankWidget").onclick=()=>tab("progress");
 $("progSignin").onclick=()=>{view("signin");authMode("in");$("lgUser").focus()};
 $("guestSignin").onclick=e=>{e.preventDefault();view("signin");authMode("in");$("lgUser").focus()};
