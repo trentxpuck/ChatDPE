@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Comms practice | ChatDPE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1220">
+<link rel="icon" type="image/png" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root{--bg:#0a1220;--panel:#111c2e;--panel2:#0d1829;--ink:#e8eef7;--mute:#8da0b8;--line:#22314a;--acc:#ffb020;--ok:#3ddc97;--mid:#f5d547;--bad:#ff6b5e;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}body{background:radial-gradient(1200px 700px at 50% -10%,#14284a 0%,#0a1220 60%) fixed,var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:640px;margin:0 auto;padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
+a{color:var(--acc)}button{font:inherit;cursor:pointer;color:inherit}
+.top{display:flex;align-items:center;gap:12px}.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;font-size:18px}
+.logo i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#ffc24a,#ff9a1a);display:grid;place-items:center}.logo i svg{width:20px;height:20px;fill:#1a1200}.logo em{font-style:normal}.logo em span{color:var(--acc)}
+.top .sp{flex:1}.back{color:var(--mute);text-decoration:none;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+h1{font-size:28px;margin:18px 0 4px;letter-spacing:-.02em}.sub{color:var(--mute);margin:0 0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px;margin:12px 0}
+.lbl{color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:4px 0 8px}
+.scen{display:flex;flex-direction:column;gap:8px}
+.scen button{all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:var(--panel2);border-radius:16px;padding:12px 14px}
+.scen button:focus-visible{outline:2px solid var(--acc)}.scen button[aria-checked=true]{border-color:var(--acc);background:#1d2a3f}
+.scen .ic{font-size:22px;width:28px;text-align:center}.scen b{display:block}.scen small{color:var(--mute)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:460px){.grid{grid-template-columns:1fr}}
+label{display:flex;flex-direction:column;gap:6px;color:var(--mute);font-size:13px}
+input,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%}
+.btn{background:var(--acc);color:#1a1200;border:0;border-radius:14px;padding:13px 16px;font-weight:800;width:100%;font-size:16px}
+.btn:disabled{opacity:.5}.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-weight:600}
+.note{color:var(--mute);font-size:13px;margin:10px 0 0;text-align:center}.err{color:var(--bad)}
+/* Radio session */
+#sess{display:none}#sess.on{display:block}#setup.off{display:none}
+.radio{background:#05080f;border:1px solid #2a3a55;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:12px;position:sticky;top:8px;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.lcd{flex:1;min-width:0}.lcd small{display:block;color:#6f8099;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.lcd b{display:block;font:700 16px/1.25 ui-monospace,"SF Mono",Menlo,monospace;color:#ffcf5c;text-shadow:0 0 10px rgba(255,190,60,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rx{width:12px;height:12px;border-radius:50%;background:#2a3446;flex:none}.rx.on{background:#3ddc97;box-shadow:0 0 10px #3ddc97}.rx.tx{background:#ff6b5e;box-shadow:0 0 10px #ff6b5e}
+.brief{background:#1a2740;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0;font-size:14px}.brief b{color:var(--acc)}
+#log{display:flex;flex-direction:column;gap:10px;margin:12px 0 4px}
+.m{max-width:88%;border-radius:18px;padding:10px 13px}.m small{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px}
+.m.atc{background:var(--panel);border:1px solid var(--line);align-self:flex-start}.m.atc small{color:#ffcf5c}
+.m.me{background:#1f3a5f;align-self:flex-end}.m.me small{color:#9cc3ff}
+.m.sys{align-self:center;color:var(--mute);font-size:13px;text-align:center;max-width:100%}
+.gr{align-self:flex-end;max-width:88%;border-radius:14px;padding:9px 12px;font-size:13.5px;border:1px solid var(--line);background:var(--panel2)}
+.gr .t{font-weight:800;margin-right:6px}.gr.good .t{color:var(--ok)}.gr.ok .t{color:var(--mid)}.gr.fix .t{color:var(--bad)}
+.gr .bt{display:block;margin-top:6px;color:#cfe0f5}.gr .bt i{color:var(--mute);font-style:normal}
+.hint{color:var(--mute);font-size:13.5px;text-align:center;margin:6px 0 10px;min-height:1em}
+.dock{position:sticky;bottom:0;padding:26px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(rgba(10,18,32,0),var(--bg) 24px)}
+.ptt{all:unset;display:grid;place-items:center;margin:0 auto;width:118px;height:118px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#3a4a63,#1a2335);border:3px solid #33445f;box-shadow:0 10px 28px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.08);user-select:none;-webkit-user-select:none;touch-action:none;cursor:pointer;text-align:center;font-weight:800;letter-spacing:.06em;color:#c9d6ea}
+.ptt small{display:block;font-size:11px;color:var(--mute);font-weight:600;letter-spacing:.02em}
+.ptt.on{background:radial-gradient(circle at 50% 35%,#ff8a78,#c8392b);border-color:#ff6b5e;color:#fff;transform:scale(.97)}.ptt.on small{color:#ffe0dc}
+.ptt:focus-visible{outline:3px solid var(--acc);outline-offset:4px}.ptt[aria-disabled=true]{opacity:.45}
+.row{display:flex;gap:8px;margin-top:10px}.row input{flex:1}.row .ghost{flex:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.deb{white-space:pre-wrap}.tally{display:flex;gap:10px;justify-content:center;margin:8px 0}.tally span{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-weight:700;font-size:13px}
+.lock{border-color:var(--acc)}
+</style></head><body><main>
+<div class="top"><a class="logo" href="/"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em>Chat<span>DPE</span></em></a><span class="sp"></span><a class="back" href="/">← Back to app</a></div>
+
+<section id="setup">
+ <h1>Comms practice</h1>
+ <p class="sub">Talk to AI air traffic control at your real airport. Hold the button, make your call, and get graded on every transmission.</p>
+ <div class="card">
+  <div class="lbl">Scenario</div>
+  <div class="scen" role="radiogroup" aria-label="Scenario" id="scen">
+   <button role="radio" data-v="pattern" aria-checked="true"><span class="ic">🛬</span><span><b>Ground and tower</b><small>Taxi out, pattern work, landing and taxi back</small></span></button>
+   <button role="radio" data-v="clearance" aria-checked="false"><span class="ic">📻</span><span><b>ATIS and clearance</b><small>Copy the ATIS, then get your VFR departure</small></span></button>
+   <button role="radio" data-v="following" aria-checked="false"><span class="ic">🧭</span><span><b>Flight following</b><small>Pick up radar services on a cross-country</small></span></button>
+   <button role="radio" data-v="entry" aria-checked="false"><span class="ic">🛡</span><span><b>Airspace entry</b><small>Get into Class B, C or D and land</small></span></button>
+  </div>
+ </div>
+ <div class="card">
+  <div class="grid">
+   <label>Airport<input id="airport" placeholder="KAPA" maxlength="8" autocomplete="off" autocapitalize="characters"></label>
+   <label>Callsign<input id="callsign" placeholder="Cessna 12345" maxlength="30" autocomplete="off"></label>
+  </div>
+  <label style="margin-top:10px">Aircraft<input id="plane" placeholder="Cessna 172" maxlength="40" autocomplete="off"></label>
+ </div>
+ <button class="btn" id="go">Start session</button>
+ <p class="note" id="setupMsg">Pro: unlimited sessions. Free accounts: 1 session a day.</p>
+ <p class="note">Weather, traffic and non-tower frequencies are simulated for practice. Not for real-world use.</p>
+</section>
+
+<section id="sess" aria-live="polite">
+ <div class="radio"><span class="rx" id="rx"></span><div class="lcd"><small id="scTitle">Comms practice</small><b id="station">— — —</b></div><button class="ghost" id="end">End</button></div>
+ <div class="brief" id="brief" hidden></div>
+ <div id="log"></div>
+ <div class="dock">
+  <p class="hint" id="hint"></p>
+  <button class="ptt" id="ptt" aria-label="Push to talk. Hold to transmit"><span>PUSH<br>TO TALK<small id="pttSub">Hold to transmit</small></span></button>
+  <div class="row"><input id="txt" placeholder="Or type your call…" autocomplete="off"><button class="ghost" id="send">Send</button></div>
+  <div class="tools"><button class="ghost" id="repeat">🔁 Say again</button><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="showHint" checked style="width:auto"> Hints</label><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="voice" checked style="width:auto"> ATC voice</label></div>
+ </div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let TOKEN="",SID=null,SCEN="pattern",LOG=[],TALLY={good:0,ok:0,fix:0},busy=false,lastAtc=null,done=false,ended=false;
+const TITLES={pattern:"Ground and tower",clearance:"ATIS and clearance",following:"Flight following",entry:"Airspace entry"};
+const CODE=(()=>{try{return localStorage.getItem("dpe_code")||""}catch(e){return ""}})();
+// Prefill from the main app's setup and this page's last session.
+try{const s=JSON.parse(localStorage.getItem("dpe_setup")||"{}"),c=JSON.parse(localStorage.getItem("dpe_comms")||"{}");
+  $("airport").value=(c.airport||String(s.airport||"").split(/[\s,]/)[0]||"").toUpperCase();$("plane").value=c.plane||s.plane||"";$("callsign").value=c.callsign||"";
+  if(c.scen&&TITLES[c.scen])pick(c.scen)}catch(e){}
+function pick(v){SCEN=v;document.querySelectorAll("#scen button").forEach(b=>b.setAttribute("aria-checked",b.dataset.v===v))}
+$("scen").onclick=e=>{const b=e.target.closest("button");if(b)pick(b.dataset.v)};
+$("scen").onkeydown=e=>{const bs=[...document.querySelectorAll("#scen button")],i=bs.findIndex(b=>b.dataset.v===SCEN);
+  if(e.key==="ArrowDown"||e.key==="ArrowRight"){e.preventDefault();const n=bs[(i+1)%bs.length];pick(n.dataset.v);n.focus()}
+  if(e.key==="ArrowUp"||e.key==="ArrowLeft"){e.preventDefault();const n=bs[(i+bs.length-1)%bs.length];pick(n.dataset.v);n.focus()}};
+
+// Sign-in (same account as the main app).
+(async()=>{try{const c=await(await fetch("/api/config")).json();if(!c.supabaseUrl)return;
+  await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  const sb=supabase.createClient(c.supabaseUrl,c.supabaseKey),{data}=await sb.auth.getSession();if(data&&data.session)TOKEN=data.session.access_token;
+  sb.auth.onAuthStateChange((_e,s)=>{TOKEN=s?s.access_token:""})}catch(e){}})();
+const post=(p,b)=>fetch(p,{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify(b)});
+const base=()=>({scenario:SCEN,airport:$("airport").value.trim().toUpperCase(),callsign:$("callsign").value.trim()||"Cessna 12345",plane:$("plane").value.trim()||"Cessna 172",code:CODE});
+
+// ---------- Radio audio: ATC voice through a radio filter, with squelch and mic clicks ----------
+let AC=null,srcs=[],spk=0;
+function ac(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();try{if(navigator.audioSession)navigator.audioSession.type="play-and-record"}catch(e){}}if(AC.state!=="running")AC.resume().catch(()=>{})}catch(e){AC=null}return AC}
+function noise(sec,gain,t0){const a=ac();if(!a)return;const n=Math.floor(a.sampleRate*sec),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1);
+  const s=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();bp.type="bandpass";bp.frequency.value=1800;bp.Q.value=.7;g.gain.value=gain;s.buffer=b;s.connect(bp).connect(g).connect(a.destination);s.start(t0||a.currentTime);return s}
+function click(){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type="square";o.frequency.value=1400;g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.04);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.05)}
+function buzz(){try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}}
+function radioChain(a){const hp=a.createBiquadFilter(),lp=a.createBiquadFilter(),sh=a.createWaveShaper(),g=a.createGain();hp.type="highpass";hp.frequency.value=320;lp.type="lowpass";lp.frequency.value=3200;
+  const c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(2.2*x)}sh.curve=c;g.gain.value=.9;hp.connect(lp).connect(sh).connect(g).connect(a.destination);return hp}
+function stopAudio(){spk++;srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];if(window.speechSynthesis)speechSynthesis.cancel();$("rx").className="rx"}
+async function sayAtc(text,vt){
+  if(!text||!$("voice").checked)return;stopAudio();const id=spk,a=ac();$("rx").className="rx on";
+  try{if(a&&vt&&window.ReadableStream){
+    const r=await post("/api/tts",{text,pro:vt,fmt:"pcm",voice:"atc"});
+    if(r.ok&&r.body){const into=radioChain(a),hiss=noise(30,.015);if(hiss)srcs.push(hiss);
+      const rd=r.body.getReader();let t=0,rest=null,got=false;
+      for(;;){const{done:dn,value}=await rd.read();if(id!==spk){rd.cancel().catch(()=>{});return}if(dn)break;
+        let u=value;if(rest){const m=new Uint8Array(rest.length+u.length);m.set(rest);m.set(u,rest.length);u=m;rest=null}
+        if(u.length%2){rest=u.slice(-1);u=u.slice(0,-1)}if(!u.length)continue;
+        const dv=new DataView(u.buffer,u.byteOffset,u.length),n=u.length/2,buf=a.createBuffer(1,n,24000),ch=buf.getChannelData(0);
+        for(let i=0;i<n;i++)ch[i]=dv.getInt16(i*2,true)/32768;
+        const s=a.createBufferSource();s.buffer=buf;s.playbackRate.value=1.08;s.connect(into);t=Math.max(t,a.currentTime+(got?.02:.06));s.start(t);t+=buf.duration/1.08;srcs.push(s);got=true}
+      if(got){while(id===spk&&a.currentTime<t)await new Promise(ok=>setTimeout(ok,80));if(id===spk){srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];noise(.18,.08)}$("rx").className="rx";return}}}
+  }catch(e){}
+  // Backup: the device's own voice.
+  if(id===spk&&window.speechSynthesis){await new Promise(ok=>{const u=new SpeechSynthesisUtterance(text);u.rate=1.15;u.onend=ok;u.onerror=ok;speechSynthesis.speak(u)})}
+  $("rx").className="rx"}
+
+// ---------- Transcript ----------
+function add(cls,label,text){const d=document.createElement("div");d.className="m "+cls;if(label){const s=document.createElement("small");s.textContent=label;d.appendChild(s)}
+  d.appendChild(document.createTextNode(text));$("log").appendChild(d);d.scrollIntoView({behavior:"smooth",block:"end"});return d}
+function gradeCard(o){if(!o.grade)return;TALLY[o.grade]++;const d=document.createElement("div");d.className="gr "+o.grade;
+  const t=document.createElement("span");t.className="t";t.textContent={good:"✓ Good call",ok:"~ Okay",fix:"✗ Fix this"}[o.grade];d.appendChild(t);
+  d.appendChild(document.createTextNode(o.feedback||""));
+  if(o.better&&o.grade!=="good"){const b=document.createElement("span");b.className="bt";const i=document.createElement("i");i.textContent="Better: ";b.appendChild(i);b.appendChild(document.createTextNode(o.better));d.appendChild(b)}
+  $("log").appendChild(d)}
+function hint(t){$("hint").textContent=$("showHint").checked?(t||""):""}
+let lastHint="";$("showHint").onchange=()=>hint(lastHint);
+function handle(o){
+  if(o.station)$("station").textContent=o.station;
+  if(o.brief){$("brief").hidden=false;$("brief").textContent="";const b=document.createElement("b");b.textContent="Scenario: ";$("brief").append(b,o.brief)}
+  gradeCard(o);
+  if(o.atc){add("atc",o.station||"ATC",o.atc);lastAtc=o}
+  LOG.push({role:"atc",content:JSON.stringify({station:o.station,atc:o.atc,brief:o.brief||undefined})});
+  lastHint=o.next||"";hint(lastHint);done=!!o.done;
+  if(done){add("sys","","Scenario complete. Tap End for your debrief.");$("end").textContent="Debrief"}
+  sayAtc(o.atc,o.vt)}
+
+// ---------- Start / transmit / end ----------
+$("go").onclick=async()=>{if(busy)return;ac();const b=base();
+  try{localStorage.setItem("dpe_comms",JSON.stringify({scen:SCEN,airport:b.airport,callsign:$("callsign").value.trim(),plane:$("plane").value.trim()}))}catch(e){}
+  busy=true;$("go").disabled=true;$("setupMsg").className="note";$("setupMsg").textContent="Tuning the radio…";
+  try{const r=await post("/api/comms",{action:"start",...b}),j=await r.json();
+    if(!r.ok){$("setupMsg").className="note err";$("setupMsg").innerHTML="";$("setupMsg").textContent=j.message||"Couldn’t start. Try again.";
+      if(j.error==="signin"||j.error==="pro"){const a=document.createElement("a");a.href="/";a.textContent=j.error==="signin"?" Sign in":" Get Pro";$("setupMsg").appendChild(a)}return}
+    SID=j.sid;LOG=[];TALLY={good:0,ok:0,fix:0};done=false;ended=false;$("log").textContent="";
+    $("scTitle").textContent=TITLES[SCEN]+" · "+(b.airport||"KAPA");$("setup").classList.add("off");$("sess").classList.add("on");scrollTo(0,0);
+    handle(j)}
+  catch(e){$("setupMsg").className="note err";$("setupMsg").textContent="Couldn’t start. Check your connection and try again."}
+  finally{busy=false;$("go").disabled=false}};
+async function transmit(text){text=String(text||"").trim();if(!text||busy||!SID||ended)return;
+  stopAudio();busy=true;setPtt();add("me",$("callsign").value.trim()||"You",text);LOG.push({role:"me",content:text});
+  const wait=add("sys","","…");
+  try{const r=await post("/api/comms",{action:"say",sid:SID,messages:LOG,...base()}),j=await r.json();wait.remove();
+    if(!r.ok){LOG.pop();add("sys","",j.message||"No answer. Try that call again.");return}handle(j)}
+  catch(e){wait.remove();LOG.pop();add("sys","","Lost the connection. Try that call again.")}
+  finally{busy=false;setPtt()}}
+$("send").onclick=()=>{const t=$("txt").value;$("txt").value="";transmit(t)};
+$("txt").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("send").click()}};
+$("repeat").onclick=()=>{if(lastAtc)sayAtc(lastAtc.atc,null)};
+$("end").onclick=async()=>{if(!SID||busy)return;if(!done&&!ended&&!confirm("End this session and get your debrief?"))return;
+  stopAudio();busy=true;ended=true;setPtt();const w=add("sys","","Writing your debrief…");
+  try{const r=await post("/api/comms",{action:"end",sid:SID,messages:LOG,tally:TALLY,...base()}),j=await r.json();w.remove();
+    const d=document.createElement("div");d.className="card";const h=document.createElement("div");h.className="lbl";h.textContent="Debrief";
+    const t=document.createElement("div");t.className="tally";[["good","✓"],["ok","~"],["fix","✗"]].forEach(([k,s])=>{const x=document.createElement("span");x.textContent=s+" "+TALLY[k];t.appendChild(x)});
+    const p=document.createElement("p");p.className="deb";p.textContent=j.debrief||"Session ended.";
+    const again=document.createElement("button");again.className="btn";again.textContent="New session";again.onclick=()=>{$("sess").classList.remove("on");$("setup").classList.remove("off");$("brief").hidden=true;$("end").textContent="End";SID=null;scrollTo(0,0)};
+    d.append(h,t,p,again);$("log").appendChild(d);d.scrollIntoView({behavior:"smooth"})}
+  catch(e){w.textContent="Couldn’t load the debrief."}
+  finally{busy=false;hint("")}};
+
+// ---------- Push to talk: hold to record, release to send ----------
+let mr=null,chunks=[],stream=null,holding=false,t0=0;
+function setPtt(){const off=busy||ended||!SID;$("ptt").setAttribute("aria-disabled",off);$("pttSub").textContent=holding?"Release to send":busy?"Standby…":"Hold to transmit"}
+function wavBlob(f,sr){const n=f.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const s=Math.max(-1,Math.min(1,f[i]));v.setInt16(44+i*2,s<0?s*32768:s*32767,true)}return new Blob([b],{type:"audio/wav"})}
+async function toWav(blob){const x=new(window.AudioContext||window.webkitAudioContext)();const buf=await x.decodeAudioData(await blob.arrayBuffer());x.close();
+  const oc=new OfflineAudioContext(1,Math.max(1,Math.ceil(buf.duration*16000)),16000),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();
+  return wavBlob((await oc.startRendering()).getChannelData(0),16000)}
+async function pttDown(e){if(e)e.preventDefault();if(holding||busy||ended||!SID)return;
+  if(!navigator.mediaDevices||!window.MediaRecorder){$("txt").focus();hint("Your browser can’t record here. Type your call instead.");return}
+  holding=true;stopAudio();ac();click();buzz();$("ptt").classList.add("on");$("rx").className="rx tx";setPtt();t0=Date.now();
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true});if(!holding){stream.getTracks().forEach(t=>t.stop());return}
+    const type=MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":(MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":"");
+    mr=new MediaRecorder(stream,type?{mimeType:type}:{});chunks=[];mr.ondataavailable=ev=>{if(ev.data.size)chunks.push(ev.data)};mr.onstop=sendRec;mr.start()}
+  catch(err){holding=false;$("ptt").classList.remove("on");$("rx").className="rx";setPtt();hint("Mic blocked. Allow the microphone, or type your call.")}}
+function pttUp(e){if(e)e.preventDefault();if(!holding)return;holding=false;click();buzz();noise(.12,.06);$("ptt").classList.remove("on");$("rx").className="rx";setPtt();
+  if(mr&&mr.state!=="inactive")setTimeout(()=>{try{mr.stop()}catch(x){}},150)}
+async function sendRec(){stream&&stream.getTracks().forEach(t=>t.stop());
+  const raw=new Blob(chunks,{type:mr.mimeType||"audio/webm"});if(Date.now()-t0<450||raw.size<1500){hint("Too short. Hold the button the whole time you talk.");return}
+  busy=true;setPtt();hint("Copying…");let blob=raw;try{blob=await toWav(raw)}catch(e){}
+  const b64=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result.split(",")[1]);f.readAsDataURL(blob)});
+  try{const r=await post("/api/stt",{audio:b64,mime:blob.type,cms:SID,code:CODE}),j=await r.json();busy=false;
+    if(!r.ok)throw new Error(j.error||"Couldn’t hear that");const t=(j.text||"").trim();hint(lastHint);
+    if(t)transmit(t);else hint("Didn’t catch that. Try again.")}
+  catch(e){busy=false;setPtt();hint("⚠ "+e.message+". Try again or type it.")}}
+const P=$("ptt");P.addEventListener("pointerdown",pttDown);["pointerup","pointercancel","pointerleave"].forEach(ev=>P.addEventListener(ev,pttUp));
+P.addEventListener("contextmenu",e=>e.preventDefault());
+P.addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!e.repeat)pttDown(e)});P.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")pttUp(e)});
+setPtt();
+</script></body></html>

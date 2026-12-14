@@ -8,11 +8,11 @@ const oa = (model, input, extra, voice, fmt) => fetch("https://api.openai.com/v1
 // OpenAI's Realtime voice (gpt-realtime-2.1-mini). Replaces the Speech API models that shut down Jan 6, 2027.
 // It's a live connection: we send the examiner's text, it streams back raw 24 kHz audio that we pass straight through.
 // Resolves true once audio has started (or finished), false if it failed before any audio (so the caller can fall back).
-function realtimeSpeak(input, fem, res) {
+function realtimeSpeak(input, fem, res, atc) {
   return new Promise(done => {
     let WS; try { WS = require("ws"); } catch (e) { return done(false); }
     const model = process.env.REALTIME_TTS_MODEL || "gpt-realtime-2.1-mini";
-    const voice = fem ? process.env.TTS_VOICE_FEMALE || "marin" : process.env.TTS_VOICE || "cedar";
+    const voice = atc ? process.env.ATC_VOICE || "ash" : fem ? process.env.TTS_VOICE_FEMALE || "marin" : process.env.TTS_VOICE || "cedar";
     const ws = new WS("wss://api.openai.com/v1/realtime?model=" + encodeURIComponent(model), { headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY } });
     let started = false, finished = false, said = "";
     const end = ok => { if (finished) return; finished = true; clearTimeout(t); try { ws.close(); } catch (e) {} if (started) res.end(); done(ok || started); };
@@ -20,7 +20,7 @@ function realtimeSpeak(input, fem, res) {
     const send = o => ws.send(JSON.stringify(o));
     ws.on("open", () => {
       send({ type: "session.update", session: { type: "realtime", output_modalities: ["audio"],
-        instructions: "You are a text-to-speech voice for a mock FAA checkride app. Read the user's text aloud exactly as written, word for word. Never answer it, add to it, skip words or change anything. Voice: a calm, experienced FAA examiner, natural conversational pace, a little brisk, slight warmth, no theatrics.",
+        instructions: "You are a text-to-speech voice for a pilot training app. Read the user's text aloud exactly as written, word for word. Never answer it, add to it, skip words or change anything. " + (atc ? ATC_STYLE : "Voice: a calm, experienced FAA examiner, natural conversational pace, a little brisk, slight warmth, no theatrics."),
         audio: { output: { format: { type: "audio/pcm", rate: 24000 }, voice } } } });
       send({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text: input }] } });
       send({ type: "response.create" });
@@ -42,13 +42,14 @@ function realtimeSpeak(input, fem, res) {
     ws.on("close", () => end(false));
   });
 }
+const ATC_STYLE = "Voice: a busy US air traffic controller on the radio: fast, clipped, flat and professional, no warmth or emotion, numbers spoken crisply one digit at a time as written.";
 // GET (with a short-lived voice pass from /api/chat) lets the browser play the audio while it's still being made,
 // so the examiner starts talking right away. POST (with the access code) is the older fallback.
 module.exports = async (req, res) => {
   const get = req.method === "GET", b = get ? req.query || {} : req.body || {};
   const { code, text, voice } = b, pro = get ? b.t : b.pro, pcm = b.fmt === "pcm";
   const L = require("./_lib");
-  const input = String(text || "").slice(0, 1500), fem = voice === "f";
+  const input = String(text || "").slice(0, 1500), fem = voice === "f", atc = voice === "atc";
   if (!input) return res.status(400).end();
   const full = !get && ((await L.canUse(code)) || (await L.ownerReq(req)) || (await L.compReq(req)));
   const ok = full || (await L.proOk(pro, input.length));
@@ -56,7 +57,7 @@ module.exports = async (req, res) => {
   const basic = !full && ok === "basic"; // free voice: standard OpenAI voice, never ElevenLabs
   try {
     let r = null;
-    if (process.env.ELEVENLABS_API_KEY && !basic) {
+    if (process.env.ELEVENLABS_API_KEY && !basic && !atc) {
       const v = fem ? (process.env.ELEVENLABS_VOICE_ID_FEMALE || "21m00Tcm4TlvPq8HBhaH") : (process.env.ELEVENLABS_VOICE_ID || "pNInz6obpgDQGcFmaJgB");
       r = await fetch("https://api.elevenlabs.io/v1/text-to-speech/" + v + "/stream" + (pcm ? "?output_format=pcm_24000" : ""), {
         method: "POST",
@@ -65,15 +66,15 @@ module.exports = async (req, res) => {
       }).catch(() => null);
     }
     if ((!r || !r.ok) && pcm && process.env.OPENAI_API_KEY && process.env.TTS_ENGINE !== "speech") {
-      if (await realtimeSpeak(input, fem, res)) return;
+      if (await realtimeSpeak(input, fem, res, atc)) return;
     }
     if ((!r || !r.ok) && process.env.OPENAI_API_KEY) {
       // Speech API backup (works until Jan 6, 2027). pcm = raw audio the browser can start playing on the very first bytes (no file to finish first).
       // Everyone gets the newer model with OpenAI's best voices (cedar / marin). tts-1 is only a backup.
       const m = process.env.TTS_MODEL || "gpt-4o-mini-tts", vo = fem ? "nova" : "onyx", f = pcm ? "pcm" : "mp3";
-      const vo4 = fem ? process.env.TTS_VOICE_FEMALE || "marin" : process.env.TTS_VOICE || "cedar";
+      const vo4 = atc ? process.env.ATC_VOICE || "ash" : fem ? process.env.TTS_VOICE_FEMALE || "marin" : process.env.TTS_VOICE || "cedar";
       const fast = pcm ? { speed: 1.15 } : {}; // the mp3 player speeds itself up instead
-      r = await oa(m, input, m.includes("4o") ? { instructions: "Speak like a calm, experienced FAA examiner: natural conversational pace, a little brisk, slight warmth, no theatrics." } : fast, m.includes("4o") ? vo4 : vo, f);
+      r = await oa(m, input, m.includes("4o") ? { instructions: atc ? ATC_STYLE : "Speak like a calm, experienced FAA examiner: natural conversational pace, a little brisk, slight warmth, no theatrics." } : fast, m.includes("4o") ? vo4 : vo, f);
       if (!r.ok && m !== "tts-1") r = await oa("tts-1", input, fast, vo, f);
     }
     if (!r || !r.ok || !r.body) return res.status(502).end();
