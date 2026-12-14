@@ -303,10 +303,12 @@ async function toWav(blob){const x=new(window.AudioContext||window.webkitAudioCo
 async function pttDown(e){if(e)e.preventDefault();if(holding||busy||ended||!SID)return;
   if(!navigator.mediaDevices||!window.MediaRecorder){$("txt").focus();hint("Your browser can’t record here. Type your call instead.");return}
   holding=true;stopAudio();ac();click();buzz();$("ptt").classList.add("on");$("rx").className="rx tx";setPtt();t0=Date.now();
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:true});if(!holding){stream.getTracks().forEach(t=>t.stop());return}
+  try{try{if(navigator.audioSession)navigator.audioSession.type="play-and-record"}catch(x){} // iPhone: the playback session blocks the mic
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});if(!holding){stream.getTracks().forEach(t=>t.stop());return}
     const type=MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":(MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":"");
     mr=new MediaRecorder(stream,type?{mimeType:type}:{});chunks=[];mr.ondataavailable=ev=>{if(ev.data.size)chunks.push(ev.data)};mr.onstop=sendRec;mr.start()}
-  catch(err){holding=false;$("ptt").classList.remove("on");$("rx").className="rx";setPtt();hint("Mic blocked. Allow the microphone, or type your call.")}}
+  catch(err){holding=false;$("ptt").classList.remove("on");$("rx").className="rx";setPtt();try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(x){}
+    hint(err&&err.name==="NotAllowedError"?"Mic blocked. Allow the microphone for this site in Settings, or type your call.":"Couldn’t start the mic ("+((err&&err.name)||"error")+"). Try again or type your call.")}}
 function pttUp(e){if(e)e.preventDefault();if(!holding)return;holding=false;ac();click();buzz();noise(.12,.06);$("ptt").classList.remove("on");$("rx").className="rx";setPtt();
   if(mr&&mr.state!=="inactive")setTimeout(()=>{try{mr.stop()}catch(x){}},150);setTimeout(atisCheck,400)}
 async function sendRec(){stream&&stream.getTracks().forEach(t=>t.stop());try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
