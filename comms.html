@@ -218,7 +218,7 @@ function handle(o,first){
 $("go").onclick=async()=>{if(busy)return;ac();const b=base();
   try{localStorage.setItem("dpe_comms",JSON.stringify({scen:SCEN,airport:b.airport,callsign:$("callsign").value.trim(),plane:$("plane").value}))}catch(e){}
   busy=true;$("go").disabled=true;$("setupMsg").className="note";$("setupMsg").textContent="Tuning the radio…";
-  try{const r=await post("/api/comms",{action:"start",...b}),j=await r.json();
+  try{const r=await post("/api/comms",{action:"start",...b}),j=await r.json().catch(()=>({message:"ATC timed out (error "+r.status+"). Try starting again."}));
     if(!r.ok){$("setupMsg").className="note err";$("setupMsg").innerHTML="";$("setupMsg").textContent=j.message||"Couldn’t start. Try again.";
       if(j.error==="signin"||j.error==="pro"){const a=document.createElement("a");a.href="/";a.textContent=j.error==="signin"?" Sign in":" Get Pro";$("setupMsg").appendChild(a)}return}
     SID=j.sid;LOG=[];TALLY={good:0,ok:0,fix:0};done=false;ended=false;$("log").textContent="";
@@ -229,7 +229,7 @@ $("go").onclick=async()=>{if(busy)return;ac();const b=base();
 async function transmit(text){text=String(text||"").trim();if(!text||busy||!SID||ended)return;
   stopAudio();busy=true;setPtt();add("me",($("callsign").value.trim()||"You")+" · "+fmt(ACT),text);LOG.push({role:"me",content:text,freq:fmt(ACT)});
   const wait=add("sys","","…");
-  try{const r=await post("/api/comms",{action:"say",sid:SID,messages:LOG,...base()}),j=await r.json();wait.remove();
+  try{const r=await post("/api/comms",{action:"say",sid:SID,messages:LOG,...base()}),j=await r.json().catch(()=>({message:"ATC timed out (error "+r.status+"). Try that call again."}));wait.remove();
     if(!r.ok){LOG.pop();add("sys","",j.message||"No answer. Try that call again.");return}handle(j)}
   catch(e){wait.remove();LOG.pop();add("sys","","Lost the connection. Try that call again.")}
   finally{busy=false;setPtt()}}
