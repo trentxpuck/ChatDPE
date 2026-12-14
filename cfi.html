@@ -61,6 +61,7 @@ h3{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.05e
 #intro .it{text-align:center;margin-top:6px}#intro .it b{display:block;font-size:24px;transition:opacity .3s}#intro .it small{color:var(--mute);font-size:14px;letter-spacing:.04em}
 #intro .it b span{color:var(--acc)}
 @media (prefers-reduced-motion:reduce){#intro .rw,#intro .pl{animation:none!important}#intro.go .pl{opacity:0;transition:opacity .4s}}
+.si{width:22px;height:22px;fill:none;stroke:var(--acc,#ffb020);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style></head><body>
 <div id="intro" aria-live="polite"><div><div class="stage"><div class="rw"></div><div class="pl"><svg viewBox="0 0 24 24" width="44" height="44"><path fill="#1a1200" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div></div><div class="it"><b id="introT">Preflight check…</b><small id="introS">Loading your CFI Hub</small></div></div></div>
 <main>
@@ -78,7 +79,7 @@ h3{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.05e
     <div class="tile"><b id="tStale">0</b><small>inactive 7+ days</small></div>
     <div class="tile"><b id="tReady">0</b><small>Platinum or Diamond</small></div>
   </div>
-  <div class="lb" id="lb" hidden><div class="lbh"><h3 style="margin:0">🏆 Leaderboard</h3><div class="tabs" id="lbTabs" style="margin:0"><button data-c="private" class="on">Private</button><button data-c="instrument">Instrument</button><button data-c="commercial">Commercial</button></div></div>
+  <div class="lb" id="lb" hidden><div class="lbh"><h3 style="margin:0;display:flex;align-items:center;gap:8px"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Leaderboard</h3><div class="tabs" id="lbTabs" style="margin:0"><button data-c="private" class="on">Private</button><button data-c="instrument">Instrument</button><button data-c="commercial">Commercial</button></div></div>
     <p class="lbn">Your students see this board too, ranked by rank then points. Students can hide themselves from it.</p><div id="lbList"></div></div>
   <div class="tools"><input id="q" placeholder="Search students"><select id="sort"><option value="recent">Most recently active</option><option value="attention">Needs attention first</option><option value="ready">Most ready first</option><option value="name">Name</option></select></div>
   <div class="list" id="list"></div>
@@ -89,7 +90,7 @@ const T0=Date.now();
 function introDone(name){const el=$("intro");if(!el||el.dataset.d)return;el.dataset.d=1;
   const first=(name||"").split(/[,\s]+/).filter(w=>w&&!/^(cfi|cfii|mei)$/i.test(w))[0];
   const wait=Math.max(0,900-(Date.now()-T0));
-  setTimeout(()=>{if(first){$("introT").innerHTML="Welcome aboard, <span>"+esc(first)+"</span>";$("introS").textContent="Cleared for takeoff ✈ CFI Hub"}
+  setTimeout(()=>{if(first){$("introT").innerHTML="Welcome aboard, <span>"+esc(first)+"</span>";$("introS").textContent="Cleared for takeoff · CFI Hub"}
     else{$("introT").textContent="Cleared for takeoff";$("introS").textContent="CFI Hub"}
     el.classList.add("go");setTimeout(()=>{el.classList.add("out");setTimeout(()=>el.remove(),500)},first?1500:1100)},wait)}
 const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));

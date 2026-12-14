@@ -110,13 +110,13 @@ body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",
 .chev{color:#636366;font-size:24px;line-height:1}
 .ready{background:linear-gradient(160deg,#10223a 0%,#1c1c1e 60%);gap:10px;border:1px solid rgba(100,160,255,.25)!important}
 .rtag{background:linear-gradient(135deg,#cfe4ff,#4f8cff);color:#061226;font-weight:800;font-size:11px;letter-spacing:.08em;padding:4px 9px;border-radius:7px}
-.ready .rowbtn.locked b::after{content:" 🔒";font-size:13px}.ready.on .oprice{display:none}
+.ready .rowbtn.locked b::after{content:"";display:inline-block;width:.85em;height:.85em;margin-left:5px;vertical-align:-1px;background:currentColor;opacity:.75;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%224%22%20y%3D%2211%22%20width%3D%2216%22%20height%3D%2210%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M8%2011V7a4%204%200%200%201%208%200v4%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%224%22%20y%3D%2211%22%20width%3D%2216%22%20height%3D%2210%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M8%2011V7a4%204%200%200%201%208%200v4%22/%3E%3C/svg%3E") center/contain no-repeat}.ready.on .oprice{display:none}
 #readyBuyBox{display:flex;flex-direction:column;gap:12px;margin-top:4px}#out1{display:flex;flex-direction:column;gap:14px}.cficard{flex-direction:column!important;align-items:stretch!important;gap:10px;cursor:default}.cficard .cap{color:var(--mute);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 .cficode{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#2c2c2e;border:1.5px dashed rgba(255,176,32,.6);border-radius:14px;padding:14px 16px;color:var(--ink);font:inherit;cursor:pointer;width:100%}
 .cficode b{font-size:24px;letter-spacing:.08em;color:var(--acc)!important;font-family:ui-monospace,Menlo,monospace}.cficode span{font-size:13px;color:var(--mute);font-weight:600}.cficode.ok{border-color:var(--ok)}.cficode.ok span{color:var(--ok)}
 .cficard .tip b{color:var(--ink)!important;letter-spacing:0}.cfibtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cfibtns .btn{text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;padding:12px;font-size:15px;border-radius:12px}.cfibtns .btn.ghost{color:var(--ink)!important;font-size:15px}
 .cdline{margin:0;font-size:15px;font-weight:700;color:#9cc3ff}
-.seg button.locked::after{content:" 🔒";font-size:11px}
+.seg button.locked::after{content:"";display:inline-block;width:.85em;height:.85em;margin-left:5px;vertical-align:-1px;background:currentColor;opacity:.75;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%224%22%20y%3D%2211%22%20width%3D%2216%22%20height%3D%2210%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M8%2011V7a4%204%200%200%201%208%200v4%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%224%22%20y%3D%2211%22%20width%3D%2216%22%20height%3D%2210%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M8%2011V7a4%204%200%200%201%208%200v4%22/%3E%3C/svg%3E") center/contain no-repeat}
 .lockhint{margin:0;color:var(--acc)!important}.lockhint a{color:var(--acc);font-weight:700}
 #cdPlan{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:55vh}
 .cdd{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;background:#2c2c2e;border-radius:12px;padding:10px 12px;font-size:14px}
@@ -267,6 +267,7 @@ body.boot #progLoad{display:flex!important}
 .why{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}.why li{display:grid;grid-template-columns:24px 1fr;gap:10px;font-size:15px}.why li b{display:block;font-size:15.5px}.why li span{color:var(--mute)}
 .why svg{width:22px;height:22px;fill:none;stroke:var(--acc,#ffb020);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
 .cmp{width:100%;border-collapse:collapse;font-size:14px}.cmp th,.cmp td{padding:8px 6px;border-bottom:.5px solid var(--sep,#333);text-align:center}.cmp th:first-child,.cmp td:first-child{text-align:left;color:var(--mute)}.cmp th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.cmp .on{color:var(--acc,#ffb020);font-weight:700}
+.rowbtn b .ic{color:var(--acc,#ffb020);width:1.1em;height:1.1em}.ic.big{width:26px;height:26px;margin:0;stroke-width:2;color:#1a1200}.rowbtn b .ic,.tip .ic,.empty b .ic,.chip .ic,.cdline .ic,.chartchip .ic,#rwName .ic{width:1em;height:1em;vertical-align:-.12em;margin-right:6px}
 </style></head><body class="boot">
 <div class="ld" id="appLd" hidden aria-live="polite"><div><div class="stage sc-rw"><div class="rw"></div><div class="pl"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="#1a1200" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div></div><div class="it"><b id="appLdT">Preflight check…</b><small id="appLdS">Getting ChatDPE ready</small></div></div></div>
 <div class="ld" id="xLd" hidden aria-live="polite" role="status"><div><div class="kick" id="xLdK">Checkride brief</div><div class="stage" id="xLdSc"></div><div class="it"><b id="xLdT"></b><small id="xLdS"></small></div><span class="chip" id="xLdC"></span></div><button class="skip" id="xLdX">Tap to skip</button></div>
@@ -328,16 +329,16 @@ body.boot #progLoad{display:flex!important}
    <p class="guestnote" id="guestNote" hidden>You're not signed in, so your rank and progress won't be saved. <a href="#" id="guestSignin">Sign in</a></p>
   </div>
   <button class="sq widget" id="rankWidget" hidden><svg id="rwIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span class="wt"><small class="cap">Rank</small><b id="rwName"></b><small id="rwSub"></small></span><span class="chev">›</span></button>
-  <a class="sq widget cfiw" id="commsWidget" href="/comms.html"><span class="cfiic">📻</span><span class="wt"><small class="cap">New</small><b>Comms practice</b><small>Talk to AI ATC at your airport and get graded on every call</small></span><span class="chev">›</span></a>
+  <a class="sq widget cfiw" id="commsWidget" href="/comms.html"><span class="cfiic"><svg class="ic big" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg></span><span class="wt"><small class="cap">New</small><b>Comms practice</b><small>Talk to AI ATC at your airport and get graded on every call</small></span><span class="chev">›</span></a>
   <div class="sq ready" id="readyCard">
    <div class="otop"><span class="rtag">PRO PLUS</span><span class="oprice" id="readyPrice">$49 <small>one-time</small></span></div>
    <p class="ohead" id="readyHead">Prep like it's checkride day</p>
    <button type="button" class="whylink" id="whyPlus">Why Pro Plus?</button>
    <p class="cdline" id="cdLine" hidden></p>
-   <button class="rowbtn" data-x="mock"><span><b>🎯 Full mock checkride</b><small>The whole oral start to finish, graded pass or fail like the real thing</small></span><span class="chev">›</span></button>
-   <button class="rowbtn" data-x="xc"><span><b>🗺 Cross-country scenario</b><small>Plan a real trip from your home airport and get grilled on it</small></span><span class="chev">›</span></button>
-   <button class="rowbtn" data-x="drill"><span><b>💪 Weak-area drill</b><small id="drillSub">Hammers your weakest ACS areas until they're green</small></span><span class="chev">›</span></button>
-   <button class="rowbtn" id="cdBtn"><span><b>📅 Checkride countdown</b><small id="cdSub">Set your checkride date and get a day-by-day plan</small></span><span class="chev">›</span></button>
+   <button class="rowbtn" data-x="mock"><span><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9z"/><path d="M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3"/><path d="M9 14l2 2 4-4"/></svg>Full mock checkride</b><small>The whole oral start to finish, graded pass or fail like the real thing</small></span><span class="chev">›</span></button>
+   <button class="rowbtn" data-x="xc"><span><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15"/><path d="M15 6v15"/></svg>Cross-country scenario</b><small>Plan a real trip from your home airport and get grilled on it</small></span><span class="chev">›</span></button>
+   <button class="rowbtn" data-x="drill"><span><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Weak-area drill</b><small id="drillSub">Hammers your weakest ACS areas until they're green</small></span><span class="chev">›</span></button>
+   <button class="rowbtn" id="cdBtn"><span><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Checkride countdown</b><small id="cdSub">Set your checkride date and get a day-by-day plan</small></span><span class="chev">›</span></button>
    <p class="tip">Every exam ends with a PDF debrief you can hand to your CFI.</p>
    <div id="readyBuyBox"><button class="btn" id="readyBuy">Get Pro Plus for $49</button>
    <p class="free">Includes everything in Pro and 250 questions. One-time, no subscription. By purchasing you agree to the <a href="/terms.html">Terms</a> and <a href="/refunds.html">Refund Policy</a>.</p></div>
@@ -427,7 +428,7 @@ body.boot #progLoad{display:flex!important}
    <button class="btn ghost" id="revMore" hidden>Show more</button>
    <button class="btn" id="revGo" hidden>Review my misses in an exam</button>
   </div>
-  <div class="sq empty" id="progLock" hidden><svg class="badge big" viewBox="0 0 32 32" id="lockBadge" aria-hidden="true"></svg><b>🔒 Progress tracking is a Pro feature</b><p>Upgrade to Pro for 250 questions, progress tracking, and CFI sharing. Your answers are already being saved, so your rank shows up the moment you upgrade.</p><button class="btn" id="progBuy">Upgrade to Pro for $19</button></div>
+  <div class="sq empty" id="progLock" hidden><svg class="badge big" viewBox="0 0 32 32" id="lockBadge" aria-hidden="true"></svg><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Progress tracking is a Pro feature</b><p>Upgrade to Pro for 250 questions, progress tracking, and CFI sharing. Your answers are already being saved, so your rank shows up the moment you upgrade.</p><button class="btn" id="progBuy">Upgrade to Pro for $19</button></div>
   <div class="sq empty" id="progLoad" hidden role="status"><div class="spin" aria-hidden="true"></div>Loading your progress…</div>
   <div class="sq empty" id="progEmpty"><div class="ladder" id="emptyBadge" aria-hidden="true"></div><b>Rank up from Iron to Diamond</b><p>Sign in and answer questions to see your rank and a score for every ACS area.</p><button class="btn" id="progSignin">Sign in</button></div>
  </div>
@@ -448,7 +449,7 @@ body.boot #progLoad{display:flex!important}
    <div class="lbl">Share progress with your CFI</div>
    <p class="tip">Your CFI sees your rank, weak ACS areas and the questions you missed. You also join their student leaderboard (you can turn that off in Progress).</p>
    <div id="linked"></div>
-   <div id="sharelock" hidden><p class="tip">🔒 CFI sharing is a Pro feature. Upgrade to Pro for 250 questions, progress tracking, and CFI sharing.</p><button class="btn" id="shareunlock">Upgrade to Pro for $19</button></div>
+   <div id="sharelock" hidden><p class="tip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>CFI sharing is a Pro feature. Upgrade to Pro for 250 questions, progress tracking, and CFI sharing.</p><button class="btn" id="shareunlock">Upgrade to Pro for $19</button></div>
    <div id="shareform">
    <label>Your name<input id="myname" maxlength="60" placeholder="First and last name" autocomplete="name"></label>
    <div class="row"><input id="cficode" placeholder="CFI code, like CFI-7K2MQ" maxlength="20" autocapitalize="characters" aria-label="CFI code"><button class="btn small" id="linkbtn">Share</button></div>
@@ -580,6 +581,7 @@ $("airport").oninput=()=>{const q=$("airport").value.trim().toUpperCase(),dl=$("
 {const q=new URLSearchParams(location.search).get("code");if(q)$("code").value=q}
 const view=v=>{$("home").hidden=v!=="home";$("exam").hidden=v!=="exam";$("signin").hidden=v!=="signin";scrollTo(0,0)};
 const status=t=>$("status").textContent=t;
+const IC={"lock": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/></svg>", "file": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h6M9 17h6\"/></svg>", "headset": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 15v-3a8 8 0 0 1 16 0v3\"/><rect x=\"3\" y=\"14\" width=\"4\" height=\"7\" rx=\"1.5\"/><rect x=\"17\" y=\"14\" width=\"4\" height=\"7\" rx=\"1.5\"/></svg>", "takeoff": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M2 22h20\"/><path d=\"M6.36 17.4 4 17l-2-4 1.1-.55a2 2 0 0 1 1.8 0l.17.1a2 2 0 0 0 1.8 0L8 12 5 6l.9-.45a2 2 0 0 1 2.09.2l4.02 3a2 2 0 0 0 2.1.2l4.19-2.06a2.41 2.41 0 0 1 1.73-.17L21 7a1.4 1.4 0 0 1 .87 1.99l-.38.76c-.23.46-.6.84-1.07 1.08L7.58 17.2a2 2 0 0 1-1.22.18Z\"/></svg>", "cal": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/></svg>", "clock": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg>"};
 function bubble(k,t){const d=document.createElement("div");d.className="b "+k;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 function setUI(){["txt","send","end","mic","repeat"].forEach(i=>$(i).disabled=!active||busy)}
 const tally=()=>{$("score").innerHTML=`<span class="s-ok">✓ ${sc.correct}</span><span class="s-mid">~ ${sc.partial}</span><span class="s-bad">✗ ${sc.wrong}</span>`;
@@ -723,9 +725,9 @@ $("buy").onclick=()=>buy();
 async function applyCode(){const c=$("code").value.trim(),m=$("codemsg");if(!c){m.textContent="Enter a code first.";return}
   $("code").value=c;localStorage.setItem("dpe_code",c);m.textContent="Checking…";$("applycode").disabled=true;
   try{const r=await fetch("/api/redeem",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:c})}),j=await r.json();
-    m.textContent=j.ok?(j.master?"✓ Owner code applied. Unlimited access.":"✓ Code applied. "+j.credits+" questions left."):"⚠ "+(j.error||"That code didn’t work.");
+    m.textContent=j.ok?(j.master?"✓ Owner code applied. Unlimited access.":"✓ Code applied. "+j.credits+" questions left."):""+(j.error||"That code didn’t work.");
     if(j.ok&&!ME){GUEST={pro:!!j.master||j.credits>0,master:!!j.master,ready:!!j.ready,credits:j.master?null:j.credits};proUI()}}
-  catch(e){m.textContent="⚠ Couldn’t check right now. Try again."}
+  catch(e){m.textContent="Couldn’t check right now. Try again."}
   $("applycode").disabled=false}
 $("reloadBuy").onclick=e=>{e.preventDefault();buy()};
 $("progBuy").onclick=e=>{e.preventDefault();buy()};
@@ -736,7 +738,7 @@ $("code").addEventListener("input",()=>$("codemsg").textContent="");
 
 function paywall(kind){
   if(kind==="pro_only"||kind==="ready_only"){const r=kind==="ready_only";
-    const d=bubble("sys",r?"🔒 This exam mode is part of Pro Plus: full mock checkride, cross-country scenario, weak-area drill, PDF debrief and a countdown plan, plus "+PACK+" questions. "+RPRICE+", one time.":"🔒 Instrument, Commercial and the Tough examiner are Pro. Upgrade for "+PACK+" questions, progress tracking and CFI sharing. "+PRICE+", one time.");
+    const d=bubble("sys",r?"This exam mode is part of Pro Plus: full mock checkride, cross-country scenario, weak-area drill, PDF debrief and a countdown plan, plus "+PACK+" questions. "+RPRICE+", one time.":"Instrument, Commercial and the Tough examiner are Pro. Upgrade for "+PACK+" questions, progress tracking and CFI sharing. "+PRICE+", one time.");
     const a=document.createElement("button");a.className="btn";a.textContent=r?"Get Pro Plus ("+RPRICE+")":"Upgrade to Pro ("+PRICE+")";a.onclick=()=>buy(r?"ready":"pro");d.appendChild(a);
     const b=document.createElement("button");b.className="btn ghost";b.textContent="Back to home";b.onclick=()=>$("exit").click();d.appendChild(b);return}
   const out=kind==="credits_out";
@@ -767,12 +769,12 @@ async function turn(){
       sc[m[1]]++;tally();const k=m[2].trim().toLowerCase().slice(0,40)||"general";(areas[k]=areas[k]||{correct:0,partial:0,wrong:0})[m[1]]++;lastSc={r:m[1],k}}
     last=j.text.replace(/\[\[SCORE:[^\]]*\]\]/g,"").trim();d.textContent=last;
     if(debriefPending&&!m){debriefPending=false;DEBRIEF=last;const pb=document.createElement("button");pb.className="chartchip";
-      pb.textContent=isReady()?"📄 Download PDF debrief":"🔒 PDF debrief (Pro Plus)";pb.onclick=()=>isReady()?makePDF():buy("ready");d.appendChild(document.createElement("br"));d.appendChild(pb)}
+      pb.innerHTML=isReady()?IC.file+"Download PDF debrief":IC.lock+"PDF debrief (Pro Plus)";pb.onclick=()=>isReady()?makePDF():buy("ready");d.appendChild(document.createElement("br"));d.appendChild(pb)}
     if(j.chart){const cb=document.createElement("button");cb.className="chartchip";cb.textContent="View "+j.chart+" on the sectional";cb.onclick=()=>openChart(j.chart);d.appendChild(document.createElement("br"));d.appendChild(cb)}
     const q=last.match(/[^.!?]*\?/g);if(q)asked.push(q[q.length-1].trim().slice(0,120));
     TIER=j.tier||TIER;lastPro=j.pro||j.vt||null;if(j.tier==="paid"&&!ME)GUEST.credits=j.left;proUI();
-    if(j.pro){hadSample=true;$("pro").hidden=false;$("pro").textContent="🎧 PRO "+(j.sampleLeft?j.sampleLeft+" left":"last");
-      if(!proHello){proHello=true;bubble("sys","🎧 You’re testing the PRO voice. Free sample: "+(j.sampleLeft+1)+" answers.")}}
+    if(j.pro){hadSample=true;$("pro").hidden=false;$("pro").innerHTML=IC.headset+"PRO "+(j.sampleLeft?j.sampleLeft+" left":"last");
+      if(!proHello){proHello=true;bubble("sys","You’re testing the PRO voice. Free sample: "+(j.sampleLeft+1)+" answers.")}}
     else{$("pro").hidden=true;if(hadSample&&!upsold&&TIER==="free"){upsold=true;const u=bubble("sys","PRO voice sample is over. Keep the PRO voice and get 250 more questions for $19.");
       const ub=document.createElement("button");ub.className="btn";ub.textContent="Unlock PRO for $19";ub.onclick=()=>buy();u.appendChild(ub)}}
     if(j.left!=null){$("left").hidden=false;$("left").textContent=(j.tier==="paid"?"Questions left: ":"Free left today: ")+j.left}else $("left").hidden=true;
@@ -786,7 +788,7 @@ async function turn(){
       const nb=document.createElement("button");nb.className="btn";nb.textContent="Start a new exam";nb.onclick=()=>$("exit").click();f.appendChild(nb)}}
   catch(e){examLoaderDone();
     // Keep the student's answer and offer a retry. Failed tries don't use up a question.
-    d.className="b sys";d.textContent=e.message==="retry"?"The examiner lost connection. Your answer was saved.":"⚠ "+e.message;
+    d.className="b sys";d.textContent=e.message==="retry"?"The examiner lost connection. Your answer was saved.":""+e.message;
     const b=document.createElement("button");b.className="btn";b.textContent="Try again";retryBox=d;
     b.onclick=()=>{if(busy)return;d.remove();retryBox=null;turn()};d.appendChild(b)}
   busy=false;setUI();log.scrollTop=log.scrollHeight}
@@ -830,8 +832,8 @@ function cdPlan(n){const pct=k=>{const a=PROG&&PROG.areas&&PROG.areas.find(x=>x.
     plan.push(it)}return plan}
 function cdLine(){const n=cdDays(),el=$("cdLine");if(n==null||!isReady()){el.hidden=true;$("cdSub").textContent="Set your checkride date and get a day-by-day plan";return}
   el.hidden=false;if(n<0){el.textContent="Your checkride date has passed. Set a new one if you have another ride coming up.";return}
-  if(n===0){el.textContent="🛫 Checkride day. You've got this.";return}
-  const t=cdPlan(n)[0];el.textContent="🗓 "+n+(n===1?" day":" days")+" to your checkride · Today: "+t.t;$("cdSub").textContent="See your full day-by-day plan"}
+  if(n===0){el.innerHTML=IC.takeoff+"Checkride day. You've got this.";return}
+  const t=cdPlan(n)[0];el.innerHTML=IC.cal+n+(n===1?" day":" days")+" to your checkride · Today: "+t.t;$("cdSub").textContent="See your full day-by-day plan"}
 function cdRender(){const n=cdDays();$("cdPlan").innerHTML="";if(n==null){$("cdSum").textContent="Pick your checkride date to build your plan.";return}
   if(n<=0){$("cdSum").textContent=n===0?"It's checkride day. Good luck!":"That date has passed. Pick your next checkride date.";return}
   $("cdSum").textContent=n+(n===1?" day":" days")+" to go. Weakest areas come first"+(PROG?"":" (sign in and practice to tailor this to you)")+". Tap Start to do today's session.";
@@ -908,7 +910,7 @@ function showShare(){const on=!!ME&&ME.cfis!==undefined;$("share").hidden=!on;if
     const a=document.createElement("a");a.href="#";a.textContent="Stop sharing";a.onclick=e=>{e.preventDefault();if(confirm("Stop sharing your progress with "+c.name+"?"))meCall({unlinkCfi:c.id})};d.append(s,a);$("linked").appendChild(d)});
   $("cfiyes").hidden=!ME.isCfi;$("becfi").hidden=!!ME.isCfi;if(ME.isCfi)$("mycfi").textContent=ME.cfiCode||""}
 async function meCall(extra){try{const r=await fetch("/api/me",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify(extra)}),j=await r.json();
-  if(!r.ok)throw new Error(j.error||"Error");ME=j;showAcct();$("smsg2").textContent=j.notice||"";return j}catch(e){$("smsg2").textContent="⚠ "+e.message}}
+  if(!r.ok)throw new Error(j.error||"Error");ME=j;showAcct();$("smsg2").textContent=j.notice||"";return j}catch(e){$("smsg2").textContent=""+e.message}}
 $("linkbtn").onclick=async()=>{const code=$("cficode").value.trim(),nm=$("myname").value.trim();if(!code){$("smsg2").textContent="Enter your CFI's code.";return}
   if(!nm){$("smsg2").textContent="Add your name so your CFI knows who you are.";$("myname").focus();return}
   $("linkbtn").disabled=true;const j=await meCall({name:nm,linkCfi:code});$("linkbtn").disabled=false;if(j&&/now shared/.test(j.notice||"")){$("cficode").value="";try{localStorage.removeItem("dpe_cfi_invite")}catch(e){}}};
@@ -916,10 +918,10 @@ $("myname").onchange=()=>meCall({name:$("myname").value.trim()});
 $("becfi").onclick=async e=>{e.preventDefault();let nm=$("myname").value.trim()||(ME&&ME.name)||"";
   if(!nm){nm=(prompt("Your name, as students will see it (like \"Jake Smith, CFI\"):")||"").trim();if(!nm)return;await meCall({name:nm})}
   try{const r=await fetch("/api/cfi",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({action:"become",name:nm})}),j=await r.json();
-    if(!r.ok)throw new Error(j.error||"Error");await meCall({});$("smsg2").textContent="You're set up. Give students your code "+j.cfiCode+", then open your CFI Hub."}catch(e){$("smsg2").textContent="⚠ "+e.message}};
+    if(!r.ok)throw new Error(j.error||"Error");await meCall({});$("smsg2").textContent="You're set up. Give students your code "+j.cfiCode+", then open your CFI Hub."}catch(e){$("smsg2").textContent=""+e.message}};
 async function loadMe(){try{const r=await fetch("/api/me",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({claim:localStorage.getItem("dpe_code")||""})}),j=await r.json();
   if(!r.ok)throw new Error(j.error||"Error");ME=j;localStorage.setItem("dpe_code",j.code);showAcct();if(PENDING_NAME&&!j.name){const n=PENDING_NAME;PENDING_NAME="";meCall({name:n})}else PENDING_NAME="";loadProgress().finally(bootDone);if(j.merged>0)$("amsg").textContent=j.merged+" questions from your old code were added to your account."}
-  catch(e){$("amsg").textContent="⚠ "+e.message;bootDone()}}
+  catch(e){$("amsg").textContent=""+e.message;bootDone()}}
 const bootDone=()=>document.body.classList.remove("boot");setTimeout(bootDone,7000);
 const goHome=()=>{if($("home").hidden&&$("exam").hidden)view("home")};
 const firstTimer=setTimeout(goHome,6000); // never leave a blank screen if sign-in can't load
@@ -939,7 +941,7 @@ $("sendcode").onclick=async()=>{const em=$("email").value.trim();if(!/.+@.+\..+/
   if(!SBC){$("smsg").textContent="Sign-in is still loading. Try again in a second.";return}
   $("sendcode").disabled=true;$("smsg").textContent="Sending…";
   const {error}=await SBC.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin}});$("sendcode").disabled=false;
-  if(error){$("smsg").textContent=/rate limit/i.test(error.message)?"Too many sign-in emails right now. Wait a few minutes and try again.":"⚠ "+error.message;return}
+  if(error){$("smsg").textContent=/rate limit/i.test(error.message)?"Too many sign-in emails right now. Wait a few minutes and try again.":""+error.message;return}
   $("sentto").textContent=em;$("step1").hidden=true;$("step2").hidden=false;$("smsg").textContent="";$("otp").value="";$("otp").focus()};
 $("verify").onclick=async()=>{const t=$("otp").value.replace(/\D/g,"");if(t.length<6){$("smsg").textContent="Enter the 6 digit code from the email.";return}
   $("verify").disabled=true;$("smsg").textContent="Signing in…";const {error}=await SBC.auth.verifyOtp({email:$("email").value.trim(),token:t,type:"email"});$("verify").disabled=false;
@@ -957,7 +959,7 @@ $("loginForm").onsubmit=async e=>{e.preventDefault();const em=$("lgUser").value.
   if(!/.+@.+\..+/.test(em)){$("smsg").textContent="Enter your email address.";return}if(!pw){$("smsg").textContent="Enter your password.";return}
   if(!SBC){$("smsg").textContent="Sign-in is still loading. Try again in a second.";return}
   $("lgBtn").disabled=true;$("smsg").textContent="Signing in…";const {error}=await SBC.auth.signInWithPassword({email:em,password:pw});$("lgBtn").disabled=false;
-  $("smsg").textContent=error?(/invalid/i.test(error.message)?"Wrong email or password. If you used to sign in with an email code, tap Forgot password.":"⚠ "+error.message):""};
+  $("smsg").textContent=error?(/invalid/i.test(error.message)?"Wrong email or password. If you used to sign in with an email code, tap Forgot password.":""+error.message):""};
 $("signupForm").onsubmit=async e=>{e.preventDefault();const f=$("suFirst").value.trim(),l=$("suLast").value.trim(),em=$("suEmail").value.trim(),pw=$("suPw").value;
   if(!f||!l){$("smsg").textContent="Enter your first and last name.";return}
   if(!/.+@.+\..+/.test(em)){$("smsg").textContent="Enter your email address.";return}
@@ -968,7 +970,7 @@ $("signupForm").onsubmit=async e=>{e.preventDefault();const f=$("suFirst").value
     if(!r.ok)throw new Error(j.error||"Couldn't create the account.");
     PENDING_NAME=j.name||(f+" "+l);
     const res=j.session?await SBC.auth.setSession(j.session):await SBC.auth.signInWithPassword({email:em,password:pw});if(res.error)throw res.error;$("smsg").textContent=""}
-  catch(e){$("smsg").textContent="⚠ "+e.message}$("suBtn").disabled=false};
+  catch(e){$("smsg").textContent=""+e.message}$("suBtn").disabled=false};
 // Offer to set a password after a code sign-in (at most once a week if they tap Not now).
 async function pwPrompt(force){if(!SBC)return;const {data}=await SBC.auth.getUser();const u=data&&data.user;if(!u)return;
   const md=u.user_metadata||{},has=!!md.pw;$("pwset").hidden=false;$("pwsetT").textContent=has?"Change password":"Set a password";$("pwUser").value=u.email||"";
@@ -982,14 +984,14 @@ $("pwset").onclick=e=>{e.preventDefault();pwPrompt(true)};
 $("pwForm").onsubmit=async e=>{e.preventDefault();const a=$("pw1").value,b=$("pw2").value;
   if(a.length<8){$("pwMsg").textContent="Use at least 8 characters.";return}if(a!==b){$("pwMsg").textContent="Those don't match.";return}
   $("pwSave").disabled=true;$("pwMsg").textContent="Saving…";const {error}=await SBC.auth.updateUser({password:a,data:{pw:1}});$("pwSave").disabled=false;
-  if(error){$("pwMsg").textContent=/reauth|recent/i.test(error.message)?"For security, sign out, sign back in with a code, then set your password right away.":"⚠ "+error.message;return}
+  if(error){$("pwMsg").textContent=/reauth|recent/i.test(error.message)?"For security, sign out, sign back in with a code, then set your password right away.":""+error.message;return}
   $("pwMsg").textContent="✓ Saved. Next time, sign in with your email and password.";$("pwsetT").textContent="Change password";setTimeout(()=>$("pwSheet").hidden=true,1200)};
 $("signout").onclick=async()=>{await SBC.auth.signOut();ME=null;TOKEN="";$("code").value="";localStorage.removeItem("dpe_code");sessionStorage.removeItem("dpe_guest");$("amsg").textContent="";showAcct();
   $("step2").hidden=true;$("step1").hidden=false;$("smsg").textContent="Signed out.";view("signin")};
 $("addcode").onclick=async()=>{const c=prompt("Paste your old access code (DPE-XXXX-XXXX-XXXX):");if(!c)return;localStorage.setItem("dpe_code",c.trim());await loadMe();if(ME&&!ME.merged)$("amsg").textContent="No questions were found on that code."};
 $("delacct").onclick=async()=>{if(!confirm("Delete your account? Your questions and progress will be gone for good."))return;
   const r=await fetch("/api/me",{method:"DELETE",headers:{Authorization:"Bearer "+TOKEN}});
-  if(r.ok){await SBC.auth.signOut();ME=null;TOKEN="";localStorage.removeItem("dpe_code");$("code").value="";showAcct();sessionStorage.removeItem("dpe_guest");view("signin");$("smsg").textContent="Your account was deleted."}else $("amsg").textContent="⚠ Couldn’t delete. Try again."};
+  if(r.ok){await SBC.auth.signOut();ME=null;TOKEN="";localStorage.removeItem("dpe_code");$("code").value="";showAcct();sessionStorage.removeItem("dpe_guest");view("signin");$("smsg").textContent="Your account was deleted."}else $("amsg").textContent="Couldn’t delete. Try again."};
 // ---------- Profile photo ----------
 function paintAvatar(el,on){const ini=on?(((ME.name||ME.email||"?").trim()[0])||"?").toUpperCase():"";
   if(on&&ME.avatar){el.style.background=`#2c2c2e url("${ME.avatar}") center/cover no-repeat`;el.textContent=""}
@@ -1004,7 +1006,7 @@ $("photoBtn").onclick=pickPhoto;$("meInit").onclick=pickPhoto;
 $("photoIn").onchange=async()=>{const f=$("photoIn").files[0];$("photoIn").value="";if(!f)return;
   if(!/^image\//.test(f.type)){$("amsg").textContent="Pick a photo file.";return}
   $("amsg").textContent="Uploading photo…";try{const d=await squarePhoto(f);const j=await meCall({avatar:d});
-    $("amsg").textContent=j&&j.avatar?"":"⚠ Couldn’t save the photo. Try again."}catch(e){$("amsg").textContent="⚠ That photo couldn’t be opened. Try a JPG or PNG."}};
+    $("amsg").textContent=j&&j.avatar?"":"Couldn’t save the photo. Try again."}catch(e){$("amsg").textContent="That photo couldn’t be opened. Try a JPG or PNG."}};
 $("photoDel").onclick=async e=>{e.preventDefault();if(!confirm("Remove your profile photo?"))return;await meCall({avatar:null})};
 // ---------- Tabs, segmented controls, setup sheet ----------
 $("avatarBtn").dataset.icon=$("avatarBtn").innerHTML;
@@ -1021,7 +1023,7 @@ function syncSeg(){document.querySelectorAll(".seg[data-for]").forEach(g=>{const
   let pro=false;try{pro=isPro()}catch(e){}
   document.querySelectorAll('.hero .seg[data-for=cert] button[data-v=instrument],.hero .seg[data-for=cert] button[data-v=commercial],.hero .seg[data-for=level] button[data-v=tough],.hero .seg[data-for=qmode] button[data-v=review]').forEach(b=>b.classList.toggle("locked",!pro));
   if(pro)$("lockhint").hidden=true}
-function lockMsg(t){$("lockmsg").textContent="🔒 "+t;$("lockhint").hidden=false}
+function lockMsg(t){$("lockmsg").textContent=t;$("lockhint").hidden=false}
 const QM={new:"Fresh questions you haven't been asked before.",mix:"Mostly new questions, plus some you missed before so you can make sure you've got them.",review:"Re-asks questions you missed or only partly got, then moves on to new ones."};
 // Mix is free (needs an account to find past misses); Review is Pro.
 $("qmode").addEventListener("change",()=>{const v=$("qmode").value;
@@ -1056,7 +1058,7 @@ function paintLadder(){const R=["Iron","Bronze","Silver","Gold","Platinum","Diam
 function progOff(){$("progLoad").hidden=true;paintLadder();$("lbCard").hidden=true;if(!TOKEN)$("frCard").hidden=true;$("reviewCard").hidden=true;$("prog").hidden=true;$("areasCard").hidden=true;$("srcCard").hidden=true;$("progEmpty").hidden=false;$("progLock").hidden=true;$("rankWidget").hidden=true}
 try{paintLadder()}catch(e){}
 function progLocked(){progOff();$("progEmpty").hidden=true;$("progLock").hidden=false;$("lockBadge").innerHTML=badge("Iron");
-  $("rankWidget").hidden=false;$("rwIcon").innerHTML=badge("Iron");$("rwName").textContent="🔒 Unlock ranks with Pro";$("rwSub").textContent="250 questions, progress tracking, and CFI sharing"}
+  $("rankWidget").hidden=false;$("rwIcon").innerHTML=badge("Iron");$("rwName").innerHTML=IC.lock+"Unlock ranks with Pro";$("rwSub").textContent="250 questions, progress tracking, and CFI sharing"}
 // ---------- Friends (both agree, then see each other's rank and ACS bars) ----------
 try{const fc=new URLSearchParams(location.search).get("friend");if(fc&&/^FR-[A-Z0-9]{3,12}$/i.test(fc))localStorage.setItem("dpe_fr_invite",fc.toUpperCase())}catch(e){}
 let FR=null,frOpen=null;
@@ -1064,7 +1066,7 @@ const frApi=(b)=>fetch("/api/friends",{method:"POST",headers:{"content-type":"ap
 const frLink=()=>"https://www.chatdpe.io/?friend="+encodeURIComponent(FR&&FR.code||"");
 function frAvatar(e){const pf=document.createElement("span");pf.className="pf";if(e.avatar)pf.style.backgroundImage="url("+JSON.stringify(e.avatar)+")";else pf.textContent=(e.name||"?")[0];return pf}
 async function loadFriends(){if(!TOKEN){$("frCard").hidden=true;return}
-  try{const inv=localStorage.getItem("dpe_fr_invite");if(inv){localStorage.removeItem("dpe_fr_invite");try{const a=await frApi({action:"add",code:inv});$("frMsg").textContent=a.status==="friends"?"✓ You're now friends.":"✓ Friend request sent."}catch(e){$("frMsg").textContent="⚠ "+e.message}}
+  try{const inv=localStorage.getItem("dpe_fr_invite");if(inv){localStorage.removeItem("dpe_fr_invite");try{const a=await frApi({action:"add",code:inv});$("frMsg").textContent=a.status==="friends"?"✓ You're now friends.":"✓ Friend request sent."}catch(e){$("frMsg").textContent=""+e.message}}
     const r=await fetch("/api/friends?cert="+$("cert").value,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(!r.ok)throw 0;FR=j;drawFriends()}catch(e){$("frCard").hidden=true}}
 function drawFriends(){const j=FR;$("frCard").hidden=false;$("frCode").textContent="Your code: "+j.code;
   const Q=$("frReq");Q.innerHTML="";
@@ -1087,9 +1089,9 @@ function drawFriends(){const j=FR;$("frCard").hidden=false;$("frCode").textConte
         const bb=document.createElement("div");bb.className="bar tick";const fi=document.createElement("i");fi.style.width=a.pct+"%";bb.appendChild(fi);r.append(n,v,bb);ar.appendChild(r)});
       x.appendChild(ar);const rm=document.createElement("button");rm.textContent="Remove friend";rm.onclick=ev=>{ev.stopPropagation();if(confirm("Remove "+f.name+" as a friend? You'll both stop seeing each other's progress."))frDo({action:"remove",id:f.id},"Friend removed.")};
       x.appendChild(rm);L.appendChild(x)}})}
-async function frDo(b,ok){try{await frApi(b);$("frMsg").textContent=ok;await loadFriends()}catch(e){$("frMsg").textContent="⚠ "+e.message}}
+async function frDo(b,ok){try{await frApi(b);$("frMsg").textContent=ok;await loadFriends()}catch(e){$("frMsg").textContent=""+e.message}}
 $("frGo").onclick=async()=>{const c=$("frIn").value.trim();if(!c){$("frMsg").textContent="Enter a friend code.";return}
-  try{const a=await frApi({action:"add",code:c});$("frIn").value="";$("frMsg").textContent=a.status==="friends"?"✓ You're now friends.":"✓ Request sent. You'll see their progress once they accept.";await loadFriends()}catch(e){$("frMsg").textContent="⚠ "+e.message}};
+  try{const a=await frApi({action:"add",code:c});$("frIn").value="";$("frMsg").textContent=a.status==="friends"?"✓ You're now friends.":"✓ Request sent. You'll see their progress once they accept.";await loadFriends()}catch(e){$("frMsg").textContent=""+e.message}};
 $("frIn").onkeydown=e=>{if(e.key==="Enter")$("frGo").click()};
 $("frCode").onclick=()=>{if(FR)navigator.clipboard.writeText(FR.code).then(()=>{$("frCode").textContent="✓ Copied";setTimeout(()=>$("frCode").textContent="Your code: "+FR.code,1400)}).catch(()=>{})};
 $("frShare").onclick=async()=>{if(!FR)return;const t="Add me on ChatDPE so we can track each other's checkride prep. My friend code: "+FR.code;
@@ -1148,7 +1150,7 @@ async function loadProgress(){if(!TOKEN){progOff();return}
 let REV=[],revMode="missed",revShown=8;
 function renderRev(){const list=REV.filter(r=>revMode==="all"||r.result!=="correct"),box=$("revList");box.innerHTML="";
   $("reviewCard").hidden=!REV.length;$("revGo").hidden=!REV.some(r=>r.result!=="correct");
-  if(!list.length){const p=document.createElement("p");p.id="revEmpty";p.textContent=revMode==="missed"?"No misses yet for this checkride. 🎉":"No answers yet.";box.appendChild(p)}
+  if(!list.length){const p=document.createElement("p");p.id="revEmpty";p.textContent=revMode==="missed"?"No misses yet for this checkride.":"No answers yet.";box.appendChild(p)}
   list.slice(0,revShown).forEach(r=>{const d=document.createElement("div");d.className="rv";
     const m=document.createElement("div");m.className="rm";const rr=document.createElement("span");rr.className="rr "+(r.result==="correct"?"ok":r.result==="partial"?"mid":"bad");
     rr.textContent=r.result==="correct"?"✓ Correct":r.result==="partial"?"~ Partial":"✗ Missed";const ar=document.createElement("span");
@@ -1199,7 +1201,7 @@ function wStart(mode){if(!W)return;
 let wTimerId=null;
 function wTick(){clearInterval(wTimerId);wTimerId=setInterval(()=>{if(!WR||WR.mode!=="test")return clearInterval(wTimerId);
   const left=W.minutes*60000-(Date.now()-WR.t0);if(left<=0){clearInterval(wTimerId);return wFinish()}
-  const m=Math.floor(left/60000),s=Math.floor(left%60000/1000);$("wTimer").textContent="⏱ "+Math.floor(m/60)+":"+String(m%60).padStart(2,"0")+":"+String(s).padStart(2,"0")},1000)}
+  const m=Math.floor(left/60000),s=Math.floor(left%60000/1000);$("wTimer").innerHTML=IC.clock+Math.floor(m/60)+":"+String(m%60).padStart(2,"0")+":"+String(s).padStart(2,"0")},1000)}
 const AREA_NAME=k=>(W.areas.find(a=>a.key===k)||{name:k}).name;
 async function wUnlock(q){const r=WR,ch=$("wCh");$("wQ").textContent="Loading question…";ch.innerHTML="";$("wEx").hidden=true;$("wNext").disabled=true;
   try{const res=await fetch("/api/written",{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify({cert:"private",action:"unlock",id:q.id,code:$("code").value,dev:WDEV})}),j=await res.json();
@@ -1344,7 +1346,7 @@ async function startServerMic(){
     try{const r=await api("/api/stt",{audio:b64,mime:blob.type}),j=await r.json();status("");
       if(!r.ok)throw new Error(j.error||"Transcription failed");
       if((j.text||"").trim())send(j.text);else bubble("sys","Didn’t catch that. Try again.")}
-    catch(e){status("");bubble("sys","⚠ "+e.message)}};
+    catch(e){status("");bubble("sys",""+e.message)}};
   mr.start();setListening(true);
   if($("auto").checked){ctx=new(window.AudioContext||window.webkitAudioContext)();ctx.resume();const an=ctx.createAnalyser();ctx.createMediaStreamSource(stream).connect(an);
     const buf=new Uint8Array(an.fftSize);let spoke=false,quiet=0;
@@ -1374,7 +1376,7 @@ $("bsend").onclick=async()=>{
   try{const r=await fetch("/api/bug",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:m,email:$("bemail").value,context:ctx,hp:$("bhp").value})});
     const j=await r.json();if(!r.ok)throw new Error(j.error||"Couldn’t send");
     $("bstat").textContent="Thanks! Report sent.";$("bmsg").value="";setTimeout(()=>{$("bug").hidden=true;$("bsend").disabled=false},1400)}
-  catch(e){$("bstat").textContent="⚠ "+e.message;$("bsend").disabled=false}};
+  catch(e){$("bstat").textContent=""+e.message;$("bsend").disabled=false}};
 function leaveExam(){if(confirm("Leave this exam and go back to the home page?"))$("exit").click()}
 $("homeBtn").onclick=leaveExam;$("homeBtn").onkeydown=e=>{if(e.key==="Enter")leaveExam()};
 </script></body></html>

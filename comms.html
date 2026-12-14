@@ -73,6 +73,7 @@ input,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px s
 .tabbar svg{width:25px;height:25px}.tabbar button.on{color:var(--acc)}
 main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}.dock{bottom:calc(60px + env(safe-area-inset-bottom))!important;padding-bottom:8px!important}
 @media(max-width:420px){.tabbar{padding-left:2px;padding-right:2px}.tabbar button{font-size:10px;letter-spacing:-.01em}}
+.si{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.si.sm{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
 </style></head><body><main>
 <div class="top"><a class="logo" href="/"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em>Chat<span>DPE</span></em></a><span class="sp"></span><a class="back" href="/">← Back to app</a></div>
 
@@ -82,10 +83,10 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}.dock{bot
  <div class="card">
   <div class="lbl">Scenario</div>
   <div class="scen" role="radiogroup" aria-label="Scenario" id="scen">
-   <button role="radio" data-v="pattern" aria-checked="true"><span class="ic">🛬</span><span><b>Ground and tower</b><small>Taxi out, pattern work, landing and taxi back</small></span></button>
-   <button role="radio" data-v="clearance" aria-checked="false"><span class="ic">📻</span><span><b>ATIS and clearance</b><small>Copy the ATIS, then get your VFR departure</small></span></button>
-   <button role="radio" data-v="following" aria-checked="false"><span class="ic">🧭</span><span><b>Flight following</b><small>Pick up radar services on a cross-country</small></span></button>
-   <button role="radio" data-v="entry" aria-checked="false"><span class="ic">🛡</span><span><b>Airspace entry</b><small>Get into Class B, C or D and land</small></span></button>
+   <button role="radio" data-v="pattern" aria-checked="true"><span class="ic"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22h20"/><path d="M3.77 10.77 2 9l2-4.5 1.1.55c.55.28.9.84.9 1.45s.35 1.17.9 1.45L8 8.5l3-6 1.05.53a2 2 0 0 1 1.09 1.52l.72 5.4a2 2 0 0 0 1.09 1.52l4.4 2.2c.42.22.78.55 1.01.96l.6 1.03c.49.88-.06 1.98-1.06 2.1l-1.18.15c-.47.06-.95-.02-1.37-.24L4.29 11.15a2 2 0 0 1-.52-.38Z"/></svg></span><span><b>Ground and tower</b><small>Taxi out, pattern work, landing and taxi back</small></span></button>
+   <button role="radio" data-v="clearance" aria-checked="false"><span class="ic"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg></span><span><b>ATIS and clearance</b><small>Copy the ATIS, then get your VFR departure</small></span></button>
+   <button role="radio" data-v="following" aria-checked="false"><span class="ic"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.8 5.41a2 2 0 0 1-1.27 1.27L7.76 16.24l1.8-5.41a2 2 0 0 1 1.27-1.27z"/></svg></span><span><b>Flight following</b><small>Pick up radar services on a cross-country</small></span></button>
+   <button role="radio" data-v="entry" aria-checked="false"><span class="ic"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></span><span><b>Airspace entry</b><small>Get into Class B, C or D and land</small></span></button>
   </div>
  </div>
  <div class="card">
@@ -122,7 +123,7 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}.dock{bot
   <p class="hint" id="hint"></p>
   <button class="ptt" id="ptt" aria-label="Push to talk. Hold to transmit"><span>PUSH<br>TO TALK<small id="pttSub">Hold to transmit</small></span></button>
   <div class="row"><input id="txt" placeholder="Or type your call…" autocomplete="off"><button class="ghost" id="send">Send</button></div>
-  <div class="tools"><button class="ghost" id="repeat">🔁 Say again</button><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="showHint" checked style="width:auto"> Hints</label><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="voice" checked style="width:auto"> ATC voice</label></div>
+  <div class="tools"><button class="ghost" id="repeat"><svg class="si sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Say again</button><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="showHint" checked style="width:auto"> Hints</label><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="voice" checked style="width:auto"> ATC voice</label></div>
  </div>
 </section>
 </main>
@@ -318,7 +319,7 @@ async function sendRec(){stream&&stream.getTracks().forEach(t=>t.stop());try{if(
   try{const r=await post("/api/stt",{audio:b64,mime:blob.type,cms:SID,code:CODE}),j=await r.json();busy=false;
     if(!r.ok)throw new Error(j.error||"Couldn’t hear that");const t=(j.text||"").trim();hint(lastHint);
     if(t)transmit(t);else hint("Didn’t catch that. Try again.")}
-  catch(e){busy=false;setPtt();hint("⚠ "+e.message+". Try again or type it.")}}
+  catch(e){busy=false;setPtt();hint(e.message+". Try again or type it.")}}
 const P=$("ptt");P.addEventListener("pointerdown",pttDown);["pointerup","pointercancel","pointerleave"].forEach(ev=>P.addEventListener(ev,pttUp));
 P.addEventListener("contextmenu",e=>e.preventDefault());
 P.addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!e.repeat)pttDown(e)});P.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")pttUp(e)});
