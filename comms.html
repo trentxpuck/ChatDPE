@@ -7,7 +7,9 @@
 :root{--bg:#0a1220;--panel:#111c2e;--panel2:#0d1829;--ink:#e8eef7;--mute:#8da0b8;--line:#22314a;--acc:#ffb020;--ok:#3ddc97;--mid:#f5d547;--bad:#ff6b5e;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0}body{background:radial-gradient(1200px 700px at 50% -10%,#14284a 0%,#0a1220 60%) fixed,var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
 main{max-width:640px;margin:0 auto;padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
-a{color:var(--acc)}button{font:inherit;cursor:pointer;color:inherit}
+a{color:var(--acc)}button{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}
+/* No double-tap zoom on the radio and controls (pinch zoom still works) */
+button,.radio,.knobs,.kn,.com,.dock{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .top{display:flex;align-items:center;gap:12px}.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;font-size:18px}
 .logo i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#ffc24a,#ff9a1a);display:grid;place-items:center}.logo i svg{width:20px;height:20px;fill:#1a1200}.logo em{font-style:normal}.logo em span{color:var(--acc)}
 .top .sp{flex:1}.back{color:var(--mute);text-decoration:none;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
