@@ -243,6 +243,9 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
 .sc-com .pl{left:50%;top:0;width:48px;height:48px;margin:-24px;border-radius:14px}.sc-com .pl svg{width:30px;height:30px;transform:rotate(90deg)}
 @keyframes ldorb{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.ld *{animation:none!important}}
+.newacct{margin:0 0 14px;padding:14px 16px;border-radius:22px;background:linear-gradient(135deg,rgba(255,176,32,.16),rgba(255,154,26,.06));border:1px solid rgba(255,176,32,.45);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.newacct[hidden]{display:none}.newacct span{font-size:17px;font-weight:700}.newacct .btn{width:100%;background:linear-gradient(135deg,#ffc24a,#ff9a1a);color:#1a1200;font-weight:700}.newacct small{color:var(--mute);font-size:13px}
+#authSeg button[data-a=up]:not(.on){color:#ffc24a}
 </style></head><body>
 <div class="ld" id="appLd" hidden aria-live="polite"><div><div class="stage sc-rw"><div class="rw"></div><div class="pl"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="#1a1200" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div></div><div class="it"><b id="appLdT">Preflight check…</b><small id="appLdS">Getting ChatDPE ready</small></div></div></div>
 <div class="ld" id="xLd" hidden aria-live="polite" role="status"><div><div class="kick" id="xLdK">Checkride brief</div><div class="stage" id="xLdSc"></div><div class="it"><b id="xLdT"></b><small id="xLdS"></small></div><span class="chip" id="xLdC"></span></div><button class="skip" id="xLdX">Tap to skip</button></div>
@@ -252,6 +255,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
   <h2>Sign in to start your <b>oral</b>.</h2>
   <p class="tag">Your questions, rank and progress follow you to any device.</p>
   <div class="seg authseg" id="authSeg"><button type="button" data-a="in" class="on">Sign in</button><button type="button" data-a="up">Create account</button></div>
+  <div class="newacct" id="newAcct"><span>New to ChatDPE?</span><button type="button" class="btn" id="goSignup">Create a free account</button><small>Free to start. Takes about 30 seconds.</small></div>
   <form class="card" id="loginForm" autocomplete="on">
     <label>Email<input id="lgUser" name="email" type="email" autocomplete="username email" inputmode="email" placeholder="you@example.com"></label>
     <label>Password<input id="lgPw" name="password" type="password" autocomplete="current-password" placeholder="Your password"></label>
@@ -264,6 +268,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
     <label>Password<input id="suPw" name="new-password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></label>
     <button class="btn" type="submit" id="suBtn">Create account</button>
     <p class="sm">Leaderboards show your first name and last initial. Your email is only for receipts and password resets.</p>
+    <p class="sm">Already have an account? <a href="#" id="goSignin">Sign in</a></p>
   </form>
   <div class="card" id="step1" hidden>
     <p class="sm">Enter your email and we'll send a one-time code. Once you're in, you can set a new password in Account.</p>
@@ -835,8 +840,9 @@ $("verify").onclick=async()=>{const t=$("otp").value.replace(/\D/g,"");if(t.leng
 $("otp").onkeydown=e=>{if(e.key==="Enter")$("verify").click()};
 // Username + password accounts. iPhone offers to save the password to the Keychain, then Face ID fills it in.
 function authMode(m){document.querySelectorAll("#authSeg button").forEach(b=>b.classList.toggle("on",b.dataset.a===m));
-  $("loginForm").hidden=m!=="in";$("signupForm").hidden=m!=="up";$("step1").hidden=m!=="code";$("step2").hidden=true;$("authSeg").hidden=m==="code";$("smsg").textContent=""}
+  $("loginForm").hidden=m!=="in";$("newAcct").hidden=m!=="in";$("signupForm").hidden=m!=="up";$("step1").hidden=m!=="code";$("step2").hidden=true;$("authSeg").hidden=m==="code";$("smsg").textContent=""}
 document.querySelectorAll("#authSeg button").forEach(b=>b.onclick=()=>authMode(b.dataset.a));
+$("goSignup").onclick=()=>{authMode("up");$("suFirst").focus()};$("goSignin").onclick=e=>{e.preventDefault();authMode("in");$("lgUser").focus()};
 $("forgot").onclick=e=>{e.preventDefault();authMode("code");const v=$("lgUser").value.trim();if(v.includes("@"))$("email").value=v;$("email").focus()};
 $("backlogin").onclick=e=>{e.preventDefault();authMode("in")};
 let PENDING_NAME="";
