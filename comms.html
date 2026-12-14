@@ -40,6 +40,7 @@ input,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px s
 .lcd{flex:1;min-width:0}.lcd small{display:block;color:#6f8099;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .lcd b{display:block;font:700 16px/1.25 ui-monospace,"SF Mono",Menlo,monospace;color:#ffcf5c;text-shadow:0 0 10px rgba(255,190,60,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rx{width:12px;height:12px;border-radius:50%;background:#2a3446;flex:none}.rx.on{background:#3ddc97;box-shadow:0 0 10px #3ddc97}.rx.tx{background:#ff6b5e;box-shadow:0 0 10px #ff6b5e}
+.brief.atisbox{border-color:#1f3a2a;background:#0b1a12;color:#bfeed3}.brief.atisbox b{color:#7dffb4}
 .brief{background:#1a2740;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0;font-size:14px}.brief b{color:var(--acc)}
 #log{display:flex;flex-direction:column;gap:10px;margin:12px 0 4px}
 .m{max-width:88%;border-radius:18px;padding:10px 13px}.m small{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px}
@@ -88,7 +89,7 @@ input,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px s
 
 <section id="sess" aria-live="polite">
  <div class="radio">
-  <div class="rhead"><span class="rx" id="rx"></span><small id="scTitle">Comms practice</small><button class="ghost sm" id="end">End</button></div>
+  <div class="rhead"><span class="rx" id="rx"></span><small id="scTitle">Comms practice</small><button class="ghost sm" id="atisTxt" hidden>ATIS text</button><button class="ghost sm" id="end">End</button></div>
   <div class="com" role="group" aria-label="COM radio">
    <span class="ctag">COM1</span>
    <div class="fq act"><small>ACTIVE</small><b id="act">121.800</b></div>
@@ -101,6 +102,7 @@ input,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px s
   </div>
  </div>
  <div class="brief" id="brief" hidden></div>
+ <div class="brief atisbox" id="atisBox" hidden></div>
  <div id="log"></div>
  <div class="dock">
   <p class="hint" id="hint"></p>
@@ -118,11 +120,25 @@ let ACT=121800,STB=118000; // kHz
 const fmt=k=>(k/1000).toFixed(3);
 const toK=s=>{const v=parseFloat(String(s).replace(/[^0-9.]/g,""));return isFinite(v)?Math.round(v*1000):null};
 const clampK=k=>{if(k<118000)k+=19000;if(k>136975)k-=19000;return k};
-function showCom(){$("act").textContent=fmt(ACT);$("stb").textContent=fmt(STB)}
+function showCom(){$("act").textContent=fmt(ACT);$("stb").textContent=fmt(STB);if(typeof atisCheck==="function")atisCheck()}
 $("flip").onclick=()=>{[ACT,STB]=[STB,ACT];showCom();click();buzz()};
 document.querySelector(".knobs").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=+b.dataset.k;
   STB=Math.abs(d)>=1000?clampK(STB+d):Math.floor(STB/1000)*1000+(((STB%1000)+d+1000)%1000);showCom()};
 $("stb").onclick=()=>{const v=prompt("Standby frequency (118.000 to 136.975)",fmt(STB));const k=toK(v);if(k&&k>=118000&&k<=136975){STB=k;showCom()}};
+// ---------- ATIS: a recorded broadcast on the airport's real ATIS frequency, looping while the radio is tuned to it ----------
+let ATIS=null,atisSrc=null,atisBuf=null,atisLoading=null;
+function atisOn(){return ATIS&&ACT===ATIS.k}
+async function atisLoad(){if(atisBuf||atisLoading||!ATIS||!ATIS.vt)return atisLoading;const a=ac();if(!a||!window.ReadableStream)return;
+  atisLoading=(async()=>{try{const r=await post("/api/tts",{text:ATIS.text,pro:ATIS.vt,fmt:"pcm",voice:"atc"});if(!r.ok||!r.body)return;
+    const rd=r.body.getReader(),parts=[];let n=0;for(;;){const{done:dn,value}=await rd.read();if(dn)break;parts.push(value);n+=value.length}
+    const u=new Uint8Array(n-(n%2));let o=0;for(const p of parts){const take=Math.min(p.length,u.length-o);u.set(p.subarray(0,take),o);o+=take}
+    const dv=new DataView(u.buffer),k=u.length/2,gap=24000*1.5,buf=a.createBuffer(1,k+gap,24000),ch=buf.getChannelData(0);
+    for(let i=0;i<k;i++)ch[i]=dv.getInt16(i*2,true)/32768;atisBuf=buf}catch(e){}})();return atisLoading}
+function atisStop(){if(atisSrc){try{atisSrc.stop()}catch(e){}atisSrc=null}}
+async function atisCheck(){$("atisTxt").hidden=!atisOn();if(!atisOn()){atisStop();$("atisBox").hidden=true;if($("rx").className==="rx on atis")$("rx").className="rx";return}
+  if(atisSrc||!$("voice").checked)return;await atisLoad();if(!atisOn()||atisSrc||!atisBuf)return;
+  const a=ac();atisSrc=a.createBufferSource();atisSrc.buffer=atisBuf;atisSrc.loop=true;atisSrc.playbackRate.value=1.04;atisSrc.connect(radioChain(a));atisSrc.start();$("rx").className="rx on atis"}
+$("atisTxt").onclick=()=>{const b=$("atisBox");if(b.hidden){b.textContent="";const t=document.createElement("b");t.textContent="ATIS "+fmt(ATIS.k)+": ";b.append(t,ATIS.text)}b.hidden=!b.hidden};
 const TITLES={pattern:"Ground and tower",clearance:"ATIS and clearance",following:"Flight following",entry:"Airspace entry"};
 const CODE=(()=>{try{return localStorage.getItem("dpe_code")||""}catch(e){return ""}})();
 // Prefill from the main app's setup and this page's last session.
@@ -152,9 +168,9 @@ function click(){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.crea
 function buzz(){try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}}
 function radioChain(a){const hp=a.createBiquadFilter(),lp=a.createBiquadFilter(),sh=a.createWaveShaper(),g=a.createGain();hp.type="highpass";hp.frequency.value=320;lp.type="lowpass";lp.frequency.value=3200;
   const c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(2.2*x)}sh.curve=c;g.gain.value=.9;hp.connect(lp).connect(sh).connect(g).connect(a.destination);return hp}
-function stopAudio(){spk++;srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];if(window.speechSynthesis)speechSynthesis.cancel();$("rx").className="rx"}
+function stopAudio(){spk++;srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];atisStop();if(window.speechSynthesis)speechSynthesis.cancel();$("rx").className="rx"}
 async function sayAtc(text,vt){
-  if(!text||!$("voice").checked)return;stopAudio();const id=spk,a=ac();$("rx").className="rx on";
+  if(!text||!$("voice").checked)return;stopAudio();if(atisOn())return; // tuned to the ATIS: ATC isn't heard thereconst id=spk,a=ac();$("rx").className="rx on";
   try{if(a&&vt&&window.ReadableStream){
     const r=await post("/api/tts",{text,pro:vt,fmt:"pcm",voice:"atc"});
     if(r.ok&&r.body){const into=radioChain(a),hiss=noise(30,.015);if(hiss)srcs.push(hiss);
@@ -165,11 +181,11 @@ async function sayAtc(text,vt){
         const dv=new DataView(u.buffer,u.byteOffset,u.length),n=u.length/2,buf=a.createBuffer(1,n,24000),ch=buf.getChannelData(0);
         for(let i=0;i<n;i++)ch[i]=dv.getInt16(i*2,true)/32768;
         const s=a.createBufferSource();s.buffer=buf;s.playbackRate.value=1.08;s.connect(into);t=Math.max(t,a.currentTime+(got?.02:.06));s.start(t);t+=buf.duration/1.08;srcs.push(s);got=true}
-      if(got){while(id===spk&&a.currentTime<t)await new Promise(ok=>setTimeout(ok,80));if(id===spk){srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];noise(.18,.08)}$("rx").className="rx";return}}}
+      if(got){while(id===spk&&a.currentTime<t)await new Promise(ok=>setTimeout(ok,80));if(id===spk){srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];noise(.18,.08);$("rx").className="rx";atisCheck()}return}}}
   }catch(e){}
   // Backup: the device's own voice.
   if(id===spk&&window.speechSynthesis){await new Promise(ok=>{const u=new SpeechSynthesisUtterance(text);u.rate=1.15;u.onend=ok;u.onerror=ok;speechSynthesis.speak(u)})}
-  $("rx").className="rx"}
+  $("rx").className="rx";atisCheck()}
 
 // ---------- Transcript ----------
 function add(cls,label,text){const d=document.createElement("div");d.className="m "+cls;if(label){const s=document.createElement("small");s.textContent=label;d.appendChild(s)}
@@ -180,10 +196,14 @@ function gradeCard(o){if(!o.grade)return;TALLY[o.grade]++;const d=document.creat
   if(o.better&&o.grade!=="good"){const b=document.createElement("span");b.className="bt";const i=document.createElement("i");i.textContent="Better: ";b.appendChild(i);b.appendChild(document.createTextNode(o.better));d.appendChild(b)}
   $("log").appendChild(d)}
 function hint(t){$("hint").textContent=$("showHint").checked?(t||""):""}
-let lastHint="";$("showHint").onchange=()=>hint(lastHint);
+let lastHint="";$("showHint").onchange=()=>hint(lastHint);$("voice").onchange=()=>{if($("voice").checked)atisCheck();else atisStop()};
 function handle(o,first){
   // First reply: the radio starts tuned to the first frequency the scenario needs, with standby left for the student to set.
-  if(first){const k=toK(o.freq);if(k&&k>=108000&&k<=136975){ACT=k;STB=118000;showCom()}}
+  if(first){ATIS=null;atisBuf=null;atisLoading=null;atisStop();$("atisBox").hidden=true;
+    const k=toK(o.freq),ak=toK(o.atisFreq);if(o.atis&&ak)ATIS={k:ak,text:o.atis,vt:o.atisVt};
+    // Start tuned to the ATIS with the first facility in standby, so the student listens, then flips to call.
+    if(ATIS&&SCEN!=="following"){ACT=ATIS.k;STB=k&&k>=118000?k:118000}else if(k&&k>=108000&&k<=136975){ACT=k;STB=ATIS?ATIS.k:118000}
+    showCom();if(ATIS)atisLoad()}
   if(o.brief){$("brief").hidden=false;$("brief").textContent="";const b=document.createElement("b");b.textContent="Scenario: ";$("brief").append(b,o.brief)}
   gradeCard(o);
   if(o.atc){add("atc",String(o.station||"ATC").replace(/\s*\d{3}(\.\d+)?\s*$/,""),o.atc);lastAtc=o}
@@ -201,7 +221,7 @@ $("go").onclick=async()=>{if(busy)return;ac();const b=base();
       if(j.error==="signin"||j.error==="pro"){const a=document.createElement("a");a.href="/";a.textContent=j.error==="signin"?" Sign in":" Get Pro";$("setupMsg").appendChild(a)}return}
     SID=j.sid;LOG=[];TALLY={good:0,ok:0,fix:0};done=false;ended=false;$("log").textContent="";
     $("scTitle").textContent=TITLES[SCEN]+" · "+(b.airport||"KAPA");$("setup").classList.add("off");$("sess").classList.add("on");scrollTo(0,0);
-    handle(j,true)}
+    handle(j,true);setPtt()}
   catch(e){$("setupMsg").className="note err";$("setupMsg").textContent="Couldn’t start. Check your connection and try again."}
   finally{busy=false;$("go").disabled=false}};
 async function transmit(text){text=String(text||"").trim();if(!text||busy||!SID||ended)return;
@@ -220,7 +240,7 @@ $("end").onclick=async()=>{if(!SID||busy)return;if(!done&&!ended&&!confirm("End 
     const d=document.createElement("div");d.className="card";const h=document.createElement("div");h.className="lbl";h.textContent="Debrief";
     const t=document.createElement("div");t.className="tally";[["good","✓"],["ok","~"],["fix","✗"]].forEach(([k,s])=>{const x=document.createElement("span");x.textContent=s+" "+TALLY[k];t.appendChild(x)});
     const p=document.createElement("p");p.className="deb";p.textContent=j.debrief||"Session ended.";
-    const again=document.createElement("button");again.className="btn";again.textContent="New session";again.onclick=()=>{$("sess").classList.remove("on");$("setup").classList.remove("off");$("brief").hidden=true;$("end").textContent="End";SID=null;scrollTo(0,0)};
+    const again=document.createElement("button");again.className="btn";again.textContent="New session";again.onclick=()=>{atisStop();ATIS=null;$("sess").classList.remove("on");$("setup").classList.remove("off");$("brief").hidden=true;$("end").textContent="End";SID=null;scrollTo(0,0)};
     d.append(h,t,p,again);$("log").appendChild(d);d.scrollIntoView({behavior:"smooth"})}
   catch(e){w.textContent="Couldn’t load the debrief."}
   finally{busy=false;hint("")}};
@@ -242,7 +262,7 @@ async function pttDown(e){if(e)e.preventDefault();if(holding||busy||ended||!SID)
     mr=new MediaRecorder(stream,type?{mimeType:type}:{});chunks=[];mr.ondataavailable=ev=>{if(ev.data.size)chunks.push(ev.data)};mr.onstop=sendRec;mr.start()}
   catch(err){holding=false;$("ptt").classList.remove("on");$("rx").className="rx";setPtt();hint("Mic blocked. Allow the microphone, or type your call.")}}
 function pttUp(e){if(e)e.preventDefault();if(!holding)return;holding=false;click();buzz();noise(.12,.06);$("ptt").classList.remove("on");$("rx").className="rx";setPtt();
-  if(mr&&mr.state!=="inactive")setTimeout(()=>{try{mr.stop()}catch(x){}},150)}
+  if(mr&&mr.state!=="inactive")setTimeout(()=>{try{mr.stop()}catch(x){}},150);setTimeout(atisCheck,400)}
 async function sendRec(){stream&&stream.getTracks().forEach(t=>t.stop());
   const raw=new Blob(chunks,{type:mr.mimeType||"audio/webm"});if(Date.now()-t0<450||raw.size<1500){hint("Too short. Hold the button the whole time you talk.");return}
   busy=true;setPtt();hint("Copying…");let blob=raw;try{blob=await toWav(raw)}catch(e){}

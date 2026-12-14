@@ -13,13 +13,13 @@ const one = (v, n) => String(v || "").replace(/[\r\n\[\]{}<>]/g, " ").slice(0, n
 
 const SCEN = {
   pattern: { title: "Ground and tower: taxi, pattern and landing",
-    plan: "The student starts parked on the ramp at the home airport with the engine running and the current ATIS already copied (give them the ATIS letter in the brief). They call ground for taxi to the active runway for closed traffic (pattern work). Then tower for takeoff, a couple of trips around the pattern with realistic tower instructions (sequencing, traffic to follow, extend downwind, a touch and go, one full stop), then ground for taxi back to parking. If the airport is non-towered, run it as CTAF self-announce calls instead: the student makes position calls and you play other traffic on frequency, and you grade their self-announce calls." },
+    plan: "The student starts parked on the ramp at the home airport with the engine running. They must listen to the ATIS on its frequency first, so don't give the ATIS letter or weather in the brief. They call ground for taxi to the active runway for closed traffic (pattern work). Then tower for takeoff, a couple of trips around the pattern with realistic tower instructions (sequencing, traffic to follow, extend downwind, a touch and go, one full stop), then ground for taxi back to parking. If the airport is non-towered, run it as CTAF self-announce calls instead: the student makes position calls and you play other traffic on frequency, and you grade their self-announce calls." },
   clearance: { title: "ATIS and clearance delivery",
-    plan: "Open by reading a realistic ATIS broadcast for the home airport (information letter, time, wind, visibility, sky, temperature, dewpoint, altimeter, runway in use and remarks) as the first ATC transmission. The student then requests their VFR departure: from clearance delivery if the airport is under Class B or C (with a VFR departure clearance: heading or altitude restrictions, departure frequency and squawk code they must read back), otherwise from ground with their direction of flight. Finish after they are cleared for takeoff with their departure instructions." },
+    plan: "The student first listens to the ATIS on its frequency (the atis field, not an ATC transmission). Then they request their VFR departure: from clearance delivery if the airport is under Class B or C (with a VFR departure clearance: heading or altitude restrictions, departure frequency and squawk code they must read back), otherwise from ground with their direction of flight. Finish after they are cleared for takeoff with their departure instructions." },
   following: { title: "Flight following after departure",
     plan: "The student has just departed the home airport and is a few miles out, climbing VFR toward a real destination 60 to 120 nm away (pick one and put it in the brief with their altitude plan). They contact the right approach, departure or center facility to request VFR flight following. Give them a squawk code, radar contact with position, altimeter, traffic advisories along the way, at least one frequency change handoff, and terminate or hand off near the destination. Grade their initial call (who, who, where, what, destination and altitude), readbacks of squawk and frequencies, and responses to traffic calls." },
   entry: { title: "Airspace entry and landing",
-    plan: "The student is inbound VFR to the home airport from about 15 nm out, at a realistic altitude, with the ATIS letter given in the brief. They must establish communications correctly for the airspace around the field (Class D: two-way communication; Class C: two-way with approach first; Class B: an explicit clearance into the Class Bravo is required, and if they don't get those words they may not enter). Use the verified airspace data for which classes apply. Then tower gives pattern entry, sequencing and landing clearance, and ground taxis them to parking after landing." }
+    plan: "The student is inbound VFR to the home airport from about 15 nm out, at a realistic altitude. They should listen to the ATIS first, so don't give the ATIS letter in the brief. They must establish communications correctly for the airspace around the field (Class D: two-way communication; Class C: two-way with approach first; Class B: an explicit clearance into the Class Bravo is required, and if they don't get those words they may not enter). Use the verified airspace data for which classes apply. Then tower gives pattern entry, sequencing and landing clearance, and ground taxis them to parking after landing." }
 };
 
 let FACTS = null;
@@ -42,6 +42,7 @@ Home airport: ${f.id || one(airport, 40) || "KAPA"}.
 Student's aircraft and callsign: ${one(plane, 40) || "Cessna 172"}, callsign "${one(callsign, 30) || "Cessna 12345"}". Use the proper ATC form of the callsign (full callsign on first contact, and abbreviate it like Cessna 345 only after ATC has abbreviated it first).
 Scenario: ${s.title}. ${s.plan}
 ${f.text ? "\nVerified airport data (FAA airspace data and airport records). This is ground truth: use these exact runways, tower/ground/ATIS frequencies and airspace classes, and never contradict them.\n" + f.text + "\n" : "\nNo verified data for this airport: use realistic runways and frequencies.\n"}
+ATIS: on your first reply only, write the airport's current ATIS broadcast in the atis field, the way it's recorded: "${f.id ? f.id.replace(/^K/, "") : "The airport"} information <letter>, <time> Zulu. Wind, visibility, sky condition, temperature, dewpoint, altimeter, runway in use, remarks and NOTAMs (pick 1 realistic one), advise on initial contact you have information <letter>." Spell everything out the way it's spoken (Centennial information Kilo, one seven five two Zulu, wind three four zero at eight). Keep the weather, runway and letter the same for the whole session and expect the student to report it. If the airport has no ATIS (non-towered), leave atis empty.
 Weather, traffic, squawk codes, and approach/departure/center frequencies are simulated for practice: make them realistic for the area, and keep them consistent for the whole session.
 
 How ATC talks:
@@ -67,6 +68,7 @@ Reply with ONLY a JSON object, no other text:
 {"brief": "first reply only: 2 to 3 sentences setting the scene for the student (where they are, what they want to do, ATIS letter or route if relevant), else empty",
  "station": "the facility and frequency for the current transmission, like Centennial Ground 121.8",
  "atc": "what ATC says out loud now, or empty if ATC is waiting for the student to call first",
+ "atis": "first reply only: the full ATIS broadcast, else empty",
  "freq": "frequency for the student's next call, like 118.9",
  "grade": "good | ok | fix | none",
  "feedback": "...", "better": "...", "next": "...", "done": false}
@@ -89,7 +91,7 @@ const parse = t => {
   const j = JSON.parse(m ? m[0] : t);
   const g = ["good", "ok", "fix"].includes(j.grade) ? j.grade : null;
   const s = (v, n) => String(v || "").slice(0, n).trim();
-  return { brief: s(j.brief, 600), station: s(j.station, 80), freq: s(j.freq, 10).replace(/[^0-9.]/g, ""), atc: s(j.atc, 900), grade: g, feedback: s(j.feedback, 300), better: s(j.better, 400), next: s(j.next, 200), done: !!j.done };
+  return { atis: s(j.atis, 1400), brief: s(j.brief, 600), station: s(j.station, 80), freq: s(j.freq, 10).replace(/[^0-9.]/g, ""), atc: s(j.atc, 900), grade: g, feedback: s(j.feedback, 300), better: s(j.better, 400), next: s(j.next, 200), done: !!j.done };
 };
 
 async function access(req, b) {
@@ -119,7 +121,10 @@ module.exports = async (req, res) => {
       const sys = system(scenario, b.airport, b.callsign, b.plane);
       let out; try { out = parse(await ask(sys, [{ role: "user", content: "(Start the session now.)" }], 900)); } catch (e) { out = parse(await ask(sys, [{ role: "user", content: "(Start the session now.)" }], 900)); }
       out.grade = null;
-      return res.json({ sid, pro: who.pro, ...out, vt: out.atc ? L.proToken(out.atc.length) : null });
+      // The real ATIS frequency from the airport data, so the student can tune it and listen before calling.
+      const fa = airportFacts(b.airport), am = fa.text.split("\n")[0].match(/ATIS ([0-9]{3}\.[0-9]{1,3})/);
+      const atisFreq = out.atis && am ? am[1] : null;
+      return res.json({ sid, pro: who.pro, ...out, atisFreq, atisVt: atisFreq ? L.proToken(out.atis.length) : null, vt: out.atc ? L.proToken(out.atc.length) : null });
     }
     const sess = b.sid && await L.rd("GET", "cms:" + String(b.sid).replace(/[^a-f0-9]/g, "").slice(0, 32));
     if (!sess) return res.status(410).json({ error: "expired", message: "This session ended. Start a new one." });
@@ -144,7 +149,7 @@ module.exports = async (req, res) => {
     const fixed = []; for (const m of conv) { if (fixed.length && fixed[fixed.length - 1].role === m.role) fixed[fixed.length - 1].content += "\n" + m.content; else fixed.push({ ...m }); }
     const sys = system(scenario, b.airport, b.callsign, b.plane);
     let out; try { out = parse(await ask(sys, fixed, 900)); } catch (e) { out = parse(await ask(sys, fixed, 900)); }
-    out.brief = "";
+    out.brief = ""; out.atis = "";
     res.json({ ...out, vt: out.atc ? L.proToken(out.atc.length) : null });
   } catch (e) {
     console.error("comms failed:", e.message);
