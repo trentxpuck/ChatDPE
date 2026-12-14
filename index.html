@@ -318,7 +318,7 @@ body.boot #progLoad{display:flex!important}
    <p class="hint center" id="leftline"></p>
    <p class="guestnote" id="guestNote" hidden>You're not signed in, so your rank and progress won't be saved. <a href="#" id="guestSignin">Sign in</a></p>
   </div>
-  <button class="sq widget" id="rankWidget" hidden><svg id="rwIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span class="wt"><small class="cap">Rank</small><b id="rwName"></b><span class="ceo" id="rwTitle" hidden></span><small id="rwSub"></small></span><span class="chev">›</span></button>
+  <button class="sq widget" id="rankWidget" hidden><svg id="rwIcon" class="badge" viewBox="0 0 32 32" aria-hidden="true"></svg><span class="wt"><small class="cap">Rank</small><b id="rwName"></b><small id="rwSub"></small></span><span class="chev">›</span></button>
   <a class="sq widget cfiw" id="commsWidget" href="/comms.html"><span class="cfiic">📻</span><span class="wt"><small class="cap">New</small><b>Comms practice</b><small>Talk to AI ATC at your airport and get graded on every call</small></span><span class="chev">›</span></a>
   <div class="sq ready" id="readyCard">
    <div class="otop"><span class="rtag">CHECKRIDE READY</span><span class="oprice" id="readyPrice">$49 <small>one-time</small></span></div>
@@ -1023,7 +1023,7 @@ $("lbShow").onchange=async()=>{const hide=!$("lbShow").checked;$("lbShow").disab
 async function loadProgress(){if(!TOKEN){progOff();return}
   loadFriends();if(!PROG){$("progEmpty").hidden=true;$("progLock").hidden=true;$("progLoad").hidden=false}
   try{const r=await fetch("/api/progress?cert="+$("cert").value,{headers:{Authorization:"Bearer "+TOKEN}}),j=await r.json();if(r.status===402)return progLocked();if(!r.ok)throw 0;
-    PROG=j;readyUI();loadBoard();{const bt=ME&&ME.badge;["rankTitle","rwTitle"].forEach(id=>{$(id).hidden=!bt;$(id).textContent=bt||""})}$("prog").hidden=false;$("progLock").hidden=true;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);
+    PROG=j;readyUI();loadBoard();{const bt=ME&&ME.badge;$("rankTitle").hidden=!bt;$("rankTitle").textContent=bt||""}$("prog").hidden=false;$("progLock").hidden=true;$("rankName").textContent=j.rank;$("rankIcon").innerHTML=badge(j.rank);
     $("rankPct").textContent=j.next?j.readiness+"% to "+j.next.name:"Top rank";$("rankBar").style.width=j.readiness+"%";
     $("rankBar").parentNode.title=j.next?j.readiness+"% of the way to "+j.next.name:"Top rank";
     const pp=j.perAnswer||{friendly:1,standard:2,tough:3};
