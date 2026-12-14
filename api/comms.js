@@ -175,6 +175,13 @@ module.exports = async (req, res) => {
     const sys = system(scenario, b.airport, b.callsign, b.plane);
     let out; try { out = parse(await ask(sys, fixed, 1500, true)); } catch (e) { console.error("comms say retry:", e.message); out = parse(await ask(sys, fixed, 1500, true)); }
     out.brief = ""; out.atis = "";
+    // Save the graded call so it counts toward the student's rank (Airport operations) and Comms stats.
+    let sj = null; try { sj = JSON.parse(sess); } catch (e) {}
+    if (out.grade && sj && sj.u) {
+      const last = msgs[msgs.length - 1].content.replace(/^\(Transmitting on [^)]*\) /, "");
+      await L.sb("answers", { method: "POST", body: { user_id: sj.u, cert: "comms", area: "airport", result: out.grade === "good" ? "correct" : out.grade === "ok" ? "partial" : "wrong",
+        question: (SCEN[scenario].title + ": " + (out.station || "ATC")).slice(0, 200), answer: last.slice(0, 900) } }).catch(e => console.error("comms save failed:", e.message));
+    }
     res.json({ ...out, vt: out.atc ? L.proToken(out.atc.length) : null });
   } catch (e) {
     console.error("comms failed:", e.message);

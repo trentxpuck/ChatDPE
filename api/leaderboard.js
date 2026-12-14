@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
     const BM = await L.badgeMap();
     const hidden = new Set(studentIds.filter((id, i) => flags[i] === "1"));
     const byUser = {};
-    for (const r of rows) if ((r.cert || "private") === cert) (byUser[r.user_id] = byUser[r.user_id] || []).push(r);
+    for (const r of P.forCert(rows, cert)) (byUser[r.user_id] = byUser[r.user_id] || []).push(r);
     const stats = {};
     for (const p of profs) {
       const c = P.compute(byUser[p.id] || []);

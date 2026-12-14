@@ -59,7 +59,7 @@ module.exports = async (req, res) => {
     ]);
     const BM = await L.badgeMap();
     const byUser = {}, wrByUser = {};
-    for (const r of rows) { const m = String(r.cert || "").startsWith("wr-") ? wrByUser : byUser; (m[r.user_id] = m[r.user_id] || []).push(r); }
+    for (const r of rows) { if (r.cert === "comms") continue; const m = String(r.cert || "").startsWith("wr-") ? wrByUser : byUser; (m[r.user_id] = m[r.user_id] || []).push(r); }
     const weekAgo = Date.now() - 7 * 864e5;
     const students = profs.map(p => {
       const mine = byUser[p.id] || [];
@@ -68,7 +68,8 @@ module.exports = async (req, res) => {
       for (const r of mine) { const c = r.cert || "private"; (certs[c] = certs[c] || []).push(r); }
       const order = Object.keys(certs).sort((a, b) => new Date(certs[b][0].created_at) - new Date(certs[a][0].created_at));
       const byCert = {};
-      for (const c of order) byCert[c] = { label: CERTS[c] || c, ...P.compute(certs[c]) };
+      const extra = rows.filter(r => r.user_id === p.id && (r.cert === "comms" || String(r.cert || "").startsWith("wr-")));
+      for (const c of order) byCert[c] = { label: CERTS[c] || c, ...P.compute(certs[c].concat(P.forCert(extra, c))) };
       const missed = mine.filter(r => r.result !== "correct" && r.question).slice(0, 25).map(r => ({
         when: r.created_at, cert: CERTS[r.cert] || r.cert, area: (P.AREAS.find(a => a[0] === P.bucket(r.area)) || [0, r.area])[1],
         result: r.result, question: r.question, answer: r.answer }));

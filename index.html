@@ -68,6 +68,7 @@ footer{background:var(--panel);padding:8px 12px calc(10px + env(safe-area-inset-
 .rank{display:flex;align-items:center;justify-content:space-between;gap:8px}.rank b{font-size:22px;color:var(--ink);display:flex;align-items:center;gap:10px}.badge{width:34px;height:34px;flex:none}.rank span{color:var(--mute);font-size:14px}
 .bar{height:8px;background:#0d1829;border:1px solid var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
 .bar.big{height:12px}.areas{display:flex;flex-direction:column;gap:9px;margin-top:4px}
+.srcs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.src{all:unset;cursor:pointer;background:rgba(255,255,255,.05);border-radius:14px;padding:12px 10px;display:flex;flex-direction:column;gap:4px;min-width:0}.src span{font-size:12px;color:var(--mute);font-weight:600}.src b{font-size:22px;font-variant-numeric:tabular-nums}.src small{font-size:11.5px;color:var(--mute)}.src:focus-visible{outline:2px solid var(--acc)}
 .ar{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:14px}.ar .bar{grid-column:1/3}.ar small{color:var(--mute);font-variant-numeric:tabular-nums}
 .ar.none{color:var(--mute)}.tip{font-size:13px;color:var(--mute);margin:0}
 #signin{max-width:420px;margin:0 auto;min-height:100%;padding:56px 20px 30px;display:flex;flex-direction:column;gap:18px}
@@ -206,6 +207,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
 #wDone .big{font-size:40px;font-weight:800;line-height:1}#wDone .pass{color:#3ddc97}#wDone .fail{color:#ff6b5e}
 .wrow{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}.wrow b{color:var(--ink)}
 .rm{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute)}.rr{font-weight:700;padding:2px 8px;border-radius:8px;background:#1c1c1e}
+@media(max-width:420px){.tabbar{padding-left:2px;padding-right:2px}.tabbar button{font-size:10px;letter-spacing:-.01em}}
 </style></head><body>
 <section id="signin" hidden>
   <div class="logo"><i><svg viewBox="0 0 24 24"><use href="#plane"/></svg></i><em style="font-style:normal">Chat<span>DPE</span></em></div>
@@ -338,6 +340,7 @@ html,body{height:auto;min-height:100%}#exam{height:100vh;height:100dvh}#signin{m
    <div class="bar big" title=""><i id="rankBar" style="width:0"></i></div>
    <p class="tip" id="rankTip"></p>
   </div>
+  <div class="sq" id="srcCard" hidden><div class="lbl">By practice type</div><div class="srcs" id="srcs"></div></div>
   <div class="sq" id="areasCard" hidden><div class="lbl">ACS areas · rank up at 75%</div><div class="areas" id="areas"></div></div>
   <div class="sq" id="lbCard" hidden>
    <div class="lbhead"><div class="lbl">Leaderboard</div><small id="lbCfi"></small></div>
@@ -896,7 +899,7 @@ let BID=0;function badge(t){const c=TIERS[t]||TIERS.Iron,id="g"+t+(BID++);
   `<path d="M16 2v28M4 9l12 7 12-7M4 23l12-7 12 7" stroke="rgba(255,255,255,.35)" stroke-width="1" fill="none"/>`+
   `<path d="M16 7 23 11v10l-7 4-7-4V11z" fill="rgba(255,255,255,.18)"/>`}
 function paintLadder(){const R=["Iron","Bronze","Silver","Gold","Platinum","Diamond"];$("emptyBadge").innerHTML=R.map((t,i)=>{const z=30+i*5;return `<span><svg viewBox="0 0 32 32" width="${z}" height="${z}">${badge(t)}</svg>${t}</span>`}).join("")}
-function progOff(){paintLadder();$("lbCard").hidden=true;if(!TOKEN)$("frCard").hidden=true;$("reviewCard").hidden=true;$("prog").hidden=true;$("areasCard").hidden=true;$("progEmpty").hidden=false;$("progLock").hidden=true;$("rankWidget").hidden=true}
+function progOff(){paintLadder();$("lbCard").hidden=true;if(!TOKEN)$("frCard").hidden=true;$("reviewCard").hidden=true;$("prog").hidden=true;$("areasCard").hidden=true;$("srcCard").hidden=true;$("progEmpty").hidden=false;$("progLock").hidden=true;$("rankWidget").hidden=true}
 try{paintLadder()}catch(e){}
 function progLocked(){progOff();$("progEmpty").hidden=true;$("progLock").hidden=false;$("lockBadge").innerHTML=badge("Iron");
   $("rankWidget").hidden=false;$("rwIcon").innerHTML=badge("Iron");$("rwName").textContent="🔒 Unlock ranks with Pro";$("rwSub").textContent="250 questions, progress tracking, and CFI sharing"}
@@ -968,7 +971,14 @@ async function loadProgress(){if(!TOKEN){progOff();return}
     const pp=j.perAnswer||{friendly:1,standard:2,tough:3};
     $("rankTip").textContent=j.maxed?"Diamond means you may be ready for your oral. Verify with your CFI.":
       "Get every area to 75% to reach "+j.next.name+". "+(j.left.length?j.left.length+(j.left.length===1?" area":" areas")+" to go. ":"")+
-      "Correct answers earn "+pp.friendly+" pt on Friendly, "+pp.standard+" on Standard, "+pp.tough+" on Tough.";
+      "Oral answers earn "+pp.friendly+" pt on Friendly, "+pp.standard+" on Standard, "+pp.tough+" on Tough. Comms calls earn 1, written questions ¼.";
+    {const S=j.sources||{},box=$("srcs");box.innerHTML="";
+     [["oral","Oral prep","practice"],["written","Written prep","written"],["comms","Comms","/comms.html"]].forEach(([k,n,go])=>{const x=S[k]||{},b=document.createElement("button");b.className="src";
+       const a=document.createElement("span");a.textContent=n;const v=document.createElement("b");v.textContent=x.acc!=null?x.acc+"%":"–";
+       const m=document.createElement("small");m.textContent=x.answered?"right · "+x.answered+(k==="comms"?" calls":" answers"):"Not tried yet";
+       b.setAttribute("aria-label",n+": "+(x.answered?x.acc+"% right over "+x.answered:"not tried yet"));
+       b.onclick=()=>go[0]==="/"?location.href=go:tab(go);b.append(a,v,m);box.appendChild(b)});
+     $("srcCard").hidden=false}
     $("areas").innerHTML="";
     j.areas.forEach(a=>{const d=document.createElement("div");d.className="ar"+(a.answered?"":" none")+(a.ready?" done":"");
       const n=document.createElement("span");n.textContent=(a.ready?"✓ ":"")+a.name;const v=document.createElement("small");

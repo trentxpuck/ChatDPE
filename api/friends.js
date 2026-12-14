@@ -69,7 +69,7 @@ module.exports = async (req, res) => {
     const [code, fIds, qIds] = await Promise.all([myCode(u.id), L.rd("SMEMBERS", "fr:" + u.id), L.rd("SMEMBERS", "frq:" + u.id)]);
     const ids = (fIds || []).map(cleanId).filter(Boolean), rq = (qIds || []).map(cleanId).filter(Boolean);
     const [fp, qp, rows, BM] = await Promise.all([profiles(ids), profiles(rq),
-      ids.length ? P.rowsFor("user_id=in.(" + ids.join(",") + ")&cert=eq." + cert) : [], L.badgeMap()]);
+      ids.length ? P.rowsFor("user_id=in.(" + ids.join(",") + ")&" + P.certFilter(cert)) : [], L.badgeMap()]);
     const byUser = {};
     for (const r of rows) (byUser[r.user_id] = byUser[r.user_id] || []).push(r);
     const weekAgo = Date.now() - 7 * 864e5;
