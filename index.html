@@ -591,7 +591,7 @@ async function speak(text,pro){
     for(let i=0;i<reqs.length;i++){
       const b=await reqs[i];if(id!==spkId)return;
       if(!b){if(i===0){if(!pro)ttsOK=false;break}continue}
-      if(!pro)ttsOK=true;played=true;player.src=URL.createObjectURL(b);player.preservesPitch=player.webkitPreservesPitch=true;player.defaultPlaybackRate=player.playbackRate=Math.min(3,1.15*SPD/b.xs);
+      if(!pro)ttsOK=true;played=true;player.src=URL.createObjectURL(b);player.preservesPitch=player.webkitPreservesPitch=true;player.xs=b.xs;player.defaultPlaybackRate=player.playbackRate=Math.min(3,1.15*SPD/b.xs);
       await new Promise(done=>{player.onended=done;player.onerror=done;player.play().catch(done)});
       if(id!==spkId)return}
     if(played){status("");return}
@@ -602,32 +602,40 @@ async function speak(text,pro){
   const v=bestVoice();
   // One sentence at a time sounds smoother and avoids Chrome cutting off long speech.
   const parts=(text.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g)||[text]).map(x=>x.trim()).filter(Boolean);
-  parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p);if(v){u.voice=v;u.lang=v.lang}u.rate=SPD;
-    if(i===parts.length-1)u.onend=()=>status("");speechSynthesis.speak(u)});
+  const sid=spkId;let i=0;
+  const next=()=>{if(sid!==spkId)return;if(i>=parts.length){status("");return}const u=new SpeechSynthesisUtterance(parts[i++]);if(v){u.voice=v;u.lang=v.lang}u.rate=SPD;
+    u.onend=next;u.onerror=next;speechSynthesis.speak(u)};next();
 }
 
 // ---- Streaming voice (Web Audio). Raw 24 kHz audio is played chunk by chunk as it downloads.
-let AC=null,pcmSrcs=[];
+let AC=null;
+// Examiner audio queue: each piece is scheduled back to back, so a speed change can re-time what's playing and what's queued.
+const PQ={items:[],t:0,rate:1,applied:1};
+function pcmRetime(){if(!AC||!PQ.items.length)return;const nr=Math.min(2,Math.max(.25,SPD/PQ.applied)),now=AC.currentTime;let cur=now;
+  for(const it of PQ.items){const d=it.buf.duration;if(it.at+d/it.rate<=now)continue;
+    if(it.at<=now){const el=(now-it.at)*it.rate;it.src.playbackRate.value=nr;it.at=now-el/nr;it.rate=nr;cur=now+(d-el)/nr}
+    else{try{it.src.stop()}catch(e){}const s=AC.createBufferSource();s.buffer=it.buf;s.playbackRate.value=nr;s.connect(AC.destination);it.at=Math.max(cur,now+.01);s.start(it.at);it.src=s;it.rate=nr;cur=it.at+d/nr}}
+  PQ.t=cur;PQ.rate=nr}
 function acInit(){try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}}
   if(AC.state!=="running")AC.resume().catch(()=>{})}catch(e){AC=null}}
-function pcmStop(){pcmSrcs.forEach(x=>{try{x.stop()}catch(e){}});pcmSrcs=[]}
+function pcmStop(){PQ.items.forEach(x=>{try{x.src.stop()}catch(e){}});PQ.items=[];PQ.t=0}
 async function pcmSpeak(text,tok,id){
   if(!window.ReadableStream)return false;acInit();if(!AC)return false;
   let r;try{r=await api("/api/tts",{text,pro:tok||undefined,fmt:"pcm",speed:SPD})}catch(e){return false}
   if(id!==spkId)return true;if(!r.ok||!r.body)return false;
   if(AC.state!=="running")try{await AC.resume()}catch(e){}
-  const rd=r.body.getReader(),rate=Math.min(2,Math.max(.25,SPD/(parseFloat(r.headers.get("x-speed"))||1)));let t=0,rest=null,got=false;
+  const rd=r.body.getReader();PQ.applied=parseFloat(r.headers.get("x-speed"))||1;PQ.rate=Math.min(2,Math.max(.25,SPD/PQ.applied));PQ.items=[];PQ.t=0;let rest=null,got=false;
   try{for(;;){const {done,value}=await rd.read();if(id!==spkId){rd.cancel().catch(()=>{});return true}if(done)break;
     let u=value;if(rest){const m=new Uint8Array(rest.length+u.length);m.set(rest);m.set(u,rest.length);u=m;rest=null}
     if(u.length%2){rest=u.slice(-1);u=u.slice(0,-1)}if(!u.length)continue;
     const dv=new DataView(u.buffer,u.byteOffset,u.length),n=u.length/2,buf=AC.createBuffer(1,n,24000),ch=buf.getChannelData(0);
     for(let i=0;i<n;i++)ch[i]=dv.getInt16(i*2,true)/32768;
-    const s=AC.createBufferSource();s.buffer=buf;s.playbackRate.value=rate;s.connect(AC.destination);
-    t=Math.max(t,AC.currentTime+(got?0.02:0.05));s.start(t);t+=buf.duration/rate;pcmSrcs.push(s);got=true}}
+    const s=AC.createBufferSource();s.buffer=buf;s.playbackRate.value=PQ.rate;s.connect(AC.destination);
+    const at=Math.max(PQ.t,AC.currentTime+(got?0.02:0.05));s.start(at);PQ.t=at+buf.duration/PQ.rate;PQ.items.push({buf,src:s,at,rate:PQ.rate});got=true}}
   catch(e){if(!got)return false}
   if(!got)return false;
-  while(id===spkId&&AC.currentTime<t)await new Promise(ok=>setTimeout(ok,100));
-  pcmSrcs=[];return true}
+  while(id===spkId&&AC.currentTime<PQ.t)await new Promise(ok=>setTimeout(ok,100));
+  if(id===spkId)PQ.items=[];return true}
 function unlock(){acInit();player.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=";player.play().catch(()=>{});
   if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}}
 const PRICE="$19",PACK=250,RPRICE="$49";
@@ -1222,7 +1230,9 @@ function startExam(xm){localStorage.setItem("dpe_code",$("code").value);
 $("exit").onclick=()=>{stopAudio();try{if(mr&&mr.state==="recording")mr.stop();else if(listening)rec.stop()}catch(e){}active=false;view("home");if(TOKEN)loadMe()};
 $("send").onclick=()=>send($("txt").value);
 function spdUI(){$("spdV").textContent="Speed "+(SPD===1?"1":String(SPD))+"×";const i=SPDS.indexOf(SPD);$("spdDn").disabled=i<=0;$("spdUp").disabled=i>=SPDS.length-1}
-function spdStep(d){const i=SPDS.indexOf(SPD);SPD=SPDS[Math.max(0,Math.min(SPDS.length-1,i+d))];try{localStorage.setItem("dpe_spd",SPD)}catch(e){}spdUI()} // takes effect on the next thing the examiner says
+function spdStep(d){const i=SPDS.indexOf(SPD);SPD=SPDS[Math.max(0,Math.min(SPDS.length-1,i+d))];try{localStorage.setItem("dpe_spd",SPD)}catch(e){}spdUI();
+  // Change it right away, even mid-sentence.
+  try{if(!player.paused)player.playbackRate=Math.min(3,1.15*SPD/(player.xs||1))}catch(e){}pcmRetime()}
 $("spdDn").onclick=()=>spdStep(-1);$("spdUp").onclick=()=>spdStep(1);spdUI();
 $("txt").onkeydown=e=>{if(e.key==="Enter")send($("txt").value)};
 $("end").onclick=()=>{debriefPending=true;send("END EXAM","End exam, give me my debrief.")};
