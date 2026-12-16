@@ -15,7 +15,14 @@ module.exports = async (req, res) => {
   try {
     if (req.method === "DELETE") {
       const p = await L.sb("profiles?select=code&id=eq." + u.id);
-      if (p && p[0] && p[0].code) await L.rd("DEL", "c:" + p[0].code).catch(() => {});
+      if (p && p[0] && p[0].code) { await L.rd("DEL", "c:" + p[0].code).catch(() => {}); await L.rd("DEL", "iv:" + p[0].code).catch(() => {}); }
+      // Friends, friend requests, friend code and leaderboard flag live in Redis: remove them too (best effort).
+      try {
+        const fs = (await L.rd("SMEMBERS", "fr:" + u.id)) || [];
+        for (const f of fs) { await L.rd("SREM", "fr:" + f, u.id).catch(() => {}); await L.rd("SREM", "frq:" + f, u.id).catch(() => {}); }
+        const fc = await L.rd("GET", "frc:" + u.id).catch(() => null); if (fc) await L.rd("DEL", "frc2:" + fc).catch(() => {});
+        for (const k of ["fr:", "frq:", "frc:", "lbh:"]) await L.rd("DEL", k + u.id).catch(() => {});
+      } catch (e) { console.error("delete cleanup:", e.message); }
       const SB = process.env.SUPABASE_URL.replace(/\/$/, ""), K = process.env.SUPABASE_SERVICE_KEY;
       const r = await fetch(SB + "/auth/v1/admin/users/" + u.id, { method: "DELETE", headers: { apikey: K, Authorization: "Bearer " + K } });
       if (!r.ok) throw new Error("delete " + r.status);
