@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Airline interview prep | ChatDPE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1220">
+<meta name="description" content="Voice mock airline pilot interviews for regional airlines, with a scored debrief.">
+<link rel="icon" type="image/png" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root{--bg:#0a1220;--panel:#111c2e;--panel2:#0d1829;--ink:#e8eef7;--mute:#8da0b8;--line:#22314a;--acc:#ffb020;--ok:#3ddc97;--mid:#f5d547;--bad:#ff6b5e;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}body{background:radial-gradient(1200px 700px at 50% -10%,#14284a 0%,#0a1220 60%) fixed,var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:640px;margin:0 auto;padding:16px 16px calc(84px + env(safe-area-inset-bottom))}
+a{color:var(--acc)}button{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}
+.top{display:flex;align-items:center;gap:12px}.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;font-size:18px}
+.logo i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#ffc24a,#ff9a1a);display:grid;place-items:center}.logo i svg{width:20px;height:20px;fill:#1a1200}.logo em{font-style:normal}.logo em span{color:var(--acc)}
+.top .sp{flex:1}.back{color:var(--mute);text-decoration:none;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+h1{font-size:28px;margin:18px 0 4px;letter-spacing:-.02em}.sub{color:var(--mute);margin:0 0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px;margin:12px 0}
+.lbl{color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:4px 0 8px;display:flex;align-items:center;gap:8px}
+.lbl .soon{background:#1d2a3f;color:var(--mute);border-radius:999px;padding:2px 8px;font-size:10px;letter-spacing:.04em}
+.al{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:420px){.al{grid-template-columns:1fr}}
+.al button{all:unset;cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:16px;padding:12px 14px;font-weight:700}
+.al button small{display:block;color:var(--mute);font-weight:500;font-size:12.5px}
+.al button:focus-visible{outline:2px solid var(--acc)}.al button[aria-checked=true]{border-color:var(--acc);background:#1d2a3f}
+.al button[disabled]{cursor:default;opacity:.45}
+.grp+.grp{margin-top:14px}
+.btn{display:block;text-align:center;text-decoration:none;background:var(--acc);color:#1a1200;border:0;border-radius:14px;padding:13px 16px;font-weight:800;width:100%;font-size:16px}
+.btn:disabled{opacity:.5}.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-weight:600}
+.ghost.wide{width:100%;padding:12px;margin-top:8px;border-radius:14px}
+.note{color:var(--mute);font-size:13px;margin:10px 0 0;text-align:center}.err{color:var(--bad)}
+.stat{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.stat b{color:var(--acc);font-size:20px}
+.buy{border-color:var(--acc)}.buy h3{margin:0 0 4px;font-size:17px}.buy p{margin:0 0 10px;color:var(--mute);font-size:14px}.price{font-weight:800;color:var(--acc)}
+ul.f{margin:6px 0 12px;padding-left:20px;color:#cfdcee;font-size:14px}ul.f li{margin:3px 0}
+/* Interview session */
+#sess{display:none}#sess.on{display:block}#setup.off{display:none}
+.bar{position:sticky;top:8px;z-index:5;display:flex;align-items:center;gap:10px;background:#05080f;border:1px solid #2a3a55;border-radius:16px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.bar .t{flex:1;min-width:0}.bar small{display:block;color:var(--mute);font-size:11px;letter-spacing:.08em;text-transform:uppercase}.bar b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:12px;height:12px;border-radius:50%;background:#2a3446;flex:none}.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}.dot.rec{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+#log{display:flex;flex-direction:column;gap:10px;margin:14px 0 4px}
+.m{max-width:88%;border-radius:18px;padding:10px 13px}.m small{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px}
+.m.iv{background:var(--panel);border:1px solid var(--line);align-self:flex-start}.m.iv small{color:#ffcf5c}
+.m.me{background:#1f3a5f;align-self:flex-end}.m.me small{color:#9cc3ff}
+.m.sys{align-self:center;color:var(--mute);font-size:13px;text-align:center;max-width:100%}
+.hint{color:var(--mute);font-size:13.5px;text-align:center;margin:6px 0 10px;min-height:1em}
+.dock[hidden]{display:none}.dock{position:sticky;bottom:calc(60px + env(safe-area-inset-bottom));padding:26px 0 8px;background:linear-gradient(rgba(10,18,32,0),var(--bg) 24px)}
+.mic{all:unset;display:grid;place-items:center;margin:0 auto;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#3a4a63,#1a2335);border:3px solid #33445f;box-shadow:0 10px 28px rgba(0,0,0,.5);cursor:pointer;text-align:center;font-weight:800;letter-spacing:.04em;color:#c9d6ea;-webkit-user-select:none;user-select:none}
+.mic small{display:block;font-size:11px;color:var(--mute);font-weight:600;letter-spacing:.02em}
+.mic.on{background:radial-gradient(circle at 50% 35%,#ff8a78,#c8392b);border-color:#ff6b5e;color:#fff}.mic.on small{color:#ffe0dc}
+.mic:focus-visible{outline:3px solid var(--acc);outline-offset:4px}.mic[aria-disabled=true]{opacity:.45}
+.row{display:flex;gap:8px;margin-top:10px}.row input{flex:1;font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 12px}.row .ghost{flex:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}.tools label{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px}
+/* Debrief */
+.score{display:flex;align-items:center;gap:14px;margin:4px 0 10px}.score b{font-size:40px;line-height:1}.score b.ok{color:var(--ok)}.score b.mid{color:var(--mid)}.score b.bad{color:var(--bad)}
+.deb h4{margin:14px 0 6px;font-size:14px;color:var(--acc)}.deb ul,.deb ol{margin:0;padding-left:20px}.deb li{margin:5px 0}
+.fix{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:14px}.fix i{color:var(--mute);font-style:normal}
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(10,18,32,.86);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid #1f2d44;z-index:20}
+.tabbar button{flex:1;min-width:0;max-width:140px;white-space:nowrap;border:0;background:none;color:#8e8e93;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px/1 system-ui,-apple-system,sans-serif;cursor:pointer;padding:4px 0;touch-action:manipulation}
+.tabbar svg{width:25px;height:25px}.tabbar button.on{color:var(--acc)}
+@media(max-width:420px){.tabbar{padding-left:2px;padding-right:2px}.tabbar button{font-size:10px;letter-spacing:-.01em}}
+</style></head><body><main>
+<div class="top"><a class="logo" href="/"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em>Chat<span>DPE</span></em></a><span class="sp"></span><a class="back" href="/">← Back to app</a></div>
+
+<section id="setup">
+ <h1>Airline interview prep</h1>
+ <p class="sub">Prepping for a regional airline interview? Practice out loud with an AI interviewer, HR and technical, then get a scored debrief.</p>
+ <div class="card">
+  <div class="grp"><div class="lbl">Regionals</div><div class="al" id="al" role="radiogroup" aria-label="Airline"></div></div>
+  <div class="grp"><div class="lbl">Majors <span class="soon">Coming soon</span></div></div>
+  <div class="grp"><div class="lbl">Cargo <span class="soon">Coming soon</span></div></div>
+ </div>
+ <div class="stat" id="stat" hidden></div>
+ <button class="btn" id="goFull">Start full interview</button>
+ <button class="ghost wide" id="goSample">Try a free sample (3 HR questions)</button>
+ <p class="note" id="setupMsg"></p>
+ <div class="card buy" id="buyCard">
+  <h3>Interview pack · <span class="price">$29</span></h3>
+  <p>5 full mock interviews. Packs stack and never expire.</p>
+  <ul class="f"><li>HR and behavioral questions, plus a technical part at the level regionals expect</li><li>Talk out loud like the real thing, or type</li><li>A score, your weakest answers with better versions, and a study plan after each one</li></ul>
+  <button class="btn" id="buy">Get 5 interviews</button>
+  <p class="note">Pro Plus includes 2 mock interviews.</p>
+ </div>
+ <p class="note">Practice questions are written by ChatDPE's AI. Not affiliated with or endorsed by any airline, and real interview formats vary.</p>
+</section>
+
+<section id="sess" aria-live="polite">
+ <div class="bar"><span class="dot" id="dot"></span><div class="t"><small id="part">HR interview</small><b id="who">Interview</b></div><button class="ghost" id="end">End</button></div>
+ <div id="log"></div>
+ <div class="dock">
+  <p class="hint" id="hint"></p>
+  <button class="mic" id="mic" aria-label="Tap to start answering"><span>TAP TO<br>ANSWER<small id="micSub">Tap again when done</small></span></button>
+  <div class="row"><input id="txt" placeholder="Or type your answer…" autocomplete="off" aria-label="Type your answer"><button class="ghost" id="send">Send</button></div>
+  <div class="tools"><button class="ghost" id="repeat">Repeat question</button><label><input type="checkbox" id="voice" checked> Interviewer voice</label></div>
+ </div>
+</section>
+</main>
+<nav class="tabbar" aria-label="Sections">
+  <button data-tab="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor"/></svg><span>Oral prep</span></button>
+  <button data-tab="written"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 11h7M9 15h7M9 7h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Written prep</span></button>
+  <button data-href="/comms.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="3" y="13" width="4.5" height="7" rx="1.6" fill="currentColor"/><rect x="16.5" y="13" width="4.5" height="7" rx="1.6" fill="currentColor"/><path d="M19 20c0 1.2-1.5 2-4 2h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Comms</span></button>
+  <button data-href="/interview.html" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span>Interview</span></button>
+  <button data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16V10M12 16V5M17 16v-8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg><span>Progress</span></button>
+  <button data-tab="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg><span>Account</span></button>
+</nav>
+<script>document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>{if(b.dataset.href){if(!b.classList.contains("on"))location.href=b.dataset.href;return}try{sessionStorage.setItem("dpe_tab",b.dataset.tab)}catch(e){}location.href="/"})</script>
+<script>
+const $=id=>document.getElementById(id);
+const BLURB={skywest:"Partner flying for 4 majors",republic:"E-Jets for 3 majors",envoy:"American's regional",psa:"American's regional",endeavor:"Delta's regional",piedmont:"American's regional"};
+let TOKEN="",INFO=null,AIRLINE=null,SID=null,LOG=[],busy=false,ended=false,lastQ=null,done=false,NAME="";
+try{AIRLINE=localStorage.getItem("dpe_iv_airline")||null}catch(e){}
+
+// ---------- Sign-in (same account as the main app) ----------
+const ready=(async()=>{try{const c=await(await fetch("/api/config")).json();if(!c.supabaseUrl)return;
+  await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  const sb=supabase.createClient(c.supabaseUrl,c.supabaseKey),{data}=await sb.auth.getSession();if(data&&data.session)TOKEN=data.session.access_token;
+  sb.auth.onAuthStateChange((_e,s)=>{TOKEN=s?s.access_token:""})}catch(e){}})();
+const hdr=()=>Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{});
+const post=(p,b)=>fetch(p,{method:"POST",headers:hdr(),body:JSON.stringify(b)});
+
+// ---------- Setup: airlines, interviews left, free sample ----------
+function pick(id){AIRLINE=id;try{localStorage.setItem("dpe_iv_airline",id)}catch(e){}document.querySelectorAll("#al button").forEach(b=>b.setAttribute("aria-checked",b.dataset.v===id))}
+function drawAirlines(list){const box=$("al");box.textContent="";
+  list.filter(a=>a.group==="regional").forEach(a=>{const b=document.createElement("button");b.setAttribute("role","radio");b.dataset.v=a.id;b.textContent=a.name;
+    const s=document.createElement("small");s.textContent=BLURB[a.id]||"";b.appendChild(s);b.onclick=()=>pick(a.id);box.appendChild(b)});
+  if(!AIRLINE||!list.some(a=>a.id===AIRLINE))AIRLINE=list[0]&&list[0].id;pick(AIRLINE)}
+function msg(t,err,link){const m=$("setupMsg");m.className="note"+(err?" err":"");m.textContent=t||"";if(link){m.append(" ");const a=document.createElement("a");a.href=link[1];a.textContent=link[0];m.appendChild(a)}}
+function drawStat(){const s=$("stat"),i=INFO;if(!i)return;s.hidden=false;s.textContent="";
+  if(!i.signedIn){s.append("Sign in to start a mock interview. ");const a=document.createElement("a");a.href="/";a.textContent="Sign in";s.appendChild(a);return}
+  if(i.unlimited){s.textContent="Owner account: unlimited mock interviews.";return}
+  const b=document.createElement("b");b.textContent=i.credits;s.append(b," mock interview"+(i.credits===1?"":"s")+" left"+(i.freeUsed?"":" · free sample available"));
+  $("goSample").hidden=!!i.freeUsed;$("goFull").textContent=i.credits>0?"Start full interview (uses 1)":"Start full interview"}
+async function load(){await ready;try{const r=await fetch("/api/interview",{headers:hdr()});INFO=await r.json();drawAirlines(INFO.airlines||[]);drawStat()}
+  catch(e){msg("Couldn’t load interview prep. Check your connection and refresh.",true)}}
+load();
+
+$("buy").onclick=async()=>{await ready;if(!INFO||!INFO.signedIn){msg("Sign in first so your interviews are saved to your account.",true,["Sign in","/"]);return}
+  $("buy").disabled=true;try{const code=(()=>{try{return localStorage.getItem("dpe_code")||""}catch(e){return ""}})();
+    const r=await post("/api/checkout",{tier:"interview",code}),j=await r.json();if(j.url)location.href=j.url;else msg(j.error||"Purchases aren’t open yet.",true)}
+  catch(e){msg("Couldn’t open checkout. Try again.",true)}finally{$("buy").disabled=false}};
+
+// ---------- Interviewer voice ----------
+let AC=null,srcs=[],spk=0;
+function ac(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}}if(AC.state!=="running")AC.resume().catch(()=>{})}catch(e){AC=null}return AC}
+function stopAudio(){spk++;srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];if(window.speechSynthesis)speechSynthesis.cancel();if(!rec)$("dot").className="dot"}
+async function speak(text,vt){if(!text||!$("voice").checked)return;stopAudio();const id=spk,a=ac();$("dot").className="dot on";
+  try{if(a&&vt&&window.ReadableStream){const r=await post("/api/tts",{text,pro:vt,fmt:"pcm",voice:"iv"});
+    if(r.ok&&r.body){const rd=r.body.getReader();let t=0,rest=null,got=false;
+      for(;;){const{done:dn,value}=await rd.read();if(id!==spk){rd.cancel().catch(()=>{});return}if(dn)break;
+        let u=value;if(rest){const m=new Uint8Array(rest.length+u.length);m.set(rest);m.set(u,rest.length);u=m;rest=null}
+        if(u.length%2){rest=u.slice(-1);u=u.slice(0,-1)}if(!u.length)continue;
+        const dv=new DataView(u.buffer,u.byteOffset,u.length),n=u.length/2,buf=a.createBuffer(1,n,24000),ch=buf.getChannelData(0);
+        for(let i=0;i<n;i++)ch[i]=dv.getInt16(i*2,true)/32768;
+        const s=a.createBufferSource();s.buffer=buf;s.connect(a.destination);t=Math.max(t,a.currentTime+(got?.02:.06));s.start(t);t+=buf.duration;srcs.push(s);got=true}
+      if(got){while(id===spk&&a.currentTime<t)await new Promise(ok=>setTimeout(ok,80));if(id===spk&&!rec)$("dot").className="dot";return}}}}catch(e){}
+  if(id===spk&&window.speechSynthesis){await new Promise(ok=>{const u=new SpeechSynthesisUtterance(text);u.onend=ok;u.onerror=ok;speechSynthesis.speak(u)})}
+  if(id===spk&&!rec)$("dot").className="dot"}
+
+// ---------- Transcript ----------
+function add(cls,label,text){const d=document.createElement("div");d.className="m "+cls;if(label){const s=document.createElement("small");s.textContent=label;d.appendChild(s)}
+  d.appendChild(document.createTextNode(text));$("log").appendChild(d);d.scrollIntoView({behavior:"smooth",block:"end"});return d}
+function hint(t){$("hint").textContent=t||""}
+function handle(j){$("part").textContent=j.part==="tech"?"Technical interview":j.part==="done"?"Interview complete":"HR interview";
+  add("iv",j.part==="tech"?"Captain":"Interviewer",j.say);LOG.push({role:"iv",content:j.say});lastQ=j;
+  if(j.part==="done"){done=true;$("end").textContent="Debrief";add("sys","","That’s the end of the interview. Tap Debrief for your score.");hint("")}
+  else hint("Answer out loud like the real thing. Take your time.");
+  speak(j.say,j.vt)}
+
+// ---------- Start / answer / end ----------
+async function start(mode){if(busy)return;ac();await ready;
+  if(!INFO||!INFO.signedIn){msg("Sign in to start a mock interview.",true,["Sign in","/"]);return}
+  if(!AIRLINE){msg("Pick an airline first.",true);return}
+  busy=true;$("goFull").disabled=$("goSample").disabled=true;msg("Getting the interviewer…");
+  try{const r=await post("/api/interview",{action:"start",airline:AIRLINE,mode}),j=await r.json().catch(()=>({message:"Timed out. Try again."}));
+    if(!r.ok){if(j.error==="buy"){msg(j.message,true);$("buyCard").scrollIntoView({behavior:"smooth"})}else msg(j.message||"Couldn’t start. Try again.",true,j.error==="signin"?["Sign in","/"]:null);return}
+    SID=j.sid;LOG=[];done=false;ended=false;document.querySelector(".dock").hidden=false;$("log").textContent="";$("end").textContent="End";msg("");
+    if(INFO&&j.credits!=null)INFO.credits=j.credits;if(mode==="sample"&&INFO)INFO.freeUsed=true;drawStat();
+    $("who").textContent=j.airline+(mode==="sample"?" · free sample":"");$("setup").classList.add("off");$("sess").classList.add("on");scrollTo(0,0);
+    handle(j);setMic()}
+  catch(e){msg("Couldn’t start. Check your connection and try again.",true)}
+  finally{busy=false;$("goFull").disabled=$("goSample").disabled=false}}
+$("goFull").onclick=()=>start("full");$("goSample").onclick=()=>start("sample");
+
+async function answer(text){text=String(text||"").trim();if(!text||busy||!SID||ended||done)return;
+  stopAudio();busy=true;setMic();add("me","You",text);LOG.push({role:"me",content:text});const w=add("sys","","…");
+  try{const r=await post("/api/interview",{action:"say",sid:SID,messages:LOG}),j=await r.json().catch(()=>({message:"Timed out. Try that again."}));w.remove();
+    if(!r.ok){if(j.error!=="turns")LOG.pop();add("sys","",j.message||"No answer. Try again.");if(j.error==="turns"){done=true;$("end").textContent="Debrief"}return}handle(j)}
+  catch(e){w.remove();LOG.pop();add("sys","","Lost the connection. Try that again.")}
+  finally{busy=false;setMic()}}
+$("send").onclick=()=>{const t=$("txt").value;$("txt").value="";answer(t)};
+$("txt").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("send").click()}};
+$("repeat").onclick=()=>{if(lastQ)speak(lastQ.say,null)};
+
+$("end").onclick=async()=>{if(!SID||busy)return;if(!done&&!ended&&!confirm("End the interview and get your debrief?"))return;
+  stopAudio();busy=true;ended=true;setMic();hint("");const w=add("sys","","Scoring your interview…");
+  try{const r=await post("/api/interview",{action:"end",sid:SID,messages:LOG}),j=await r.json();w.remove();debrief(j)}
+  catch(e){w.textContent="Couldn’t load the debrief."}finally{busy=false}};
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function debrief(j){document.querySelector(".dock").hidden=true;const d=el("div","card deb");d.appendChild(el("div","lbl","Debrief"));
+  if(j.empty||j.overall==null){d.appendChild(el("p",null,"No answers to score yet."))}
+  else{const s=el("div","score"),n=el("b",j.overall>=75?"ok":j.overall>=55?"mid":"bad",String(j.overall));s.append(n,el("span",null,j.verdict||""));d.appendChild(s);
+    const list=(title,items,ord)=>{if(!items||!items.length)return;d.appendChild(el("h4",null,title));const l=el(ord?"ol":"ul");items.forEach(t=>l.appendChild(el("li",null,t)));d.appendChild(l)};
+    list("What went well",j.strengths);
+    if(j.fixes&&j.fixes.length){d.appendChild(el("h4",null,"Answers to work on"));j.fixes.forEach(f=>{const x=el("div","fix");const q=el("b",null,f.question);x.appendChild(q);
+      x.appendChild(el("div",null,f.issue));const bt=el("div");bt.appendChild(el("i",null,"Stronger answer: "));bt.append(f.better);x.appendChild(bt);d.appendChild(x)})}
+    list("Study plan before the real one",j.plan,true)}
+  const again=el("button","btn","Back to interview prep");again.style.marginTop="14px";again.onclick=()=>{$("sess").classList.remove("on");$("setup").classList.remove("off");SID=null;scrollTo(0,0);load()};
+  d.appendChild(again);$("log").appendChild(d);d.scrollIntoView({behavior:"smooth"})}
+
+// ---------- Mic: tap to start, tap again to send (answers can be long) ----------
+let rec=null,chunks=[],stream=null,t0=0,cap=null;
+function setMic(){const off=busy||ended||done||!SID;$("mic").setAttribute("aria-disabled",off);$("mic").classList.toggle("on",!!rec);
+  $("mic").firstElementChild.innerHTML=rec?"TAP TO<br>FINISH":"TAP TO<br>ANSWER";const s=document.createElement("small");s.id="micSub";
+  s.textContent=rec?"Recording…":busy?"Standby…":"Tap again when done";$("mic").firstElementChild.appendChild(s);$("mic").setAttribute("aria-label",rec?"Tap to finish your answer":"Tap to start answering")}
+function wavBlob(f,sr){const n=f.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const s=Math.max(-1,Math.min(1,f[i]));v.setInt16(44+i*2,s<0?s*32768:s*32767,true)}return new Blob([b],{type:"audio/wav"})}
+async function toWav(blob){const x=new(window.AudioContext||window.webkitAudioContext)();const buf=await x.decodeAudioData(await blob.arrayBuffer());x.close();
+  const oc=new OfflineAudioContext(1,Math.max(1,Math.ceil(buf.duration*16000)),16000),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();
+  return wavBlob((await oc.startRendering()).getChannelData(0),16000)}
+async function micStart(){if(busy||ended||done||!SID)return;
+  if(!navigator.mediaDevices||!window.MediaRecorder){$("txt").focus();hint("Your browser can’t record here. Type your answer instead.");return}
+  stopAudio();ac();
+  try{try{if(navigator.audioSession)navigator.audioSession.type="play-and-record"}catch(x){}
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const type=MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":(MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":"");
+    rec=new MediaRecorder(stream,type?{mimeType:type}:{});chunks=[];rec.ondataavailable=ev=>{if(ev.data.size)chunks.push(ev.data)};rec.onstop=sendRec;rec.start();t0=Date.now();
+    $("dot").className="dot rec";hint("Listening. Tap again when you’re done. Up to about 90 seconds.");cap=setTimeout(micStop,90000);setMic()}
+  catch(err){rec=null;setMic();try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(x){}
+    hint(err&&err.name==="NotAllowedError"?"Mic blocked. Allow the microphone for this site in Settings, or type your answer.":"Couldn’t start the mic. Try again or type your answer.")}}
+function micStop(){clearTimeout(cap);if(rec&&rec.state!=="inactive"){try{rec.stop()}catch(x){}}}
+async function sendRec(){const r0=rec;rec=null;$("dot").className="dot";stream&&stream.getTracks().forEach(t=>t.stop());try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+  const raw=new Blob(chunks,{type:(r0&&r0.mimeType)||"audio/webm"});if(Date.now()-t0<800||raw.size<1500){setMic();hint("That was too short. Tap, answer, then tap again.");return}
+  busy=true;setMic();hint("Copying your answer…");let blob=raw;try{blob=await toWav(raw)}catch(e){}
+  const b64=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result.split(",")[1]);f.readAsDataURL(blob)});
+  try{const r=await post("/api/stt",{audio:b64,mime:blob.type,ivs:SID}),j=await r.json();busy=false;
+    if(!r.ok)throw new Error(j.error||"Couldn’t hear that");const t=(j.text||"").trim();hint("");
+    if(t)answer(t);else{setMic();hint("Didn’t catch that. Try again.")}}
+  catch(e){busy=false;setMic();hint(e.message+". Try again or type it.")}}
+$("mic").onclick=()=>rec?micStop():micStart();
+setMic();
+</script></body></html>

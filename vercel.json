@@ -9,6 +9,9 @@
     "api/comms.js": {
       "maxDuration": 60
     },
+    "api/interview.js": {
+      "maxDuration": 60
+    },
     "api/stt.js": {
       "maxDuration": 60
     }

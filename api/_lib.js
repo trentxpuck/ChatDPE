@@ -2,6 +2,8 @@ const c = require("crypto");
 const URL_ = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 const PER = +process.env.CREDITS_PER_PURCHASE || 250;
+// Mock airline interviews: 5 in the Interview Prep pack, 2 included with Pro Plus. Stored on the code in Redis "iv:<code>".
+const IV_PER = +process.env.INTERVIEWS_PER_PACK || 5, IV_READY = +process.env.INTERVIEWS_WITH_PLUS || 2;
 const FMT = /^DPE-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/;
 
 async function rd(...cmd) {
@@ -45,9 +47,13 @@ async function fulfill(sid) {
   if (!(FMT.test(code) && (await credits(code)) != null)) code = derive(s.id);
   const first = await rd("SET", "done:" + s.id, "1", "NX");
   let added = false;
-  const tier = s.metadata && s.metadata.tier === "ready" ? "ready" : "pro";
+  const tier = s.metadata && ["ready", "interview"].includes(s.metadata.tier) ? s.metadata.tier : "pro";
   if (first === "OK") {
-    try { await rd("INCRBY", "c:" + code, String(PER)); if (tier === "ready") await rd("SET", "rdy:" + code, "1"); added = true; }
+    try {
+      if (tier === "interview") { await rd("INCRBY", "iv:" + code, String(IV_PER)); await rd("SADD", "ivsessions", s.id); await rd("SET", "c:" + code, "0", "NX"); }
+      else { await rd("INCRBY", "c:" + code, String(PER)); if (tier === "ready") { await rd("SET", "rdy:" + code, "1"); await rd("INCRBY", "iv:" + code, String(IV_READY)); } }
+      added = true;
+    }
     catch (e) { await rd("DEL", "done:" + s.id).catch(() => {}); throw e; }
   }
   const email = (s.customer_details && s.customer_details.email) || null;
@@ -56,7 +62,9 @@ async function fulfill(sid) {
       method: "POST",
       headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "content-type": "application/json" },
       body: JSON.stringify({ from: process.env.RESEND_FROM, reply_to: process.env.SUPPORT_EMAIL || "support@chatdpe.io", to: email, subject: "Your Chat DPE access code",
-        text: `Thanks for your purchase!\n\nYour access code: ${code}\n\n${PER} questions were added${tier === "ready" ? ", and Pro Plus is unlocked (mock checkride, cross-country scenario, weak-area drill, PDF debrief and countdown plan)" : ""}. Open Chat DPE, paste the code on the home screen, and start your mock oral. When you run out, buy more with the same code and they stack.\n\nStudy tool only.` })
+        text: tier === "interview"
+          ? `Thanks for your purchase!\n\n${IV_PER} mock airline interviews were added to your ChatDPE account (code ${code}). Open chatdpe.io/interview.html while signed in to start one. Packs stack, so buy more anytime.\n\nPractice tool only. Not affiliated with any airline.`
+          : `Thanks for your purchase!\n\nYour access code: ${code}\n\n${PER} questions were added${tier === "ready" ? ", and Pro Plus is unlocked (mock checkride, cross-country scenario, weak-area drill, PDF debrief, countdown plan and " + IV_READY + " airline mock interviews)" : ""}. Open Chat DPE, paste the code on the home screen, and start your mock oral. When you run out, buy more with the same code and they stack.\n\nStudy tool only.` })
     }).catch(() => {});
   }
   if (added && sbOn()) {
@@ -66,7 +74,8 @@ async function fulfill(sid) {
         body: { session_id: s.id, user_id: owner && owner[0] ? owner[0].id : null, code, email, amount: s.amount_total || null } });
     } catch (e) { console.error("purchase log failed", e.message); }
   }
-  return { paid: true, code, credits: await credits(code), per: PER, email, added, ready: tier === "ready" || (await readyCode(code)) };
+  let interviews = 0; try { interviews = parseInt(await rd("GET", "iv:" + code), 10) || 0; } catch (e) {}
+  return { paid: true, tier, interviews, code, credits: await credits(code), per: PER, email, added, ready: tier === "ready" || (await readyCode(code)) };
 }
 
 // ---- Supabase (accounts). All database access happens here on the server with the secret key;
@@ -154,8 +163,11 @@ const paidUser = async u => {
   try {
     const p = await sb("profiles?select=code&id=eq." + u.id), code = p && p[0] && p[0].code;
     if (code && (await credits(code)) > 0) return true;
-    const b = await sb("purchases?select=session_id&limit=1&user_id=eq." + u.id);
-    return !!(b && b.length);
+    // An Interview Prep pack alone doesn't make an account Pro.
+    const b = await sb("purchases?select=session_id&limit=20&user_id=eq." + u.id);
+    if (!b || !b.length) return false;
+    const iv = await rd("SMISMEMBER", "ivsessions", ...b.map(x => x.session_id)).catch(() => []);
+    return b.some((x, i) => !(iv && iv[i]));
   } catch (e) { return false; }
 };
 // Splits an examiner turn into the feedback on the last answer and the new question it asks.
@@ -166,4 +178,4 @@ const splitQ = t => {
   const a = Math.max(0, k - 1) === 0 && k > 0 ? 1 : Math.max(0, k - 1);
   return { fb: s.slice(0, a).join(" "), q: s.slice(a, k + 1).join(" ") };
 };
-module.exports = { compInfo, compOn, compReq, badgeFor, badgeMap, setBadge, readyCode, readyUser, splitQ, paidUser, ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };
+module.exports = { IV_PER, IV_READY, compInfo, compOn, compReq, badgeFor, badgeMap, setBadge, readyCode, readyUser, splitQ, paidUser, ownerReq, proToken, proOk, sb, sbOn, getUser, isAdmin, rd, norm, derive, isMaster, credits, use, refund, canUse, fulfill, FMT, PER };

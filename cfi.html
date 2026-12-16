@@ -62,6 +62,7 @@ h3{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.05e
 #intro .it b span{color:var(--acc)}
 @media (prefers-reduced-motion:reduce){#intro .rw,#intro .pl{animation:none!important}#intro.go .pl{opacity:0;transition:opacity .4s}}
 .si{width:22px;height:22px;fill:none;stroke:var(--acc,#ffb020);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ivcard{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 14px;border:1px solid var(--acc,#ffb020);border-radius:16px;text-decoration:none;color:inherit;background:rgba(255,176,32,.06)}.ivcard span{flex:1}.ivcard b{display:block}.ivcard small{color:var(--mute)}.ivcard i{font-style:normal;color:var(--acc,#ffb020);font-size:22px}
 </style></head><body>
 <div id="intro" aria-live="polite"><div><div class="stage"><div class="rw"></div><div class="pl"><svg viewBox="0 0 24 24" width="44" height="44"><path fill="#1a1200" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div></div><div class="it"><b id="introT">Preflight check…</b><small id="introS">Loading your CFI Hub</small></div></div></div>
 <main>
@@ -73,6 +74,7 @@ h3{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.05e
   <div class="codebar"><div><small style="color:var(--mute)">Your CFI code</small><div class="code" id="code"></div></div>
     <button class="btn" id="copy">Copy invite</button><span style="color:var(--mute);font-size:14px">Students enter it on the ChatDPE home page under <b>Share progress with your CFI</b>.</span></div>
   <p style="color:var(--mute);font-size:13px;margin:8px 2px 0">Running a flight school? Email <a href="mailto:support@chatdpe.io?subject=Flight%20school%20pricing">support@chatdpe.io</a> about school pricing and bulk student access.</p>
+  <a class="ivcard" href="/interview.html"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/></svg><span><b>Prepping for the regionals?</b><small>Voice mock airline interviews with a scored debrief</small></span><i>›</i></a>
   <div class="tiles">
     <div class="tile"><b id="tN">0</b><small>students</small></div>
     <div class="tile"><b id="tActive">0</b><small>practiced this week</small></div>

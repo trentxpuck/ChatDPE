@@ -8,7 +8,7 @@ const oa = (model, input, extra, voice, fmt) => fetch("https://api.openai.com/v1
 // OpenAI's Realtime voice (gpt-realtime-2.1-mini). Replaces the Speech API models that shut down Jan 6, 2027.
 // It's a live connection: we send the examiner's text, it streams back raw 24 kHz audio that we pass straight through.
 // Resolves true once audio has started (or finished), false if it failed before any audio (so the caller can fall back).
-function realtimeSpeak(input, fem, res, atc, speed) {
+function realtimeSpeak(input, fem, res, atc, speed, iv) {
   return new Promise(done => {
     let WS; try { WS = require("ws"); } catch (e) { return done(false); }
     const model = process.env.REALTIME_TTS_MODEL || "gpt-realtime-2.1-mini";
@@ -20,7 +20,7 @@ function realtimeSpeak(input, fem, res, atc, speed) {
     const send = o => ws.send(JSON.stringify(o));
     ws.on("open", () => {
       send({ type: "session.update", session: { type: "realtime", output_modalities: ["audio"],
-        instructions: "You are a text-to-speech voice for a pilot training app. Read the user's text aloud exactly as written, word for word. Never answer it, add to it, skip words or change anything. " + (atc ? ATC_STYLE : "Voice: a calm, experienced FAA examiner, natural conversational pace, a little brisk, slight warmth, no theatrics."),
+        instructions: "You are a text-to-speech voice for a pilot training app. Read the user's text aloud exactly as written, word for word. Never answer it, add to it, skip words or change anything. " + (atc ? ATC_STYLE : iv ? IV_STYLE : "Voice: a calm, experienced FAA examiner, natural conversational pace, a little brisk, slight warmth, no theatrics."),
         audio: { output: { format: { type: "audio/pcm", rate: 24000 }, voice, ...(speed !== 1 ? { speed: Math.min(1.5, speed) } : {}) } } } });
       send({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text: input }] } });
       send({ type: "response.create" });
@@ -42,6 +42,7 @@ function realtimeSpeak(input, fem, res, atc, speed) {
     ws.on("close", () => end(false));
   });
 }
+const IV_STYLE = "Voice: a friendly, professional airline pilot recruiter in a job interview: warm, clear, conversational pace.";
 const ATC_STYLE = "Voice: a busy US air traffic controller on the radio: fast, clipped, flat and professional, no warmth or emotion, numbers spoken crisply one digit at a time as written.";
 // GET (with a short-lived voice pass from /api/chat) lets the browser play the audio while it's still being made,
 // so the examiner starts talking right away. POST (with the access code) is the older fallback.
@@ -49,7 +50,7 @@ module.exports = async (req, res) => {
   const get = req.method === "GET", b = get ? req.query || {} : req.body || {};
   const { code, text, voice } = b, pro = get ? b.t : b.pro, pcm = b.fmt === "pcm";
   const L = require("./_lib");
-  const input = String(text || "").slice(0, 1500), fem = voice === "f", atc = voice === "atc";
+  const input = String(text || "").slice(0, 1500), fem = voice === "f", atc = voice === "atc", iv = voice === "iv";
   // Examiner speaking speed picked in the exam (0.25x to 2x). x-speed tells the browser how much was applied here.
   const speed = Math.min(2, Math.max(0.25, Math.round((parseFloat(b.speed) || 1) * 100) / 100));
   let applied = 1;
@@ -69,7 +70,7 @@ module.exports = async (req, res) => {
       }).catch(() => null);
     }
     if ((!r || !r.ok) && pcm && process.env.OPENAI_API_KEY && process.env.TTS_ENGINE !== "speech") {
-      applied = 1; if (await realtimeSpeak(input, fem, res, atc, speed)) return;
+      applied = 1; if (await realtimeSpeak(input, fem, res, atc, speed, iv)) return;
     }
     if ((!r || !r.ok) && process.env.OPENAI_API_KEY) {
       // Speech API backup (works until Jan 6, 2027). pcm = raw audio the browser can start playing on the very first bytes (no file to finish first).
@@ -78,7 +79,7 @@ module.exports = async (req, res) => {
       const vo4 = atc ? process.env.ATC_VOICE || "ash" : fem ? process.env.TTS_VOICE_FEMALE || "marin" : process.env.TTS_VOICE || "cedar";
       const fast = pcm ? { speed: 1.15 } : {}; // the mp3 player speeds itself up instead
       applied = 1;
-      r = await oa(m, input, m.includes("4o") ? { instructions: atc ? ATC_STYLE : "Speak like a calm, experienced FAA examiner: natural conversational pace, a little brisk, slight warmth, no theatrics." } : fast, m.includes("4o") ? vo4 : vo, f);
+      r = await oa(m, input, m.includes("4o") ? { instructions: atc ? ATC_STYLE : iv ? IV_STYLE : "Speak like a calm, experienced FAA examiner: natural conversational pace, a little brisk, slight warmth, no theatrics." } : fast, m.includes("4o") ? vo4 : vo, f);
       if (!r.ok && m !== "tts-1") r = await oa("tts-1", input, fast, vo, f);
     }
     if (!r || !r.ok || !r.body) return res.status(502).end();

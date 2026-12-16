@@ -42,6 +42,8 @@ module.exports = async (req, res) => {
       const left = parseInt(await L.rd("GETDEL", "c:" + claim), 10) || 0;
       if (left > 0) await L.rd("INCRBY", "c:" + prof.code, String(left));
       if ((await L.rd("GET", "rdy:" + claim).catch(() => null)) === "1") await L.rd("SET", "rdy:" + prof.code, "1"); // gift codes can carry Pro Plus
+      const ivLeft = parseInt(await L.rd("GETDEL", "iv:" + claim).catch(() => 0), 10) || 0; // mock interviews move too
+      if (ivLeft > 0) await L.rd("INCRBY", "iv:" + prof.code, String(ivLeft));
       merged = left;
     }
     const body = req.body || {};
