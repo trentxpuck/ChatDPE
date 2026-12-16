@@ -1048,7 +1048,10 @@ function leftLine(){$("guestNote").hidden=!!ME||!SBC;const n=typeof proLeft==="f
 // Guests with a saved paid/owner code: check it quietly so the PRO tag and Reload show up.
 setTimeout(async()=>{const c=$("code").value.trim();if(ME||!c)return;try{const r=await fetch("/api/redeem",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code:c})}),j=await r.json();
   if(j.ok&&!ME){GUEST={pro:!!j.master||j.credits>0,master:!!j.master,ready:!!j.ready,credits:j.master?null:j.credits};proUI()}}catch(e){}},1500);
-syncSeg();setupSum();leftLine();try{const t=sessionStorage.getItem("dpe_tab");if(t)tab(t)}catch(e){}
+syncSeg();setupSum();leftLine();
+// Reopen the last tab (like Written prep after coming back from Interview or Comms). Wait until this whole script
+// has run, so the Written prep code below exists; calling it earlier failed silently and left the tab empty.
+setTimeout(()=>{try{const t=sessionStorage.getItem("dpe_tab");if(t)tab(t)}catch(e){}},0);
 // ---------- Progress bars and rank ----------
 // Rank badge: a faceted gem in the tier's metal color.
 const TIERS={Iron:["#9aa1ab","#5d636c"],Bronze:["#e09a5f","#8a4f22"],Silver:["#eef2f7","#8d97a5"],Gold:["#ffe08a","#c48a12"],Platinum:["#b8f1ea","#3f9e96"],Diamond:["#cfe4ff","#4f8cff"]};
@@ -1184,7 +1187,7 @@ async function wPull(){if(!TOKEN)return;try{const r=await fetch("/api/written",{
   wSave();wMenu()}catch(e){}}
 async function wLoad(force){if(WL&&!force&&W&&W.pro===isPro())return;WL=true;wPull();
   try{const r=await fetch("/api/written",{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify({cert:"private",code:$("code").value,dev:WDEV})});
-    W=await r.json();if(!r.ok)throw 0}catch(e){$("wStats").textContent="Couldn't load questions. Check your connection.";return}
+    W=await r.json();if(!r.ok)throw 0}catch(e){W=null;WL=false;$("wStats").textContent="Couldn't load questions. Check your connection and tap Written prep again.";return}
   const sel=$("wArea"),v=sel.value;sel.innerHTML='<option value="all">All topics ('+W.total+')</option>';
   W.areas.forEach(a=>{const o=document.createElement("option");o.value=a.key;o.textContent=a.name+" ("+a.total+")";sel.appendChild(o)});sel.value=v||"all";if(!sel.value)sel.value="all";
   $("wFacts").textContent=W.questions+" questions · "+(W.minutes/60)+" hours · "+W.pass+"% to pass · "+W.total+" questions in the bank";wMenu()}
@@ -1195,7 +1198,7 @@ function wMenu(){if(!W)return;const p=W.pro;$("wProTag").hidden=!p;$("wUpsell").
   const last=WS.tests.slice(-3).reverse();$("wStats").textContent=last.length?"Recent tests: "+last.map(t=>t.pct+"%").join(", "):""}
 const wPool=()=>{const a=$("wArea").value,out=wFreeOut();return W.items.filter(q=>(a==="all"||q.area===a)&&!(out&&q.locked))};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-function wStart(mode){if(!W)return;
+function wStart(mode){if(!W){$("wStats").textContent="Loading questions…";wLoad(true).then(()=>{if(W&&W.items)wStart(mode)});return}
   if((mode==="test"||mode==="missed")&&!W.pro){$("wUpsell").hidden=false;$("wUpsell").scrollIntoView({behavior:"smooth"});return}
   let qs=mode==="test"?shuffle(W.items).slice(0,W.questions):mode==="missed"?shuffle(W.items.filter(q=>WS.missed[q.id])):mode==="quiz"?shuffle(wPool()):wPool();
   if(!qs.length){if(wFreeOut()){$("wUpsell").hidden=false;$("wUpsell").scrollIntoView({behavior:"smooth"});return}$("wStats").textContent=mode==="missed"?"No missed questions yet. Nice.":"No questions in this topic yet.";return}
