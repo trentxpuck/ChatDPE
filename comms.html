@@ -68,6 +68,9 @@ input,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px s
 .tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
 .deb{white-space:pre-wrap}.tally{display:flex;gap:10px;justify-content:center;margin:8px 0}.tally span{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-weight:700;font-size:13px}
 .lock{border-color:var(--acc)}
+.tmr{font:700 13px ui-monospace,Menlo,monospace;color:#7dffb4;background:#0b1a12;border:1px solid #1f3a2a;border-radius:999px;padding:4px 9px;font-variant-numeric:tabular-nums}.tmr.low{color:#ffcf5c;border-color:#5a4a1f;background:#1a160b}.tmr.out{color:#ff8a80;border-color:#5a2a26;background:#1a0d0b}
+.plan{display:flex;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0 0;font-size:14px}.plan b{display:block;font-size:15px}.plan small{color:var(--mute)}.plan .ic{font-size:22px}
+.plan.used{border-color:#5a4a1f}.plan a{font-weight:700}
 .tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(10,18,32,.86);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid #1f2d44;z-index:20}
 .tabbar button{flex:1;min-width:0;max-width:140px;white-space:nowrap;border:0;background:none;color:#8e8e93;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px/1 system-ui,-apple-system,sans-serif;cursor:pointer;padding:4px 0;touch-action:manipulation}
 .tabbar svg{width:25px;height:25px}.tabbar button.on{color:var(--acc)}
@@ -126,13 +129,14 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}.dock{bot
   <label style="margin-top:10px">Aircraft<select id="plane"><option value="Cessna 172 Skyhawk">Cessna 172 Skyhawk</option><option value="Cessna 152">Cessna 152</option><option value="Piper PA-28-161 Warrior">Piper Warrior (PA-28-161)</option><option value="Piper PA-28-181 Archer">Piper Archer (PA-28-181)</option><option value="Piper PA-28R Arrow">Piper Arrow (PA-28R)</option><option value="Cessna 172RG Cutlass">Cessna 172RG Cutlass</option><option value="Diamond DA20">Diamond DA20</option><option value="Diamond DA40">Diamond DA40</option><option value="Cirrus SR20">Cirrus SR20</option><option value="Cirrus SR22">Cirrus SR22</option><option value="Beechcraft Bonanza">Beechcraft Bonanza</option><option value="Piper PA-44 Seminole">Piper Seminole (PA-44, twin)</option></select></label>
  </div>
  <button class="btn" id="go">Start session</button>
- <p class="note" id="setupMsg">Pro: unlimited sessions. Free accounts: 1 session a day.</p>
+ <p class="note" id="setupMsg"></p>
+ <div class="plan" id="plan" hidden></div>
  <p class="note">Weather, traffic and non-tower frequencies are simulated for practice. Not for real-world use. <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></p>
 </section>
 
 <section id="sess" aria-live="polite">
  <div class="radio">
-  <div class="rhead"><span class="rx" id="rx"></span><small id="scTitle">Comms practice</small><button class="ghost sm" id="atisBtn" hidden aria-pressed="false">▶ ATIS</button><button class="ghost sm" id="freqBtn" aria-expanded="false" aria-controls="freqs">Freqs</button><button class="ghost sm" id="end">End</button></div>
+  <div class="rhead"><span class="rx" id="rx"></span><small id="scTitle">Comms practice</small><span class="tmr" id="tmr" hidden role="timer" aria-label="Time left in this session">5:00</span><button class="ghost sm" id="atisBtn" hidden aria-pressed="false">▶ ATIS</button><button class="ghost sm" id="freqBtn" aria-expanded="false" aria-controls="freqs">Freqs</button><button class="ghost sm" id="end">End</button></div>
   <div class="freqs" id="freqs" hidden></div>
   <div class="com" role="group" aria-label="COM radio">
    <span class="ctag">COM1</span>
@@ -244,11 +248,33 @@ $("scen").onkeydown=e=>{const bs=[...document.querySelectorAll("#scen button")],
   if(e.key==="ArrowUp"||e.key==="ArrowLeft"){e.preventDefault();const n=bs[(i+bs.length-1)%bs.length];pick(n.dataset.v);n.focus()}};
 
 // Sign-in (same account as the main app).
-(async()=>{try{const c=await(await fetch("/api/config")).json();if(!c.supabaseUrl)return;
+const READY=(async()=>{try{const c=await(await fetch("/api/config")).json();if(!c.supabaseUrl)return;
   await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
   const sb=supabase.createClient(c.supabaseUrl,c.supabaseKey),{data}=await sb.auth.getSession();if(data&&data.session)TOKEN=data.session.access_token;
   sb.auth.onAuthStateChange((_e,s)=>{TOKEN=s?s.access_token:""})}catch(e){}})();
 const post=(p,b)=>fetch(p,{method:"POST",headers:Object.assign({"content-type":"application/json"},TOKEN?{Authorization:"Bearer "+TOKEN}:{}),body:JSON.stringify(b)});
+// ---------- Plan card: what the student gets today, in plain words ----------
+let PLAN=null;
+const dur=sec=>{const h=Math.floor(sec/3600),m=Math.max(1,Math.ceil((sec%3600)/60));return(h?h+"h ":"")+m+"m"};
+async function loadPlan(){await READY;try{const r=await post("/api/comms",{action:"status",code:CODE});PLAN=await r.json();drawPlan()}catch(e){}}
+function drawPlan(){const p=$("plan"),j=PLAN;if(!j)return;p.hidden=false;p.className="plan";p.textContent="";
+  const ic=document.createElement("span");ic.className="ic";const t=document.createElement("span"),b=document.createElement("b"),sm=document.createElement("small");t.append(b,sm);p.append(ic,t);
+  if(j.pro){ic.textContent="⏱";b.textContent="Pro: unlimited sessions";sm.textContent="Each session runs up to "+j.proMinutes+" minutes, then you get your debrief.";return}
+  if(!j.signedIn){ic.textContent="🎧";b.textContent="1 free "+j.freeMinutes+"-minute session every day";sm.append("Sign in to start. ");const a=document.createElement("a");a.href="/";a.textContent="Sign in";sm.appendChild(a);return}
+  if(j.freeLeft>0){ic.textContent="✅";b.textContent="Today’s free session is ready";sm.textContent="You get "+j.freeMinutes+" minutes on the radio, then a debrief. A new free session unlocks every day.";return}
+  p.classList.add("used");ic.textContent="⏳";b.textContent="Next free session in "+dur(j.resetIn);sm.append("You’ve used today’s "+j.freeMinutes+"-minute session. ");const a=document.createElement("a");a.href="/";a.textContent="Get Pro";sm.append(a," for unlimited "+j.proMinutes+"-minute sessions.")}
+loadPlan();
+
+// ---------- Session timer ----------
+let TEND=0,TIV=null,timeUp=false,warned=false;
+function timerStart(sec){clearInterval(TIV);timeUp=false;warned=false;if(!sec){$("tmr").hidden=true;return}TEND=Date.now()+sec*1000;$("tmr").hidden=false;tick();TIV=setInterval(tick,1000)}
+function timerStop(){clearInterval(TIV)}
+function tick(){const left=Math.max(0,Math.round((TEND-Date.now())/1000)),el=$("tmr");el.textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
+  el.className="tmr"+(left===0?" out":left<=60?" low":"");el.setAttribute("aria-label",Math.ceil(left/60)+" minutes left in this session");
+  if(left<=60&&left>0&&!warned){warned=true;add("sys","","1 minute left. Start wrapping up your calls.")}
+  if(left===0)timesUp()}
+function timesUp(){if(timeUp)return;timeUp=true;timerStop();$("tmr").textContent="0:00";$("tmr").className="tmr out";
+  if(holding)pttUp();if(!ended){add("sys","","Time’s up! Tap Debrief to see how you did.");$("end").textContent="Debrief";done=true}setPtt();hint("")}
 const base=()=>({scenario:SCEN,airport:$("airport").value.trim().toUpperCase(),callsign:$("callsign").value.trim()||"Cessna 12345",plane:$("plane").value||"Cessna 172 Skyhawk",code:CODE});
 
 // ---------- Radio audio: ATC voice through a radio filter, with squelch and mic clicks ----------
@@ -319,44 +345,45 @@ $("go").onclick=async()=>{if(busy)return;ac();const b=base();
    ldShow({scene:"radio",kick:"Comms practice · "+ap,title:TITLES[SCEN],lines:LN[SCEN],lcd:ap,chip:b.plane+" · "+b.callsign})}
   try{const r=await post("/api/comms",{action:"start",...b}),j=await r.json().catch(()=>({message:"ATC timed out (error "+r.status+"). Try starting again."}));
     if(!r.ok){ldDone(true);$("setupMsg").className="note err";$("setupMsg").innerHTML="";$("setupMsg").textContent=j.message||"Couldn’t start. Try again.";
-      if(j.error==="signin"||j.error==="pro"){const a=document.createElement("a");a.href="/";a.textContent=j.error==="signin"?" Sign in":" Get Pro";$("setupMsg").appendChild(a)}return}
+      if(j.error==="signin"||j.error==="pro"){const a=document.createElement("a");a.href="/";a.textContent=j.error==="signin"?" Sign in":" Get Pro";$("setupMsg").appendChild(a)}loadPlan();return}
     SID=j.sid;LOG=[];TALLY={good:0,ok:0,fix:0};done=false;ended=false;$("log").textContent="";
     $("scTitle").textContent=TITLES[SCEN]+" · "+(b.airport||"KAPA");$("setup").classList.add("off");$("sess").classList.add("on");scrollTo(0,0);
-    handle(j,true);setPtt();ldDone()}
+    handle(j,true);timerStart(j.limitSec);setPtt();ldDone()}
   catch(e){ldDone(true);$("setupMsg").className="note err";$("setupMsg").textContent="Couldn’t start. Check your connection and try again."}
   finally{busy=false;$("go").disabled=false}};
-async function transmit(text){text=String(text||"").trim();if(!text||busy||!SID||ended)return;
+async function transmit(text){text=String(text||"").trim();if(!text||busy||!SID||ended||timeUp)return;
   stopAudio();busy=true;setPtt();add("me",($("callsign").value.trim()||"You")+" · "+fmt(ACT),text);LOG.push({role:"me",content:text,freq:fmt(ACT)});
   const wait=add("sys","","…");
   try{const r=await post("/api/comms",{action:"say",sid:SID,messages:LOG,...base()}),j=await r.json().catch(()=>({message:"ATC timed out (error "+r.status+"). Try that call again."}));wait.remove();
-    if(!r.ok){LOG.pop();add("sys","",j.message||"No answer. Try that call again.");return}handle(j)}
+    if(!r.ok){LOG.pop();if(j.error==="time"){timesUp();return}add("sys","",j.message||"No answer. Try that call again.");return}handle(j)}
   catch(e){wait.remove();LOG.pop();add("sys","","Lost the connection. Try that call again.")}
   finally{busy=false;setPtt()}}
 $("send").onclick=()=>{const t=$("txt").value;$("txt").value="";transmit(t)};
 $("txt").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("send").click()}};
 $("repeat").onclick=()=>{if(lastAtc)sayAtc(lastAtc.atc,null)};
-$("end").onclick=async()=>{if(!SID||busy)return;if(!done&&!ended&&!confirm("End this session and get your debrief?"))return;
-  stopAudio();busy=true;ended=true;setPtt();const w=add("sys","","Writing your debrief…");
+$("end").onclick=async()=>{if(!SID||busy)return;if(!done&&!ended&&!timeUp&&!confirm("End this session and get your debrief?"))return;
+  stopAudio();timerStop();busy=true;ended=true;setPtt();const w=add("sys","","Writing your debrief…");
   ldShow({scene:"radio",kick:"Debrief",title:"Your CFI is reviewing your calls",lines:["Replaying the tapes…","Checking your readbacks…","Writing your debrief…"],chip:"✓ "+TALLY.good+"   ~ "+TALLY.ok+"   ✗ "+TALLY.fix});
   try{const r=await post("/api/comms",{action:"end",sid:SID,messages:LOG,tally:TALLY,...base()}),j=await r.json();w.remove();
     const d=document.createElement("div");d.className="card";const h=document.createElement("div");h.className="lbl";h.textContent="Debrief";
     const t=document.createElement("div");t.className="tally";[["good","✓"],["ok","~"],["fix","✗"]].forEach(([k,s])=>{const x=document.createElement("span");x.textContent=s+" "+TALLY[k];t.appendChild(x)});
     const p=document.createElement("p");p.className="deb";p.textContent=j.debrief||"Session ended.";
-    const again=document.createElement("button");again.className="btn";again.textContent="New session";again.onclick=()=>{atisStop();ATIS=null;$("sess").classList.remove("on");$("setup").classList.remove("off");$("brief").hidden=true;$("end").textContent="End";SID=null;scrollTo(0,0)};
+    const again=document.createElement("button");again.className="btn";again.textContent="New session";again.onclick=()=>{loadPlan();$("tmr").hidden=true;atisStop();ATIS=null;$("sess").classList.remove("on");$("setup").classList.remove("off");$("brief").hidden=true;$("end").textContent="End";SID=null;scrollTo(0,0)};
+    if(PLAN&&!PLAN.pro){const u=document.createElement("p");u.className="note";u.append("That was today’s free session. A new one unlocks every day, or ");const a=document.createElement("a");a.href="/";a.textContent="get Pro";u.append(a," for unlimited "+PLAN.proMinutes+"-minute sessions.");d.append(h,t,p,u,again)}else
     d.append(h,t,p,again);$("log").appendChild(d);ldDone();d.scrollIntoView({behavior:"smooth"})}
   catch(e){ldDone(true);w.textContent="Couldn’t load the debrief."}
   finally{busy=false;hint("")}};
 
 // ---------- Push to talk: hold to record, release to send ----------
 let mr=null,chunks=[],stream=null,holding=false,t0=0;
-function setPtt(){const off=busy||ended||!SID;$("ptt").setAttribute("aria-disabled",off);$("pttSub").textContent=holding?"Release to send":busy?"Standby…":"Hold to transmit"}
+function setPtt(){const off=busy||ended||timeUp||!SID;$("ptt").setAttribute("aria-disabled",off);$("pttSub").textContent=holding?"Release to send":busy?"Standby…":"Hold to transmit"}
 function wavBlob(f,sr){const n=f.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
   for(let i=0;i<n;i++){const s=Math.max(-1,Math.min(1,f[i]));v.setInt16(44+i*2,s<0?s*32768:s*32767,true)}return new Blob([b],{type:"audio/wav"})}
 async function toWav(blob){const x=new(window.AudioContext||window.webkitAudioContext)();const buf=await x.decodeAudioData(await blob.arrayBuffer());x.close();
   const oc=new OfflineAudioContext(1,Math.max(1,Math.ceil(buf.duration*16000)),16000),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();
   return wavBlob((await oc.startRendering()).getChannelData(0),16000)}
-async function pttDown(e){if(e)e.preventDefault();if(holding||busy||ended||!SID)return;
+async function pttDown(e){if(e)e.preventDefault();if(holding||busy||ended||timeUp||!SID)return;
   if(!navigator.mediaDevices||!window.MediaRecorder){$("txt").focus();hint("Your browser can’t record here. Type your call instead.");return}
   holding=true;stopAudio();ac();click();buzz();$("ptt").classList.add("on");$("rx").className="rx tx";setPtt();t0=Date.now();
   try{try{if(navigator.audioSession)navigator.audioSession.type="play-and-record"}catch(x){} // iPhone: the playback session blocks the mic

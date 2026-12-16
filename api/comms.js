@@ -3,12 +3,18 @@
 //   start { scenario, airport, callsign, plane, code }  -> new session (sid), opening brief and any first ATC call
 //   say   { sid, scenario, airport, callsign, plane, messages }  -> grades the student's last call, ATC replies
 //   end   { sid, ..., messages, tally }  -> short debrief of the whole session
-// Pro (or owner / comped / access code with questions) gets unlimited sessions; free accounts get 1 session a day.
+// Pro (or owner / comped / access code with questions) gets unlimited 20-minute sessions; free accounts get one 5-minute session a day.
+//   status {}  -> { signedIn, pro, freeLeft, freeMinutes, proMinutes, resetIn } for the setup screen
 // Each session lives 2 hours in Redis ("cms:<sid>") and also unlocks the mic (api/stt) and ATC voice for that session.
 const L = require("./_lib");
 const crypto = require("crypto");
 
 const MAX_TURNS = 80, FREE_PER_DAY = 1, PRO_PER_DAY = 40;
+// Session length: free sessions run 5 minutes, Pro sessions 20. A countdown shows on screen and the session
+// wraps up with a debrief when time runs out (30 seconds of grace for a call already in flight).
+const FREE_MIN = +process.env.COMMS_FREE_MINUTES || 5, PRO_MIN = +process.env.COMMS_PRO_MINUTES || 20;
+// Free sessions reset at midnight UTC; tell the app how long until then.
+const resetIn = () => { const d = new Date(); return Math.max(60, Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - d) / 1000)); };
 const one = (v, n) => String(v || "").replace(/[\r\n\[\]{}<>]/g, " ").slice(0, n).trim();
 
 const SCEN = {
@@ -121,6 +127,11 @@ module.exports = async (req, res) => {
   if (!process.env.ANTHROPIC_API_KEY) return res.status(501).json({ error: "Comms practice isn't set up yet." });
   const scenario = SCEN[b.scenario] ? b.scenario : "pattern";
   try {
+    if (a === "status") {
+      const who = await access(req, b), day = new Date().toISOString().slice(0, 10);
+      let used = 0; if (who.u || who.key) used = parseInt(await L.rd("GET", "cmd:" + (who.u ? who.u.id : who.key) + ":" + day).catch(() => 0), 10) || 0;
+      return res.json({ signedIn: !!who.u, pro: who.pro, freeLeft: who.pro ? null : Math.max(0, FREE_PER_DAY - used), freeMinutes: FREE_MIN, proMinutes: PRO_MIN, resetIn: resetIn() });
+    }
     if (a === "start") {
       const who = await access(req, b);
       if (!who.u && !who.pro) return res.status(401).json({ error: "signin", message: "Sign in to try comms practice." });
@@ -128,10 +139,11 @@ module.exports = async (req, res) => {
       const n = await L.rd("INCR", key); if (n === 1) await L.rd("EXPIRE", key, "90000");
       if (n > (who.pro ? PRO_PER_DAY : FREE_PER_DAY)) {
         await L.rd("DECR", key);
-        return res.status(402).json({ error: who.pro ? "limit" : "pro", message: who.pro ? "That's the daily limit for comms sessions. Try again tomorrow." : "That's your free comms session for today. Upgrade to Pro for unlimited comms practice." });
+        const h = Math.floor(resetIn() / 3600), m = Math.ceil((resetIn() % 3600) / 60);
+        return res.status(402).json({ error: who.pro ? "limit" : "pro", message: who.pro ? "That's the daily limit for comms sessions. Try again tomorrow." : "You've used today's free session. Your next one unlocks in " + (h ? h + "h " : "") + m + "m, or get Pro for unlimited " + PRO_MIN + "-minute sessions." });
       }
       const sid = crypto.randomBytes(12).toString("hex");
-      await L.rd("SET", "cms:" + sid, JSON.stringify({ u: who.u ? who.u.id : null, pro: who.pro }), "EX", "7200");
+      const lim = (who.pro ? PRO_MIN : FREE_MIN) * 60;
       const sys = system(scenario, b.airport, b.callsign, b.plane);
       const go = async () => parse(await ask(sys, [{ role: "user", content: "(Start the session now.)" }], 2000, true));
       let out;
@@ -142,6 +154,8 @@ module.exports = async (req, res) => {
         return res.status(502).json({ error: "retry", message: "Couldn't reach ATC. Try starting again." + (who.u && L.isAdmin(who.u) ? " (" + String(e.message).slice(0, 140) + ")" : "") });
       }
       out.grade = null;
+      // The clock starts once ATC is ready, so the loading time doesn't eat into the session.
+      await L.rd("SET", "cms:" + sid, JSON.stringify({ u: who.u ? who.u.id : null, pro: who.pro, t0: Date.now(), lim }), "EX", "7200");
       // The real ATIS frequency from the airport data, so the student can tune it and listen before calling.
       const fa = airportFacts(b.airport), am = fa.text.split("\n")[0].match(/ATIS ([0-9]{3}\.[0-9]{1,3})/);
       const atisFreq = out.atis && am ? am[1] : null;
@@ -149,7 +163,7 @@ module.exports = async (req, res) => {
       const NAMES = { atis: "ATIS", awos: "AWOS", asos: "ASOS", ground: "Ground", tower: "Tower", unicom: "UNICOM", ctaf: "CTAF", clearance: "Clearance Delivery", "clearance delivery": "Clearance Delivery", cd: "Clearance Delivery", approach: "Approach", departure: "Departure", center: "Center" };
       const fl = (fa.text.split("\n")[0].match(/Frequencies: ([^.]*(?:\.\d+[^.]*)*)\./) || [])[1] || "";
       const freqs = []; fl.split(",").forEach(x => { const m = x.trim().match(/^(.*?)\s+(\d{3}\.\d{1,3})$/); if (m) { const n = NAMES[m[1].toLowerCase()] || m[1]; if (!freqs.some(f => f.f === m[2] && f.name === n)) freqs.push({ name: n, f: m[2] }); } });
-      return res.json({ sid, pro: who.pro, ...out, freqs, atisFreq, atisVt: atisFreq ? L.proToken(out.atis.length) : null, vt: out.atc ? L.proToken(out.atc.length) : null });
+      return res.json({ sid, pro: who.pro, limitSec: lim, ...out, freqs, atisFreq, atisVt: atisFreq ? L.proToken(out.atis.length) : null, vt: out.atc ? L.proToken(out.atc.length) : null });
     }
     const sess = b.sid && await L.rd("GET", "cms:" + String(b.sid).replace(/[^a-f0-9]/g, "").slice(0, 32));
     if (!sess) return res.status(410).json({ error: "expired", message: "This session ended. Start a new one." });
@@ -167,6 +181,8 @@ module.exports = async (req, res) => {
     }
     if (a !== "say") return res.status(400).json({ error: "Unknown action" });
     if (!msgs.length || msgs[msgs.length - 1].role !== "user") return res.status(400).json({ error: "Nothing to send" });
+    { let sj0 = null; try { sj0 = JSON.parse(sess); } catch (e) {}
+      if (sj0 && sj0.t0 && sj0.lim && Date.now() - sj0.t0 > (sj0.lim + 30) * 1000) return res.status(410).json({ error: "time", message: "Time's up! Tap Debrief to see how you did." }); }
     const turns = await L.rd("INCR", "cmt:" + b.sid); if (turns === 1) await L.rd("EXPIRE", "cmt:" + b.sid, "7200");
     if (turns > MAX_TURNS) return res.status(429).json({ error: "turns", message: "That's the most calls for one session. End it for your debrief and start a new one." });
     // The conversation must start with a user turn: the opening ATC call (if any) follows a synthetic start line.
