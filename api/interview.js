@@ -12,13 +12,25 @@ const crypto = require("crypto");
 // Short, general background for each airline. Kept to stable facts on purpose; the AI is told not to state
 // pay, fleet counts, hiring minimums or the exact interview format as facts.
 const AIRLINES = {
-  skywest: { group: "regional", name: "SkyWest Airlines", about: "Based in St. George, Utah. Flies regional routes for several major airline partners (United, Delta, American and Alaska). Puts a lot of weight on its culture, professionalism and taking care of passengers." },
-  republic: { group: "regional", name: "Republic Airways", about: "Based in Indianapolis. Flies Embraer jets for American, Delta and United, and runs its own flight school, LIFT Academy. Puts weight on safety culture and teamwork." },
-  envoy: { group: "regional", name: "Envoy Air", about: "A wholly owned regional of American Airlines, based in the Dallas-Fort Worth area. Pilots have a path to American." },
-  psa: { group: "regional", name: "PSA Airlines", about: "A wholly owned regional of American Airlines, based in Dayton, Ohio. Flies CRJs. Pilots have a path to American." },
-  endeavor: { group: "regional", name: "Endeavor Air", about: "A wholly owned regional of Delta Air Lines, based in Minneapolis. Flies CRJs and has a pathway program to Delta." },
-  piedmont: { group: "regional", name: "Piedmont Airlines", about: "A wholly owned regional of American Airlines, based in Salisbury, Maryland. Flies the Embraer ERJ-145. Pilots have a path to American." }
+  skywest: { group: "regional", name: "SkyWest Airlines", about: "Headquartered in St. George, Utah. Flies under code-share agreements for United (United Express), Delta (Delta Connection), American (American Eagle) and Alaska, with E175s and CRJs. The largest regional fleet in the US. Puts a lot of weight on its culture, professionalism and taking care of passengers." },
+  republic: { group: "regional", name: "Republic Airways", about: "Headquartered in Carmel, Indiana. Flies an all Embraer E170/E175 fleet for American (American Eagle), Delta (Delta Connection) and United (United Express). Merged with Mesa Air Group in late 2025. Runs its own flight school, LIFT Academy. Puts weight on safety culture and teamwork." },
+  envoy: { group: "regional", name: "Envoy Air", about: "A wholly owned regional of American Airlines, headquartered in Irving, Texas, by DFW. Flies an all Embraer E170/E175 fleet as American Eagle. Pilots have a flow path to American." },
+  psa: { group: "regional", name: "PSA Airlines", about: "A wholly owned regional of American Airlines, headquartered in Charlotte, North Carolina (moved from Dayton, Ohio in January 2026). Flies CRJ700s and CRJ900s as American Eagle. Pilots have a flow path to American." },
+  endeavor: { group: "regional", name: "Endeavor Air", about: "A wholly owned regional of Delta Air Lines, headquartered in Minneapolis. Flies CRJ900s and CRJ700s as Delta Connection, and is the world's largest CRJ900 operator. Has a pathway program to Delta." },
+  piedmont: { group: "regional", name: "Piedmont Airlines", about: "A wholly owned regional of American Airlines, headquartered in Salisbury, Maryland. Flies the Embraer ERJ-145 as American Eagle, with E175s planned to start arriving in 2028. Pilots have a flow path to American." }
 };
+// Airline facts checked Dec 16, 2026 against each airline's own site, SEC filings and press releases. Recheck every few months.
+
+// Verified regulation facts the technical part is held to (checked Dec 16, 2026 against 14 CFR via eCFR, Cornell LII and FAA).
+// The AI may only state numbers from here as facts; anything else it must describe without a specific number or tell the candidate to verify.
+const TECH_REF = `- ATP (61.159): 1,500 hours total time, age 23. Restricted ATP (61.160): 750 hours for military pilots, 1,000 hours with an FAA-approved bachelor's degree with an aviation major, 1,250 hours with an approved associate's degree, minimum age 21. A restricted ATP can't act as PIC in Part 121.
+- Part 117 rest (117.25): at least 10 consecutive hours of rest before any FDP or reserve, with at least 8 uninterrupted hours of sleep opportunity, and it can't be reduced. At least 30 consecutive hours free from all duty in any 168 consecutive hours. 56 hours of rest on return home after crossing more than 60 degrees of longitude and being away more than 168 hours.
+- Part 117 unaugmented flight time (117.11, Table A): 9 hours if the report time is 0500 to 1959, 8 hours if it's 2000 to 0459 (acclimated time). Max FDP depends on report time and number of segments (Table B), roughly 9 to 14 hours.
+- Part 117 cumulative (117.23): flight time 100 hours in any 672 consecutive hours and 1,000 hours in any 365 consecutive calendar days; FDP 60 hours in any 168 consecutive hours and 190 hours in any 672 consecutive hours.
+- Part 121 domestic destination alternate (121.619): an alternate is required unless, for at least 1 hour before to 1 hour after the ETA, the weather is forecast to be at least a 2,000 foot ceiling and 3 miles visibility. The alternate's own minimums come from the operator's ops specs.
+- Part 91 alternate rule (91.169), for comparison: the 1-2-3 rule, 1 hour before to 1 hour after ETA, 2,000 foot ceiling and 3 miles visibility. Standard alternate minimums: precision approach 600 and 2, nonprecision 800 and 2.
+- Alcohol (91.17): no flying within 8 hours of drinking, or at 0.04 or more blood alcohol, or while under the influence. Airlines can set stricter company policies, so the candidate should know their airline's. Part 120 drug and alcohol testing also applies at airlines.
+- Sterile flight deck (121.542): no nonessential duties or conversation during critical phases of flight, which means taxi, takeoff, landing and all flight below 10,000 feet except cruise.`;
 const MODES = { sample: { answers: 5, plan: "This is a SHORT FREE SAMPLE: ask only 3 HR questions (start with tell me about yourself, then 2 behavioral questions), with at most one follow-up in total, then close the interview politely." },
   full: { answers: 22, plan: "This is a FULL INTERVIEW in two parts. Part 1, HR and behavioral (about 6 questions): tell me about yourself, why this airline, and several tell me about a time questions (a conflict with a coworker or captain, a mistake you made, a time you spoke up about safety, a time you went above and beyond for a customer, a time you led a team or handled pressure). Part 2, technical (about 7 questions) at the level a regional expects from a 1,500 hour pilot: Part 117 rest and duty basics, ATP and Part 121 regs, instrument procedures (approach minimums, alternates, holding, lost comms), weather (icing, thunderstorms, reading a METAR or TAF out loud), high altitude and swept wing aerodynamics, basic jet systems, and one or two judgment scenarios (like a captain who wants to push weather or a duty limit). Tell the candidate when you switch from part 1 to part 2. Then close the interview." } };
 const one = (v, n) => String(v || "").replace(/[\r\n\[\]{}<>]/g, " ").slice(0, n).trim();
@@ -31,6 +43,10 @@ About ${A.name}: ${A.about}
 Never state pay, fleet counts, bases, hiring minimums, bonuses or the exact current interview format as facts. Those change and this is a practice tool.
 Candidate's first name: ${one(name, 30) || "unknown (don't use a name)"}.
 ${M.plan}
+
+Facts you may state as facts in the technical part (verified against current regulations). Ask about these freely and judge answers against them exactly:
+${TECH_REF}
+For any other technical topic (aerodynamics, weather, systems, instrument procedures), ask conceptual questions whose answers are well established (for example why a swept wing has a higher stall speed at altitude, what causes clear ice, what Mach tuck is). Don't quiz the candidate on specific numbers that aren't in the list above, because they may depend on the airline's aircraft or ops specs. If they say "it depends on the company's ops specs or aircraft", that's a good answer. Never correct a candidate with a number you aren't sure of.
 
 How you run it:
 - One question per turn. Sound like a real, professional interviewer: friendly but businesslike.
@@ -135,7 +151,11 @@ module.exports = async (req, res) => {
     if (a === "end") {
       const log = msgs.map(m => (m.role === "assistant" ? "Interviewer: " : "Candidate: ") + m.content).join("\n").slice(-14000);
       if (!msgs.some(m => m.role === "user")) { await L.rd("DEL", "ivs:" + cleanSid(b.sid)).catch(() => {}); return res.json({ empty: true }); }
-      const d = await ask(`You are a senior pilot recruiter at ${AIRLINES[S.airline].name} debriefing a candidate after a mock interview. Be honest, specific and encouraging, the way a good interview coach is. Use the private scores as a guide. Write in plain words for the candidate (you), no markdown. Always answer by calling the debrief tool.`,
+      const d = await ask(`You are a senior pilot recruiter at ${AIRLINES[S.airline].name} debriefing a candidate after a mock interview. Be honest, specific and encouraging, the way a good interview coach is. Use the private scores as a guide. Write in plain words for the candidate (you), no markdown.
+Accuracy matters more than anything: people will study from this. In a stronger technical answer, only use numbers from the verified list below and name the regulation (like "117.25"). For anything not on the list, explain the concept without inventing numbers, and say to confirm it in the current FAR/AIM or the airline's manuals. Never tell the candidate a correct answer was wrong. If you aren't sure whether an answer was right, say what to double check instead of grading it wrong.
+Verified facts:
+${TECH_REF}
+Always answer by calling the debrief tool.`,
         [{ role: "user", content: "Private answer scores, in order (1 to 5): " + (S.scores.map(s => s.score + (s.note ? " (" + s.note + ")" : "")).join("; ") || "none") + "\nTranscript:\n" + log }], 2000, DEBRIEF);
       await L.rd("DEL", "ivs:" + cleanSid(b.sid)).catch(() => {});
       const arr = (x, n) => (Array.isArray(x) ? x : []).slice(0, n);

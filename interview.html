@@ -253,6 +253,10 @@ function debrief(j){document.querySelector(".dock").hidden=true;const d=el("div"
     if(j.fixes&&j.fixes.length){d.appendChild(el("h4",null,"Answers to work on"));j.fixes.forEach(f=>{const x=el("div","fix");const q=el("b",null,f.question);x.appendChild(q);
       x.appendChild(el("div",null,f.issue));const bt=el("div");bt.appendChild(el("i",null,"Stronger answer: "));bt.append(f.better);x.appendChild(bt);d.appendChild(x)})}
     list("Study plan before the real one",j.plan,true)}
+  const note=el("p","note","Regulation numbers here are checked against the current FARs. Always confirm with the current FAR/AIM and your airline’s manuals before the real thing. ");
+  const rp=el("a",null,"Something look wrong? Report it");rp.href="#";rp.onclick=async e=>{e.preventDefault();const m=prompt("What looked wrong? (the question and what you think the right answer is)");if(!m)return;
+    try{const r=await post("/api/bug",{message:"[Interview prep] "+m,context:{page:"interview",airline:AIRLINE,debrief:j,transcript:LOG.slice(-30)}});rp.textContent=r.ok?"Thanks, report sent.":"Couldn’t send. Try again."}catch(x){rp.textContent="Couldn’t send. Try again."}};
+  note.appendChild(rp);d.appendChild(note);
   const again=el("button","btn","Back to interview prep");again.style.marginTop="14px";again.onclick=()=>{$("sess").classList.remove("on");$("setup").classList.remove("off");SID=null;scrollTo(0,0);load()};
   d.appendChild(again);$("log").appendChild(d);d.scrollIntoView({behavior:"smooth"})}
 
