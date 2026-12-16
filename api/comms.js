@@ -108,6 +108,33 @@ const ask = async (sys, msgs, maxTokens, tool) => {
   if (data.stop_reason !== "end_turn") throw new Error("incomplete:" + data.stop_reason);
   return (data.content || []).filter(b => b.type === "text").map(b => b.text).join("").trim();
 };
+// Same request as ask() (same model, prompt and tool), but streamed: as soon as ATC's line is fully written,
+// onAtc gets it so the voice can start while the grading is still being written. Returns the full tool input.
+async function askStream(sys, msgs, maxTokens, onAtc) {
+  const body = { model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5", max_tokens: maxTokens, stream: true, system: [{ type: "text", text: sys, cache_control: { type: "ephemeral" } }], messages: msgs, tools: [RADIO], tool_choice: { type: "auto" } };
+  const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" }, body: JSON.stringify(body) });
+  if (!r.ok || !r.body) { let m = "AI error " + r.status; try { const j = await r.json(); m = (j.error && j.error.message) || m; } catch (e) {} throw new Error(m); }
+  const dec = new TextDecoder(); let buf = "", json = "", text = "", sent = false, stop = null;
+  const field = (k) => { const m = json.match(new RegExp('"' + k + '"\\s*:\\s*("(?:[^"\\\\]|\\\\.)*")')); if (!m) return null; try { return JSON.parse(m[1]); } catch (e) { return null; } };
+  for await (const chunk of r.body) {
+    buf += dec.decode(chunk, { stream: true });
+    let i; while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith("data:")) continue;
+      let e; try { e = JSON.parse(line.slice(5)); } catch (x) { continue; }
+      if (e.type === "content_block_delta" && e.delta) {
+        if (e.delta.type === "input_json_delta") json += e.delta.partial_json || "";
+        else if (e.delta.type === "text_delta") text += e.delta.text || "";
+        if (!sent && onAtc) { const atc = field("atc"); if (atc != null) { sent = true; onAtc({ atc, station: field("station") || "" }); } }
+      } else if (e.type === "message_delta" && e.delta) stop = e.delta.stop_reason;
+      else if (e.type === "error") throw new Error((e.error && e.error.message) || "AI stream error");
+    }
+  }
+  if (json) return JSON.parse(json);
+  const m = text.match(/\{[\s\S]*\}/); if (m) return JSON.parse(m[0].replace(/[\u0000-\u001f]+/g, " "));
+  throw new Error("no tool call: " + stop);
+}
 const parse = t => {
   const j = typeof t === "object" && t ? t : JSON.parse(String(t).match(/\{[\s\S]*\}/)[0]);
   const g = ["good", "ok", "fix"].includes(j.grade) ? j.grade : null;
@@ -184,29 +211,52 @@ module.exports = async (req, res) => {
       return res.json({ debrief: text.replace(/[*#]/g, "").trim() });
     }
     if (a !== "say") return res.status(400).json({ error: "Unknown action" });
-    if (!msgs.length || msgs[msgs.length - 1].role !== "user") return res.status(400).json({ error: "Nothing to send" });
-    { let sj0 = null; try { sj0 = JSON.parse(sess); } catch (e) {}
-      if (sj0 && sj0.t0 && sj0.lim && Date.now() - sj0.t0 > (sj0.lim + 30) * 1000) return res.status(410).json({ error: "time", message: "Time's up! Tap Debrief to see how you did." }); }
-    // Keep the session alive as long as the student keeps talking (2 hours after their last call).
-    const turns = await L.rd("INCR", "cmt:" + b.sid); await L.rd("EXPIRE", "cmt:" + b.sid, "7200"); await L.rd("EXPIRE", "cms:" + cleanSid, "7200").catch(() => {});
-    let sjp = null; try { sjp = JSON.parse(sess); } catch (e) {}
-    if (turns > (sjp && sjp.pro ? PRO_TURNS : MAX_TURNS)) return res.status(429).json({ error: "turns", message: "That's the most calls for one session. End it for your debrief and start a new one." });
+    let sj = null; try { sj = JSON.parse(sess); } catch (e) {}
+    if (sj && sj.t0 && sj.lim && Date.now() - sj.t0 > (sj.lim + 30) * 1000) return res.status(410).json({ error: "time", message: "Time's up! Tap Debrief to see how you did." });
+    // Turn count and keeping the session alive (2 hours after the last call) run at the same time, not one by one.
+    const [turns] = await Promise.all([L.rd("INCR", "cmt:" + cleanSid), L.rd("EXPIRE", "cmt:" + cleanSid, "7200").catch(() => {}), L.rd("EXPIRE", "cms:" + cleanSid, "7200").catch(() => {})]);
+    if (turns > (sj && sj.pro ? PRO_TURNS : MAX_TURNS)) return res.status(429).json({ error: "turns", message: "That's the most calls for one session. End it for your debrief and start a new one." });
+    // The answer streams back as lines of JSON: "heard" (what the student said, when they sent audio), "atc" (ATC's
+    // line, as soon as it's written, so the voice can start), then "done" (the grade and everything else).
+    res.setHeader("content-type", "application/x-ndjson; charset=utf-8"); res.setHeader("cache-control", "no-store");
+    const send = o => res.write(JSON.stringify(o) + "\n");
+    // Voice: transcribe here instead of in a separate request, saving a round trip.
+    if (b.audio) {
+      if (String(b.audio).length > 4400000) { send({ t: "error", message: "That call was too long. Try a shorter one." }); return res.end(); }
+      let heard = "";
+      try { heard = (await require("./stt").transcribe(b.audio, b.mime)).trim(); }
+      catch (e) { console.error("comms stt:", e.message); send({ t: "error", message: "Couldn't hear that. Try again or type it." }); return res.end(); }
+      if (!heard) { send({ t: "error", message: "Didn't catch that. Try again." }); return res.end(); }
+      send({ t: "heard", text: heard });
+      msgs.push({ role: "user", content: (/^\d{3}\.\d{1,3}$/.test(String(b.freq || "")) ? "(Transmitting on " + b.freq + ") " : "") + heard.slice(0, 900) });
+    }
+    if (!msgs.length || msgs[msgs.length - 1].role !== "user") { send({ t: "error", message: "Nothing to send." }); return res.end(); }
     // The conversation must start with a user turn: the opening ATC call (if any) follows a synthetic start line.
     const conv = [{ role: "user", content: "(Start the session now.)" }, ...msgs];
     const fixed = []; for (const m of conv) { if (fixed.length && fixed[fixed.length - 1].role === m.role) fixed[fixed.length - 1].content += "\n" + m.content; else fixed.push({ ...m }); }
     const sys = system(scenario, b.airport, b.callsign, b.plane);
-    let out; try { out = parse(await ask(sys, fixed, 1500, true)); } catch (e) { console.error("comms say retry:", e.message); out = parse(await ask(sys, fixed, 1500, true)); }
+    let early = false;
+    const onAtc = o => { const atc = String(o.atc || "").slice(0, 900).trim(); if (!atc) return; early = true; send({ t: "atc", atc, station: String(o.station || "").slice(0, 80), vt: L.proToken(atc.length) }); };
+    let out;
+    try { out = parse(await askStream(sys, fixed, 1500, onAtc)); }
+    catch (e) {
+      console.error("comms say retry:", e.message);
+      if (early) { send({ t: "error", message: "ATC's reply got cut off. Try that call again." }); return res.end(); }
+      try { out = parse(await askStream(sys, fixed, 1500, onAtc)); }
+      catch (e2) { console.error("comms say failed:", e2.message); send({ t: "error", message: "ATC didn't answer. Try that call again." }); return res.end(); }
+    }
     out.brief = ""; out.atis = "";
-    // Save the graded call so it counts toward the student's rank (Airport operations) and Comms stats.
-    let sj = null; try { sj = JSON.parse(sess); } catch (e) {}
+    send({ t: "done", ...out, vt: out.atc ? L.proToken(out.atc.length) : null });
+    // Save the graded call (rank: Airport operations, and Comms stats) after the reply is already on its way.
     if (out.grade && sj && sj.u) {
       const last = msgs[msgs.length - 1].content.replace(/^\(Transmitting on [^)]*\) /, "");
       await L.sb("answers", { method: "POST", body: { user_id: sj.u, cert: "comms", area: "airport", result: out.grade === "good" ? "correct" : out.grade === "ok" ? "partial" : "wrong",
         question: (SCEN[scenario].title + ": " + (out.station || "ATC")).slice(0, 200), answer: last.slice(0, 900) } }).catch(e => console.error("comms save failed:", e.message));
     }
-    res.json({ ...out, vt: out.atc ? L.proToken(out.atc.length) : null });
+    return res.end();
   } catch (e) {
     console.error("comms failed:", e.message);
+    if (res.headersSent) { try { res.write(JSON.stringify({ t: "error", message: "ATC didn't answer. Try that call again." }) + "\n"); } catch (x) {} return res.end(); }
     res.status(502).json({ error: "retry", message: "ATC didn't answer. Try that call again." });
   }
 };

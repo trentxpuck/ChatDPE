@@ -316,14 +316,16 @@ async function sayAtc(text,vt){
 // ---------- Transcript ----------
 function add(cls,label,text){const d=document.createElement("div");d.className="m "+cls;if(label){const s=document.createElement("small");s.textContent=label;d.appendChild(s)}
   d.appendChild(document.createTextNode(text));$("log").appendChild(d);d.scrollIntoView({behavior:"smooth",block:"end"});return d}
-function gradeCard(o){if(!o.grade)return;TALLY[o.grade]++;const d=document.createElement("div");d.className="gr "+o.grade;
+function gradeCard(o,before){if(!o.grade)return;TALLY[o.grade]++;const d=document.createElement("div");d.className="gr "+o.grade;
   const t=document.createElement("span");t.className="t";t.textContent={good:"✓ Good call",ok:"~ Okay",fix:"✗ Fix this"}[o.grade];d.appendChild(t);
   d.appendChild(document.createTextNode(o.feedback||""));
   if(o.better&&o.grade!=="good"){const b=document.createElement("span");b.className="bt";const i=document.createElement("i");i.textContent="Better: ";b.appendChild(i);b.appendChild(document.createTextNode(o.better));d.appendChild(b)}
-  $("log").appendChild(d)}
+  if(before)$("log").insertBefore(d,before);else $("log").appendChild(d)}
 function hint(t){$("hint").textContent=$("showHint").checked?(t||""):""}
 let lastHint="";$("showHint").onchange=()=>hint(lastHint);$("voice").onchange=()=>{if(!$("voice").checked){atisStop();atisCheck()}};
-function handle(o,first){
+const stLabel=st=>String(st||"ATC").replace(/\s*\d{3}(\.\d+)?\s*$/,"");
+// pre = ATC's bubble when its line already arrived early (and is already being spoken): the grade goes in above it.
+function handle(o,first,pre){
   // First reply: the radio starts tuned to the first frequency the scenario needs, with standby left for the student to set.
   if(first){ATIS=null;atisBuf=null;atisLoading=null;atisStop();$("atisBox").hidden=true;
     const k=toK(o.freq),ak=toK(o.atisFreq);if(o.atis&&ak)ATIS={k:ak,text:o.atis,vt:o.atisVt};
@@ -333,12 +335,12 @@ function handle(o,first){
     showCom();if(ATIS)atisLoad()}
   addHeard(o.station);
   if(o.brief){$("brief").hidden=false;$("brief").textContent="";const b=document.createElement("b");b.textContent="Scenario: ";$("brief").append(b,o.brief)}
-  gradeCard(o);
-  if(o.atc){add("atc",String(o.station||"ATC").replace(/\s*\d{3}(\.\d+)?\s*$/,""),o.atc);lastAtc=o}
+  gradeCard(o,pre);
+  if(o.atc){if(!pre)add("atc",stLabel(o.station),o.atc);lastAtc=o}
   LOG.push({role:"atc",content:JSON.stringify({station:o.station,atc:o.atc,brief:o.brief||undefined})});
   lastHint=o.next||"";hint(lastHint);done=!!o.done;
   if(done){add("sys","","Scenario complete. Tap End for your debrief.");$("end").textContent="Debrief"}
-  sayAtc(o.atc,o.vt)}
+  if(!pre)sayAtc(o.atc,o.vt)}
 
 // ---------- Start / transmit / end ----------
 $("go").onclick=async()=>{if(busy)return;ac();const b=base();
@@ -357,12 +359,27 @@ $("go").onclick=async()=>{if(busy)return;ac();const b=base();
     handle(j,true);timerStart(j.limitSec,j.showTimer);setPtt();ldDone()}
   catch(e){ldDone(true);$("setupMsg").className="note err";$("setupMsg").textContent="Couldn’t start. Check your connection and try again."}
   finally{busy=false;$("go").disabled=false}};
-async function transmit(text){text=String(text||"").trim();if(!text||busy||!SID||ended||timeUp)return;
-  stopAudio();busy=true;setPtt();add("me",($("callsign").value.trim()||"You")+" · "+fmt(ACT),text);LOG.push({role:"me",content:text,freq:fmt(ACT)});
-  const wait=add("sys","","…");
-  try{const r=await post("/api/comms",{action:"say",sid:SID,messages:LOG,...base()}),j=await r.json().catch(()=>({message:"ATC timed out (error "+r.status+"). Try that call again."}));wait.remove();
-    if(!r.ok){LOG.pop();if(j.error==="time"){timesUp();return}add("sys","",j.message||"No answer. Try that call again.");return}handle(j)}
-  catch(e){wait.remove();LOG.pop();add("sys","","Lost the connection. Try that call again.")}
+// Sends a typed call (text) or a spoken one (audio, transcribed on the server in the same request). The reply streams
+// back: what was heard, then ATC's line as soon as it's written (so the voice starts right away), then the grade.
+async function transmit(text,audio){text=String(text||"").trim();if((!text&&!audio)||busy||!SID||ended||timeUp)return;
+  stopAudio();busy=true;setPtt();const freq=fmt(ACT),who=($("callsign").value.trim()||"You")+" · "+freq;let pushed=false,pre=null,preO=null;
+  if(text){add("me",who,text);LOG.push({role:"me",content:text,freq});pushed=true}
+  let wait=add("sys","",audio?"Copying…":"…");
+  const clear=()=>{if(wait){wait.remove();wait=null}};
+  const fail=m=>{clear();if(pushed&&!pre)LOG.pop();if(pre&&preO)LOG.push({role:"atc",content:JSON.stringify({station:preO.station,atc:preO.atc})});add("sys","",m)};
+  try{const body={action:"say",sid:SID,messages:LOG,...base()};if(audio){body.audio=audio.b64;body.mime=audio.mime;body.freq=freq}
+    const r=await post("/api/comms",body);
+    if(!r.ok||!/ndjson/.test(r.headers.get("content-type")||"")||!r.body){const j=await r.json().catch(()=>({message:"ATC timed out (error "+r.status+"). Try that call again."}));
+      if(j.error==="time"){clear();if(pushed)LOG.pop();timesUp();return}fail(j.message||"No answer. Try that call again.");return}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf="",fin=false;
+    const ev=o=>{if(o.t==="heard"){clear();add("me",who,o.text);LOG.push({role:"me",content:o.text,freq});pushed=true;wait=add("sys","","…")}
+      else if(o.t==="atc"){clear();preO=o;pre=add("atc",stLabel(o.station),o.atc);sayAtc(o.atc,o.vt)}
+      else if(o.t==="done"){fin=true;clear();handle(o,false,pre)}
+      else if(o.t==="error"){fin=true;fail(o.message||"No answer. Try that call again.")}};
+    for(;;){const{done:dn,value}=await rd.read();if(dn)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(line){let o=null;try{o=JSON.parse(line)}catch(e){}if(o)ev(o)}}}
+    if(!fin)fail("Lost the connection. Try that call again.")}
+  catch(e){fail("Lost the connection. Try that call again.")}
   finally{busy=false;setPtt()}}
 $("send").onclick=()=>{const t=$("txt").value;$("txt").value="";transmit(t)};
 $("txt").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("send").click()}};
@@ -404,10 +421,7 @@ async function sendRec(){stream&&stream.getTracks().forEach(t=>t.stop());try{if(
   const raw=new Blob(chunks,{type:mr.mimeType||"audio/webm"});if(Date.now()-t0<450||raw.size<1500){hint("Too short. Hold the button the whole time you talk.");return}
   busy=true;setPtt();hint("Copying…");let blob=raw;try{blob=await toWav(raw)}catch(e){}
   const b64=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result.split(",")[1]);f.readAsDataURL(blob)});
-  try{const r=await post("/api/stt",{audio:b64,mime:blob.type,cms:SID,code:CODE}),j=await r.json();busy=false;
-    if(!r.ok)throw new Error(j.error||"Couldn’t hear that");const t=(j.text||"").trim();hint(lastHint);
-    if(t)transmit(t);else hint("Didn’t catch that. Try again.")}
-  catch(e){busy=false;setPtt();hint(e.message+". Try again or type it.")}}
+  busy=false;hint(lastHint);transmit("",{b64,mime:blob.type})}
 const P=$("ptt");P.addEventListener("pointerdown",pttDown);["pointerup","pointercancel","pointerleave"].forEach(ev=>P.addEventListener(ev,pttUp));
 P.addEventListener("contextmenu",e=>e.preventDefault());
 P.addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!e.repeat)pttDown(e)});P.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")pttUp(e)});
