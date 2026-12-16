@@ -262,10 +262,12 @@ const dur=sec=>{const h=Math.floor(sec/3600),m=Math.max(1,Math.ceil((sec%3600)/6
 async function loadPlan(){await READY;try{const r=await post("/api/comms",{action:"status",code:CODE});PLAN=await r.json();drawPlan()}catch(e){}}
 function drawPlan(){const p=$("plan"),j=PLAN;if(!j)return;p.hidden=false;p.className="plan";p.textContent="";
   const ic=document.createElement("span");ic.className="ic";const t=document.createElement("span"),b=document.createElement("b"),sm=document.createElement("small");t.append(b,sm);p.append(ic,t);
-  if(j.pro){ic.textContent="⏱";b.textContent="Pro: unlimited comms practice";sm.textContent="No time limit. Practice as long as you want and end any time for your debrief.";return}
-  if(!j.signedIn){ic.textContent="🎧";b.textContent="1 free "+j.freeMinutes+"-minute session every day";sm.append("Sign in to start. ");const a=document.createElement("a");a.href="/";a.textContent="Sign in";sm.appendChild(a);return}
+  if(j.pro&&j.owner){ic.textContent="⏱";b.textContent="Owner account: no limits";sm.textContent="Unlimited sessions, no time limit.";return}
+  if(j.pro&&j.proLeft>0){ic.textContent="✅";b.textContent=j.proLeft+" of "+j.proPerDay+" Pro sessions left today";sm.textContent="Each session runs up to "+j.proMinutes+" minutes, then you get your debrief. Sessions reset every day.";return}
+  if(j.pro){p.classList.add("used");ic.textContent="⏳";b.textContent="More sessions in "+dur(j.resetIn);sm.textContent="You’ve used all "+j.proPerDay+" of today’s Pro sessions. They reset every day.";return}
+  if(!j.signedIn&&!j.pro){ic.textContent="🎧";b.textContent="1 free "+j.freeMinutes+"-minute session every day";sm.append("Sign in to start. ");const a=document.createElement("a");a.href="/";a.textContent="Sign in";sm.appendChild(a);return}
   if(j.freeLeft>0){ic.textContent="✅";b.textContent="Today’s free session is ready";sm.textContent="You get "+j.freeMinutes+" minutes on the radio, then a debrief. A new free session unlocks every day.";return}
-  p.classList.add("used");ic.textContent="⏳";b.textContent="Next free session in "+dur(j.resetIn);sm.append("You’ve used today’s "+j.freeMinutes+"-minute session. ");const a=document.createElement("a");a.href="/";a.textContent="Get Pro";sm.append(a," for unlimited sessions with no time limit.")}
+  p.classList.add("used");ic.textContent="⏳";b.textContent="Next free session in "+dur(j.resetIn);sm.append("You’ve used today’s "+j.freeMinutes+"-minute session. ");const a=document.createElement("a");a.href="/";a.textContent="Get Pro";sm.append(a," for "+j.proPerDay+" sessions a day, "+j.proMinutes+" minutes each.")}
 loadPlan();
 
 // ---------- Session timer ----------
@@ -373,7 +375,7 @@ $("end").onclick=async()=>{if(!SID||busy)return;if(!done&&!ended&&!timeUp&&!conf
     const t=document.createElement("div");t.className="tally";[["good","✓"],["ok","~"],["fix","✗"]].forEach(([k,s])=>{const x=document.createElement("span");x.textContent=s+" "+TALLY[k];t.appendChild(x)});
     const p=document.createElement("p");p.className="deb";p.textContent=j.debrief||"Session ended.";
     const again=document.createElement("button");again.className="btn";again.textContent="New session";again.onclick=()=>{loadPlan();$("tmrRow").hidden=true;atisStop();ATIS=null;$("sess").classList.remove("on");$("setup").classList.remove("off");$("brief").hidden=true;$("end").textContent="End";SID=null;scrollTo(0,0)};
-    if(PLAN&&!PLAN.pro){const u=document.createElement("p");u.className="note";u.append("That was today’s free session. A new one unlocks every day, or ");const a=document.createElement("a");a.href="/";a.textContent="get Pro";u.append(a," for unlimited sessions with no time limit.");d.append(h,t,p,u,again)}else
+    if(PLAN&&!PLAN.pro){const u=document.createElement("p");u.className="note";u.append("That was today’s free session. A new one unlocks every day, or ");const a=document.createElement("a");a.href="/";a.textContent="get Pro";u.append(a," for "+PLAN.proPerDay+" sessions a day, "+PLAN.proMinutes+" minutes each.");d.append(h,t,p,u,again)}else
     d.append(h,t,p,again);$("log").appendChild(d);ldDone();d.scrollIntoView({behavior:"smooth"})}
   catch(e){ldDone(true);w.textContent="Couldn’t load the debrief."}
   finally{busy=false;hint("")}};

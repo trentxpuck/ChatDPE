@@ -3,18 +3,17 @@
 //   start { scenario, airport, callsign, plane, code }  -> new session (sid), opening brief and any first ATC call
 //   say   { sid, scenario, airport, callsign, plane, messages }  -> grades the student's last call, ATC replies
 //   end   { sid, ..., messages, tally }  -> short debrief of the whole session
-// Pro (or owner / comped / access code with questions) gets unlimited sessions with no time limit; free accounts get one 5-minute session a day.
+// Pro (or owner / comped / access code with questions) gets 3 sessions a day, 20 minutes each; free accounts get one 5-minute session a day.
 //   status {}  -> { signedIn, pro, freeLeft, freeMinutes, proMinutes, resetIn } for the setup screen
 // Each session lives 2 hours in Redis ("cms:<sid>") and also unlocks the mic (api/stt) and ATC voice for that session.
 const L = require("./_lib");
 const crypto = require("crypto");
 
-// Pro has no session time limit and no visible caps. PRO_PER_DAY and PRO_TURNS are only an abuse backstop
-// (a bot or a shared account) that a real student won't hit.
-const MAX_TURNS = 80, PRO_TURNS = 600, FREE_PER_DAY = 1, PRO_PER_DAY = 40;
-// Session length: free sessions run 5 minutes with a countdown, Pro sessions have no time limit. and the session
+// Free: 1 session a day, 5 minutes each. Pro: 3 sessions a day, 20 minutes each. The owner's account has no limits (testing).
+const MAX_TURNS = 80, PRO_TURNS = 250, FREE_PER_DAY = +process.env.COMMS_FREE_PER_DAY || 1, PRO_PER_DAY = +process.env.COMMS_PRO_PER_DAY || 3;
+// Session length: free sessions run 5 minutes with a countdown; Pro sessions run 20 with a 1-minute heads-up instead. and the session
 // wraps up with a debrief when time runs out (30 seconds of grace for a call already in flight).
-const FREE_MIN = +process.env.COMMS_FREE_MINUTES || 5, PRO_MIN = +process.env.COMMS_PRO_MINUTES || 10;
+const FREE_MIN = +process.env.COMMS_FREE_MINUTES || 5, PRO_MIN = +process.env.COMMS_PRO_MINUTES || 20;
 // Free sessions reset at midnight UTC; tell the app how long until then.
 const resetIn = () => { const d = new Date(); return Math.max(60, Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - d) / 1000)); };
 const one = (v, n) => String(v || "").replace(/[\r\n\[\]{}<>]/g, " ").slice(0, n).trim();
@@ -132,20 +131,22 @@ module.exports = async (req, res) => {
     if (a === "status") {
       const who = await access(req, b), day = new Date().toISOString().slice(0, 10);
       let used = 0; if (who.u || who.key) used = parseInt(await L.rd("GET", "cmd:" + (who.u ? who.u.id : who.key) + ":" + day).catch(() => 0), 10) || 0;
-      return res.json({ signedIn: !!who.u, pro: who.pro, freeLeft: who.pro ? null : Math.max(0, FREE_PER_DAY - used), freeMinutes: FREE_MIN, proMinutes: PRO_MIN, resetIn: resetIn() });
+      const owner = !!(who.u && L.isAdmin(who.u));
+      return res.json({ signedIn: !!who.u, pro: who.pro, owner, freeLeft: who.pro ? null : Math.max(0, FREE_PER_DAY - used), proLeft: who.pro && !owner ? Math.max(0, PRO_PER_DAY - used) : null,
+        freePerDay: FREE_PER_DAY, proPerDay: PRO_PER_DAY, freeMinutes: FREE_MIN, proMinutes: PRO_MIN, resetIn: resetIn() });
     }
     if (a === "start") {
       const who = await access(req, b);
       if (!who.u && !who.pro) return res.status(401).json({ error: "signin", message: "Sign in to try comms practice." });
       const day = new Date().toISOString().slice(0, 10), key = "cmd:" + (who.u ? who.u.id : who.key) + ":" + day;
       const n = await L.rd("INCR", key); if (n === 1) await L.rd("EXPIRE", key, "90000");
-      if (n > (who.pro ? PRO_PER_DAY : FREE_PER_DAY)) {
+      if (!(who.u && L.isAdmin(who.u)) && n > (who.pro ? PRO_PER_DAY : FREE_PER_DAY)) {
         await L.rd("DECR", key);
         const h = Math.floor(resetIn() / 3600), m = Math.ceil((resetIn() % 3600) / 60);
-        return res.status(402).json({ error: who.pro ? "limit" : "pro", message: who.pro ? "That's the daily limit for comms sessions. Try again tomorrow." : "You've used today's free session. Your next one unlocks in " + (h ? h + "h " : "") + m + "m, or get Pro for unlimited comms practice with no time limit." });
+        return res.status(402).json({ error: who.pro ? "limit" : "pro", message: who.pro ? "You've used all " + PRO_PER_DAY + " of today's Pro sessions. More unlock in " + (h ? h + "h " : "") + m + "m." : "You've used today's free session. Your next one unlocks in " + (h ? h + "h " : "") + m + "m, or get Pro for " + PRO_PER_DAY + " sessions a day, " + PRO_MIN + " minutes each." });
       }
       const sid = crypto.randomBytes(12).toString("hex");
-      const lim = who.pro ? 0 : FREE_MIN * 60; // 0 = no time limit (Pro)
+      const lim = who.u && L.isAdmin(who.u) ? 0 : (who.pro ? PRO_MIN : FREE_MIN) * 60; // 0 = no time limit (owner)
       const sys = system(scenario, b.airport, b.callsign, b.plane);
       const go = async () => parse(await ask(sys, [{ role: "user", content: "(Start the session now.)" }], 2000, true));
       let out;
