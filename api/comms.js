@@ -41,7 +41,10 @@ function airportFacts(airport) {
   } catch (e) { return { id: null, text: "" }; }
 }
 
-function system(sc, airport, callsign, plane) {
+// The ATIS letter in a broadcast like "Centennial information Kilo, ..."
+const atisLetter = t => { const m = String(t || "").match(/information\s+([A-Z][a-z]+)/); return m ? m[1] : null; };
+// atis = the broadcast given at the start of this session (kept in the session), so every later call is graded against it.
+function system(sc, airport, callsign, plane, atis) {
   const s = SCEN[sc] || SCEN.pattern, f = airportFacts(airport);
   return `You are a team of US air traffic controllers (ATIS, clearance delivery, ground, tower, approach/departure and center) running a radio communications practice session for a student pilot. You also grade each of the student's radio calls like a sharp, encouraging CFI.
 
@@ -50,6 +53,12 @@ Student's aircraft and callsign: ${one(plane, 40) || "Cessna 172"}, callsign "${
 Scenario: ${s.title}. ${s.plan}
 ${f.text ? "\nVerified airport data (FAA airspace data and airport records). This is ground truth: use these exact runways, tower/ground/ATIS frequencies and airspace classes, and never contradict them.\n" + f.text + "\n" : "\nNo verified data for this airport: use realistic runways and frequencies.\n"}
 ATIS: on your first reply only, write the airport's current ATIS broadcast in the atis field, the way it's recorded: "${f.id ? f.id.replace(/^K/, "") : "The airport"} information <letter>, <time> Zulu. Wind, visibility, sky condition, temperature, dewpoint, altimeter, runway in use, remarks and NOTAMs (pick 1 realistic one), advise on initial contact you have information <letter>." Spell everything out the way it's spoken (Centennial information Kilo, one seven five two Zulu, wind three four zero at eight). Keep the weather, runway and letter the same for the whole session and expect the student to report it. If the airport has no ATIS (non-towered), leave atis empty.
+${atis ? `\nThe ATIS for this session is already set. This is exactly what the student heard, word for word:\n"${String(atis).replace(/[`$]/g, "").slice(0, 1400)}"\nThe current ATIS code is ${atisLetter(atis) ? "information " + atisLetter(atis) : "the letter in that broadcast"}. Never change the letter, wind, altimeter, runway in use or any other part of it during the session, and leave the atis field empty.
+Grading the ATIS code: on initial contact with ground, tower or clearance delivery (and approach on an inbound arrival), the student must say they have the current code ("with information ${atisLetter(atis) || "<letter>"}").
+- If they report a DIFFERENT letter, grade the call fix, and say in feedback that the current ATIS is ${atisLetter(atis) || "the one broadcast"}, not the letter they said. ATC responds the way a real controller does, for example "Cessna three four five, information ${atisLetter(atis) || "<letter>"} is current, altimeter ..." with the current altimeter.
+- If they leave the code out where it's expected, grade the call no better than ok and remind them in feedback to report the ATIS code. ATC may ask "verify you have information ${atisLetter(atis) || "<letter>"}".
+- If they read back a runway, wind or altimeter that doesn't match the ATIS or what ATC said, grade it fix and give the correct value.
+` : ""}
 Weather, traffic, squawk codes, and approach/departure/center frequencies are simulated for practice: make them realistic for the area, and keep them consistent for the whole session.
 
 How ATC talks:
@@ -185,7 +194,7 @@ module.exports = async (req, res) => {
       }
       out.grade = null;
       // The clock starts once ATC is ready, so the loading time doesn't eat into the session.
-      await L.rd("SET", "cms:" + sid, JSON.stringify({ u: who.u ? who.u.id : null, pro: who.pro, t0: Date.now(), lim }), "EX", "7200");
+      await L.rd("SET", "cms:" + sid, JSON.stringify({ u: who.u ? who.u.id : null, pro: who.pro, t0: Date.now(), lim, atis: out.atis || "" }), "EX", "7200");
       // The real ATIS frequency from the airport data, so the student can tune it and listen before calling.
       const fa = airportFacts(b.airport), am = fa.text.split("\n")[0].match(/ATIS ([0-9]{3}\.[0-9]{1,3})/);
       const atisFreq = out.atis && am ? am[1] : null;
@@ -206,7 +215,7 @@ module.exports = async (req, res) => {
       const tally = b.tally || {}, t = k => Math.max(0, Math.min(999, parseInt(tally[k], 10) || 0));
       const log = msgs.map(m => (m.role === "assistant" ? "ATC: " : "Student: ") + m.content).join("\n").slice(-6000);
       const text = await ask("You are a CFI debriefing a student pilot after a radio communications practice session. Be specific and encouraging. Plain text only, no markdown, about 120 words: what they did well, the 2 or 3 most important things to fix with the exact better wording, and one tip for next time.",
-        [{ role: "user", content: "Scenario: " + (SCEN[scenario].title) + ". Calls graded: " + t("good") + " good, " + t("ok") + " okay, " + t("fix") + " need fixing.\nTranscript:\n" + log }], 600);
+        [{ role: "user", content: "Scenario: " + (SCEN[scenario].title) + ". " + ((() => { try { const l = atisLetter(JSON.parse(sess).atis); return l ? "The ATIS was information " + l + " (check they reported it correctly). " : ""; } catch (e) { return ""; } })()) + "Calls graded: " + t("good") + " good, " + t("ok") + " okay, " + t("fix") + " need fixing.\nTranscript:\n" + log }], 600);
       await L.rd("DEL", "cms:" + b.sid).catch(() => {});
       return res.json({ debrief: text.replace(/[*#]/g, "").trim() });
     }
@@ -234,7 +243,7 @@ module.exports = async (req, res) => {
     // The conversation must start with a user turn: the opening ATC call (if any) follows a synthetic start line.
     const conv = [{ role: "user", content: "(Start the session now.)" }, ...msgs];
     const fixed = []; for (const m of conv) { if (fixed.length && fixed[fixed.length - 1].role === m.role) fixed[fixed.length - 1].content += "\n" + m.content; else fixed.push({ ...m }); }
-    const sys = system(scenario, b.airport, b.callsign, b.plane);
+    const sys = system(scenario, b.airport, b.callsign, b.plane, sj && sj.atis);
     let early = false;
     const onAtc = o => { const atc = String(o.atc || "").slice(0, 900).trim(); if (!atc) return; early = true; send({ t: "atc", atc, station: String(o.station || "").slice(0, 80), vt: L.proToken(atc.length) }); };
     let out;
