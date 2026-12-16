@@ -74,7 +74,36 @@ input,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px s
 main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}.dock{bottom:calc(60px + env(safe-area-inset-bottom))!important;padding-bottom:8px!important}
 @media(max-width:420px){.tabbar{padding-left:2px;padding-right:2px}.tabbar button{font-size:10px;letter-spacing:-.01em}}
 .si{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.si.sm{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
-</style></head><body><main>
+
+/* ---------- Loading screens (same look as the oral exam brief) ---------- */
+.ld{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(900px 600px at 50% 40%,#14284a 0%,#05080f 75%);transition:opacity .5s;color:#fff;padding:24px;text-align:center}
+.ld.out{opacity:0;pointer-events:none}.ld[hidden]{display:none}
+.ld .stage{position:relative;width:min(460px,88vw);height:190px;margin:0 auto;overflow:hidden}
+.ld .tile{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(135deg,#ffc24a,#ff9a1a);box-shadow:0 10px 40px rgba(255,176,32,.35);z-index:2}
+.ld .tile svg{width:38px;height:38px;fill:none;stroke:#1a1200;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ld .it b{display:block;font-size:25px;letter-spacing:-.01em;margin-top:4px}.ld .it b span{color:#ffb020}
+.ld .it small{display:block;color:#9fb0c7;font-size:14.5px;min-height:20px;margin-top:6px;transition:opacity .3s}
+.ld .kick{color:#6f8099;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.ld .chip{display:inline-block;margin-top:14px;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;background:rgba(255,176,32,.12);color:#ffc24a;border:1px solid rgba(255,176,32,.35)}.ld .chip:empty{display:none}
+.ld .skip{all:unset;cursor:pointer;position:absolute;bottom:calc(22px + env(safe-area-inset-bottom));left:0;right:0;color:#6f8099;font-size:13px}.ld .skip[hidden]{display:none}
+/* radio: waves going out from the headset */
+.sc-radio .wv{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px;border-radius:50%;border:2px solid rgba(255,176,32,.55);animation:ldwave 2.4s ease-out infinite}
+.sc-radio .wv:nth-child(2){animation-delay:.8s}.sc-radio .wv:nth-child(3){animation-delay:1.6s}
+@keyframes ldwave{from{transform:scale(1);opacity:.9}to{transform:scale(3.6);opacity:0}}
+.sc-radio .lcd{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font:700 15px ui-monospace,"SF Mono",Menlo,monospace;color:#7dffb4;text-shadow:0 0 10px rgba(80,255,160,.35);background:#0b1a12;border:1px solid #1f3a2a;border-radius:8px;padding:3px 10px;letter-spacing:.04em}
+/* interview: briefcase with a checklist filling in */
+.sc-iv .tile{animation:ldbob 1.4s ease-in-out infinite}
+.sc-iv .ck{position:absolute;left:50%;width:150px;margin-left:-75px;bottom:10px;display:flex;flex-direction:column;gap:7px}
+.sc-iv .ck i{display:block;height:6px;border-radius:3px;background:#1d2a3f;overflow:hidden;position:relative}
+.sc-iv .ck i::after{content:"";position:absolute;inset:0;background:#ffb020;transform:scaleX(0);transform-origin:left;animation:ldfill 3.6s ease-in-out infinite}
+.sc-iv .ck i:nth-child(2)::after{animation-delay:.6s}.sc-iv .ck i:nth-child(3)::after{animation-delay:1.2s}
+.sc-iv .tile{top:38%}
+@keyframes ldfill{0%{transform:scaleX(0)}45%,80%{transform:scaleX(1)}100%{transform:scaleX(1);opacity:0}}
+@keyframes ldbob{50%{transform:translateY(-6px)}}
+.ld.go .tile{animation:ldpop .6s ease-in forwards}@keyframes ldpop{40%{transform:scale(1.12)}100%{transform:scale(.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ld *{animation:none!important}}
+</style></head><body><div class="ld" id="ld" hidden aria-live="polite" role="status"><div><div class="kick" id="ldK"></div><div class="stage" id="ldSc"></div><div class="it"><b id="ldT"></b><small id="ldS"></small></div><span class="chip" id="ldC"></span></div><button class="skip" id="ldX" hidden>Tap to skip</button></div>
+<main>
 <div class="top"><a class="logo" href="/"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></i><em>Chat<span>DPE</span></em></a><span class="sp"></span><a class="back" href="/">← Back to app</a></div>
 
 <section id="setup">
@@ -138,6 +167,25 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}.dock{bot
 <script>document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>{if(b.dataset.href)return;try{sessionStorage.setItem("dpe_tab",b.dataset.tab)}catch(e){}location.href="/"})</script>
 <script>
 const $=id=>document.getElementById(id);
+// ---------- Loading screen: a short brief while the AI gets ready (same style as the oral exam brief) ----------
+const LD_ICON={radio:'<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4.5" height="7" rx="1.6"/><rect x="16.5" y="13" width="4.5" height="7" rx="1.6"/><path d="M19 20c0 1.2-1.5 2-4 2h-2"/>',
+  iv:'<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/>'};
+let ldIv=null,ldT0=0,ldMin=2200;
+function ldShow(o){const el=document.getElementById("ld"),q=id=>document.getElementById(id);
+  const ic='<div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true">'+LD_ICON[o.scene]+'</svg></div>';
+  q("ldSc").className="stage sc-"+o.scene;
+  q("ldSc").innerHTML=o.scene==="radio"?'<i class="wv"></i><i class="wv"></i><i class="wv"></i>'+ic+(o.lcd?'<span class="lcd"></span>':""):ic+'<div class="ck"><i></i><i></i><i></i></div>';
+  if(o.lcd)q("ldSc").querySelector(".lcd").textContent=o.lcd;
+  q("ldK").textContent=o.kick||"";q("ldT").textContent=o.title||"";q("ldC").textContent=o.chip||"";
+  const L=o.lines||[""];let i=0;q("ldS").textContent=L[0];clearInterval(ldIv);
+  ldIv=setInterval(()=>{i=(i+1)%L.length;const s=q("ldS");s.style.opacity=0;setTimeout(()=>{s.textContent=L[i];s.style.opacity=1},300)},1500);
+  ldMin=o.min||2200;q("ldX").hidden=true;setTimeout(()=>{if(!el.hidden)q("ldX").hidden=false},6000);
+  el.classList.remove("go","out");el.hidden=false;ldT0=Date.now()}
+// now=true hides it right away (errors); otherwise it stays up at least a couple of seconds so it doesn't flash.
+function ldDone(now){const el=document.getElementById("ld");if(el.hidden||el.classList.contains("out"))return;
+  setTimeout(()=>{clearInterval(ldIv);el.classList.add("go");setTimeout(()=>el.classList.add("out"),now?0:450);setTimeout(()=>{el.hidden=true;el.classList.remove("go","out")},now?500:1000)},now?0:Math.max(0,ldMin-(Date.now()-ldT0)))}
+document.getElementById("ldX").onclick=()=>ldDone(true);
+
 let TOKEN="",SID=null,SCEN="pattern",LOG=[],TALLY={good:0,ok:0,fix:0},busy=false,lastAtc=null,done=false,ended=false;
 // ---------- COM radio: active/standby with a flip-flop, tuned in 25 kHz steps (118.000 to 136.975) ----------
 let ACT=121800,STB=118000; // kHz
@@ -264,13 +312,18 @@ function handle(o,first){
 $("go").onclick=async()=>{if(busy)return;ac();const b=base();
   try{localStorage.setItem("dpe_comms",JSON.stringify({scen:SCEN,airport:b.airport,callsign:$("callsign").value.trim(),plane:$("plane").value}))}catch(e){}
   busy=true;$("go").disabled=true;$("setupMsg").className="note";$("setupMsg").textContent="Tuning the radio…";
+  {const ap=b.airport||"KAPA",LN={pattern:["Firing up the radios…","Pulling "+ap+" frequencies…","Recording the ATIS…","Ground is getting ready for your call…"],
+    clearance:["Firing up the radios…","Recording the "+ap+" ATIS…","Clearance delivery is printing your strip…","Picking a squawk code…"],
+    following:["Departing "+ap+"…","Picking a cross-country destination…","Approach is warming up the scope…","Checking traffic along your route…"],
+    entry:["Putting you 15 miles out from "+ap+"…","Checking the airspace around "+ap+"…","Recording the ATIS…","Tower is sequencing traffic…"]};
+   ldShow({scene:"radio",kick:"Comms practice · "+ap,title:TITLES[SCEN],lines:LN[SCEN],lcd:ap,chip:b.plane+" · "+b.callsign})}
   try{const r=await post("/api/comms",{action:"start",...b}),j=await r.json().catch(()=>({message:"ATC timed out (error "+r.status+"). Try starting again."}));
-    if(!r.ok){$("setupMsg").className="note err";$("setupMsg").innerHTML="";$("setupMsg").textContent=j.message||"Couldn’t start. Try again.";
+    if(!r.ok){ldDone(true);$("setupMsg").className="note err";$("setupMsg").innerHTML="";$("setupMsg").textContent=j.message||"Couldn’t start. Try again.";
       if(j.error==="signin"||j.error==="pro"){const a=document.createElement("a");a.href="/";a.textContent=j.error==="signin"?" Sign in":" Get Pro";$("setupMsg").appendChild(a)}return}
     SID=j.sid;LOG=[];TALLY={good:0,ok:0,fix:0};done=false;ended=false;$("log").textContent="";
     $("scTitle").textContent=TITLES[SCEN]+" · "+(b.airport||"KAPA");$("setup").classList.add("off");$("sess").classList.add("on");scrollTo(0,0);
-    handle(j,true);setPtt()}
-  catch(e){$("setupMsg").className="note err";$("setupMsg").textContent="Couldn’t start. Check your connection and try again."}
+    handle(j,true);setPtt();ldDone()}
+  catch(e){ldDone(true);$("setupMsg").className="note err";$("setupMsg").textContent="Couldn’t start. Check your connection and try again."}
   finally{busy=false;$("go").disabled=false}};
 async function transmit(text){text=String(text||"").trim();if(!text||busy||!SID||ended)return;
   stopAudio();busy=true;setPtt();add("me",($("callsign").value.trim()||"You")+" · "+fmt(ACT),text);LOG.push({role:"me",content:text,freq:fmt(ACT)});
@@ -284,13 +337,14 @@ $("txt").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("send").click()}
 $("repeat").onclick=()=>{if(lastAtc)sayAtc(lastAtc.atc,null)};
 $("end").onclick=async()=>{if(!SID||busy)return;if(!done&&!ended&&!confirm("End this session and get your debrief?"))return;
   stopAudio();busy=true;ended=true;setPtt();const w=add("sys","","Writing your debrief…");
+  ldShow({scene:"radio",kick:"Debrief",title:"Your CFI is reviewing your calls",lines:["Replaying the tapes…","Checking your readbacks…","Writing your debrief…"],chip:"✓ "+TALLY.good+"   ~ "+TALLY.ok+"   ✗ "+TALLY.fix});
   try{const r=await post("/api/comms",{action:"end",sid:SID,messages:LOG,tally:TALLY,...base()}),j=await r.json();w.remove();
     const d=document.createElement("div");d.className="card";const h=document.createElement("div");h.className="lbl";h.textContent="Debrief";
     const t=document.createElement("div");t.className="tally";[["good","✓"],["ok","~"],["fix","✗"]].forEach(([k,s])=>{const x=document.createElement("span");x.textContent=s+" "+TALLY[k];t.appendChild(x)});
     const p=document.createElement("p");p.className="deb";p.textContent=j.debrief||"Session ended.";
     const again=document.createElement("button");again.className="btn";again.textContent="New session";again.onclick=()=>{atisStop();ATIS=null;$("sess").classList.remove("on");$("setup").classList.remove("off");$("brief").hidden=true;$("end").textContent="End";SID=null;scrollTo(0,0)};
-    d.append(h,t,p,again);$("log").appendChild(d);d.scrollIntoView({behavior:"smooth"})}
-  catch(e){w.textContent="Couldn’t load the debrief."}
+    d.append(h,t,p,again);$("log").appendChild(d);ldDone();d.scrollIntoView({behavior:"smooth"})}
+  catch(e){ldDone(true);w.textContent="Couldn’t load the debrief."}
   finally{busy=false;hint("")}};
 
 // ---------- Push to talk: hold to record, release to send ----------
