@@ -206,16 +206,17 @@ $("stb").onclick=()=>{const v=prompt("Standby frequency (118.000 to 136.975)",fm
 // ---------- ATIS: a recorded broadcast on the airport's real ATIS frequency, looping while the radio is tuned to it ----------
 let ATIS=null,atisSrc=null,atisBuf=null,atisLoading=null;
 function atisOn(){return ATIS&&ACT===ATIS.k}
-async function atisLoad(){if(atisBuf||atisLoading||!ATIS||!ATIS.vt)return atisLoading;const a=ac();if(!a||!window.ReadableStream)return;
-  atisLoading=(async()=>{try{const r=await post("/api/tts",{text:ATIS.text,pro:ATIS.vt,fmt:"pcm",voice:"atc"});if(!r.ok||!r.body)return;
+// Downloads the ATIS recording once. If it fails, the next tap tries again (and the text shows meanwhile).
+async function atisLoad(){if(atisBuf||atisLoading||!ATIS)return atisLoading;const a=ac();if(!a||!window.ReadableStream)return;
+  atisLoading=(async()=>{try{const r=await post("/api/tts",{text:ATIS.text,pro:ATIS.vt,cms:SID,code:CODE,fmt:"pcm",voice:"atc"});if(!r.ok||!r.body)return;
     const rd=r.body.getReader(),parts=[];let n=0;for(;;){const{done:dn,value}=await rd.read();if(dn)break;parts.push(value);n+=value.length}
     const u=new Uint8Array(n-(n%2));let o=0;for(const p of parts){const take=Math.min(p.length,u.length-o);u.set(p.subarray(0,take),o);o+=take}
     const dv=new DataView(u.buffer),k=u.length/2,gap=24000*1.5,buf=a.createBuffer(1,k+gap,24000),ch=buf.getChannelData(0);
-    for(let i=0;i<k;i++)ch[i]=dv.getInt16(i*2,true)/32768;atisBuf=buf}catch(e){}})();return atisLoading}
+    if(k<2400)return;for(let i=0;i<k;i++)ch[i]=dv.getInt16(i*2,true)/32768;atisBuf=buf}catch(e){}finally{if(!atisBuf)atisLoading=null}})();return atisLoading}
 function atisStop(){if(atisSrc){try{atisSrc.stop()}catch(e){}atisSrc=null}}
 function atisCheck(){if(!atisOn()&&atisSrc){atisStop();if($("rx").className==="rx on atis")$("rx").className="rx"}$("atisBtn").setAttribute("aria-pressed",!!atisSrc)}
 async function atisPlay(){if(!ATIS){const b=$("atisBox");b.textContent="";const t=document.createElement("b");t.textContent="No ATIS: ";
-  b.append(t,"This airport doesn’t have an ATIS broadcast. Get the weather from the AWOS or ASOS if it has one, and use the scenario brief.");b.hidden=false;return}
+  b.append(t,"There’s no ATIS on file for "+($("airport").value.trim().toUpperCase()||"this airport")+". It may not have one (use the AWOS or ASOS instead), or check that the airport ID is right, like KAPA.");b.hidden=false;return}
   if(atisSrc){atisStop();$("rx").className="rx";$("atisBtn").setAttribute("aria-pressed",false);return}
   if(!atisOn()){STB=ACT;ACT=ATIS.k;showCom()} // tune the ATIS in, the old frequency goes to standby
   stopAudio();$("atisBtn").textContent="… ATIS";await atisLoad();$("atisBtn").textContent="▶ ATIS";
@@ -281,7 +282,7 @@ function tick(){const left=Math.max(0,Math.round((TEND-Date.now())/1000)),el=$("
   if(left===0)timesUp()}
 function timesUp(){if(timeUp)return;timeUp=true;timerStop();$("tmr").textContent="0:00";$("tmr").className="tmr out";
   if(holding)pttUp();if(!ended){add("sys","","Time’s up! Tap Debrief to see how you did.");$("tmrRow").hidden=true;$("end").textContent="Debrief";done=true}setPtt();hint("")}
-const base=()=>({scenario:SCEN,airport:$("airport").value.trim().toUpperCase(),callsign:$("callsign").value.trim()||"Cessna 12345",plane:$("plane").value||"Cessna 172 Skyhawk",code:CODE});
+const base=()=>({scenario:SCEN,airport:$("airport").value.trim().toUpperCase()||"KAPA",callsign:$("callsign").value.trim()||"Cessna 12345",plane:$("plane").value||"Cessna 172 Skyhawk",code:CODE});
 
 // ---------- Radio audio: ATC voice through a radio filter, with squelch and mic clicks ----------
 let AC=null,srcs=[],spk=0;
@@ -298,7 +299,7 @@ async function sayAtc(text,vt){
   if(atisOn())return; // tuned to the ATIS: ATC isn't heard there
   const id=spk,a=ac();$("rx").className="rx on";
   try{if(a&&vt&&window.ReadableStream){
-    const r=await post("/api/tts",{text,pro:vt,fmt:"pcm",voice:"atc"});
+    const r=await post("/api/tts",{text,pro:vt,cms:SID,code:CODE,fmt:"pcm",voice:"atc"});
     if(r.ok&&r.body){const into=radioChain(a),hiss=noise(30,.015);if(hiss)srcs.push(hiss);
       const rd=r.body.getReader();let t=0,rest=null,got=false;
       for(;;){const{done:dn,value}=await rd.read();if(id!==spk){rd.cancel().catch(()=>{});return}if(dn)break;

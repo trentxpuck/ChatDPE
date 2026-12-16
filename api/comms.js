@@ -163,6 +163,9 @@ module.exports = async (req, res) => {
   const b = req.body || {}, a = b.action;
   if (!process.env.ANTHROPIC_API_KEY) return res.status(501).json({ error: "Comms practice isn't set up yet." });
   const scenario = SCEN[b.scenario] ? b.scenario : "pattern";
+  // No airport entered (common for guests, who have no saved home airport): use Centennial, the same default the
+  // prompt uses, so the ATIS frequency and airport data line up with what ATC says.
+  if (!String(b.airport || "").trim()) b.airport = "KAPA";
   try {
     if (a === "status") {
       const who = await access(req, b), day = new Date().toISOString().slice(0, 10);

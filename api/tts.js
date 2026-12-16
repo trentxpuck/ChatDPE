@@ -55,7 +55,16 @@ module.exports = async (req, res) => {
   const speed = Math.min(2, Math.max(0.25, Math.round((parseFloat(b.speed) || 1) * 100) / 100));
   let applied = 1;
   if (!input) return res.status(400).end();
-  const full = !get && ((await L.canUse(code)) || (await L.ownerReq(req)) || (await L.compReq(req)));
+  let full = !get && ((await L.canUse(code)) || (await L.ownerReq(req)) || (await L.compReq(req)));
+  // Comms practice: a live session (guests included) unlocks the ATC and ATIS voices for that session,
+  // so the voice never depends on a short-lived pass. Capped per session to stop abuse.
+  if (!full && !get && atc && b.cms) {
+    const sid = String(b.cms).replace(/[^a-f0-9]/g, "").slice(0, 32);
+    if (sid && await L.rd("GET", "cms:" + sid).catch(() => null)) {
+      const used = await L.rd("INCRBY", "cmv:" + sid, String(input.length)).catch(() => null);
+      if (used != null) { if (used <= input.length) await L.rd("EXPIRE", "cmv:" + sid, "7200").catch(() => {}); full = used <= 150000; }
+    }
+  }
   const ok = full || (await L.proOk(pro, input.length));
   if (!ok) return res.status(501).end();
   const basic = !full && ok === "basic"; // free voice: standard OpenAI voice, never ElevenLabs
