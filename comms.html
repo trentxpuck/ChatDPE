@@ -69,6 +69,7 @@ input,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px s
 .deb{white-space:pre-wrap}.tally{display:flex;gap:10px;justify-content:center;margin:8px 0}.tally span{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-weight:700;font-size:13px}
 .lock{border-color:var(--acc)}
 .tmr{font:700 13px ui-monospace,Menlo,monospace;color:#7dffb4;background:#0b1a12;border:1px solid #1f3a2a;border-radius:999px;padding:4px 9px;font-variant-numeric:tabular-nums}.tmr.low{color:#ffcf5c;border-color:#5a4a1f;background:#1a160b}.tmr.out{color:#ff8a80;border-color:#5a2a26;background:#1a0d0b}
+.tmrrow{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 6px;color:var(--mute);font-size:13px}.tmrrow[hidden]{display:none}
 .plan{display:flex;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0 0;font-size:14px}.plan b{display:block;font-size:15px}.plan small{color:var(--mute)}.plan .ic{font-size:22px}
 .plan.used{border-color:#5a4a1f}.plan a{font-weight:700}
 .tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(10,18,32,.86);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid #1f2d44;z-index:20}
@@ -136,7 +137,7 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}.dock{bot
 
 <section id="sess" aria-live="polite">
  <div class="radio">
-  <div class="rhead"><span class="rx" id="rx"></span><small id="scTitle">Comms practice</small><span class="tmr" id="tmr" hidden role="timer" aria-label="Time left in this session">5:00</span><button class="ghost sm" id="atisBtn" hidden aria-pressed="false">▶ ATIS</button><button class="ghost sm" id="freqBtn" aria-expanded="false" aria-controls="freqs">Freqs</button><button class="ghost sm" id="end">End</button></div>
+  <div class="rhead"><span class="rx" id="rx"></span><small id="scTitle">Comms practice</small><button class="ghost sm" id="atisBtn" aria-pressed="false">▶ ATIS</button><button class="ghost sm" id="freqBtn" aria-expanded="false" aria-controls="freqs">Freqs</button><button class="ghost sm" id="end">End</button></div>
   <div class="freqs" id="freqs" hidden></div>
   <div class="com" role="group" aria-label="COM radio">
    <span class="ctag">COM1</span>
@@ -153,6 +154,7 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}.dock{bot
  <div class="brief atisbox" id="atisBox" hidden></div>
  <div id="log"></div>
  <div class="dock">
+  <p class="tmrrow" id="tmrRow" hidden><span class="tmr" id="tmr" role="timer" aria-label="Time left in this session">5:00</span> left in your free session</p>
   <p class="hint" id="hint"></p>
   <button class="ptt" id="ptt" aria-label="Push to talk. Hold to transmit"><span>PUSH<br>TO TALK<small id="pttSub">Hold to transmit</small></span></button>
   <div class="row"><input id="txt" placeholder="Or type your call…" autocomplete="off"><button class="ghost" id="send">Send</button></div>
@@ -212,7 +214,8 @@ async function atisLoad(){if(atisBuf||atisLoading||!ATIS||!ATIS.vt)return atisLo
     for(let i=0;i<k;i++)ch[i]=dv.getInt16(i*2,true)/32768;atisBuf=buf}catch(e){}})();return atisLoading}
 function atisStop(){if(atisSrc){try{atisSrc.stop()}catch(e){}atisSrc=null}}
 function atisCheck(){if(!atisOn()&&atisSrc){atisStop();if($("rx").className==="rx on atis")$("rx").className="rx"}$("atisBtn").setAttribute("aria-pressed",!!atisSrc)}
-async function atisPlay(){if(!ATIS)return;
+async function atisPlay(){if(!ATIS){const b=$("atisBox");b.textContent="";const t=document.createElement("b");t.textContent="No ATIS: ";
+  b.append(t,"This airport doesn’t have an ATIS broadcast. Get the weather from the AWOS or ASOS if it has one, and use the scenario brief.");b.hidden=false;return}
   if(atisSrc){atisStop();$("rx").className="rx";$("atisBtn").setAttribute("aria-pressed",false);return}
   if(!atisOn()){STB=ACT;ACT=ATIS.k;showCom()} // tune the ATIS in, the old frequency goes to standby
   stopAudio();$("atisBtn").textContent="… ATIS";await atisLoad();$("atisBtn").textContent="▶ ATIS";
@@ -267,14 +270,15 @@ loadPlan();
 
 // ---------- Session timer ----------
 let TEND=0,TIV=null,timeUp=false,warned=false;
-function timerStart(sec){clearInterval(TIV);timeUp=false;warned=false;if(!sec){$("tmr").hidden=true;return}TEND=Date.now()+sec*1000;$("tmr").hidden=false;tick();TIV=setInterval(tick,1000)}
+// Free users see the countdown. Pro users don't, but still get a heads-up a minute before the session wraps up.
+function timerStart(sec,show){clearInterval(TIV);timeUp=false;warned=false;$("tmrRow").hidden=true;if(!sec)return;TEND=Date.now()+sec*1000;$("tmrRow").hidden=!show;tick();TIV=setInterval(tick,1000)}
 function timerStop(){clearInterval(TIV)}
 function tick(){const left=Math.max(0,Math.round((TEND-Date.now())/1000)),el=$("tmr");el.textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
   el.className="tmr"+(left===0?" out":left<=60?" low":"");el.setAttribute("aria-label",Math.ceil(left/60)+" minutes left in this session");
   if(left<=60&&left>0&&!warned){warned=true;add("sys","","1 minute left. Start wrapping up your calls.")}
   if(left===0)timesUp()}
 function timesUp(){if(timeUp)return;timeUp=true;timerStop();$("tmr").textContent="0:00";$("tmr").className="tmr out";
-  if(holding)pttUp();if(!ended){add("sys","","Time’s up! Tap Debrief to see how you did.");$("end").textContent="Debrief";done=true}setPtt();hint("")}
+  if(holding)pttUp();if(!ended){add("sys","","Time’s up! Tap Debrief to see how you did.");$("tmrRow").hidden=true;$("end").textContent="Debrief";done=true}setPtt();hint("")}
 const base=()=>({scenario:SCEN,airport:$("airport").value.trim().toUpperCase(),callsign:$("callsign").value.trim()||"Cessna 12345",plane:$("plane").value||"Cessna 172 Skyhawk",code:CODE});
 
 // ---------- Radio audio: ATC voice through a radio filter, with squelch and mic clicks ----------
@@ -323,7 +327,7 @@ function handle(o,first){
     const k=toK(o.freq),ak=toK(o.atisFreq);if(o.atis&&ak)ATIS={k:ak,text:o.atis,vt:o.atisVt};
     // Start tuned to the ATIS with the first facility in standby, so the student listens, then flips to call.
     if(ATIS&&SCEN!=="following"){ACT=ATIS.k;STB=k&&k>=118000?k:118000}else if(k&&k>=108000&&k<=136975){ACT=k;STB=ATIS?ATIS.k:118000}
-    FREQS=(o.freqs||[]).filter(f=>toK(f.f));HEARD=[];$("atisBtn").hidden=!ATIS;$("atisBox").hidden=true;toggleFreqs(false);
+    FREQS=(o.freqs||[]).filter(f=>toK(f.f));HEARD=[];$("atisBtn").hidden=false;$("atisBox").hidden=true;toggleFreqs(false);
     showCom();if(ATIS)atisLoad()}
   addHeard(o.station);
   if(o.brief){$("brief").hidden=false;$("brief").textContent="";const b=document.createElement("b");b.textContent="Scenario: ";$("brief").append(b,o.brief)}
@@ -348,7 +352,7 @@ $("go").onclick=async()=>{if(busy)return;ac();const b=base();
       if(j.error==="signin"||j.error==="pro"){const a=document.createElement("a");a.href="/";a.textContent=j.error==="signin"?" Sign in":" Get Pro";$("setupMsg").appendChild(a)}loadPlan();return}
     SID=j.sid;LOG=[];TALLY={good:0,ok:0,fix:0};done=false;ended=false;$("log").textContent="";
     $("scTitle").textContent=TITLES[SCEN]+" · "+(b.airport||"KAPA");$("setup").classList.add("off");$("sess").classList.add("on");scrollTo(0,0);
-    handle(j,true);timerStart(j.limitSec);setPtt();ldDone()}
+    handle(j,true);timerStart(j.limitSec,j.showTimer);setPtt();ldDone()}
   catch(e){ldDone(true);$("setupMsg").className="note err";$("setupMsg").textContent="Couldn’t start. Check your connection and try again."}
   finally{busy=false;$("go").disabled=false}};
 async function transmit(text){text=String(text||"").trim();if(!text||busy||!SID||ended||timeUp)return;
@@ -368,7 +372,7 @@ $("end").onclick=async()=>{if(!SID||busy)return;if(!done&&!ended&&!timeUp&&!conf
     const d=document.createElement("div");d.className="card";const h=document.createElement("div");h.className="lbl";h.textContent="Debrief";
     const t=document.createElement("div");t.className="tally";[["good","✓"],["ok","~"],["fix","✗"]].forEach(([k,s])=>{const x=document.createElement("span");x.textContent=s+" "+TALLY[k];t.appendChild(x)});
     const p=document.createElement("p");p.className="deb";p.textContent=j.debrief||"Session ended.";
-    const again=document.createElement("button");again.className="btn";again.textContent="New session";again.onclick=()=>{loadPlan();$("tmr").hidden=true;atisStop();ATIS=null;$("sess").classList.remove("on");$("setup").classList.remove("off");$("brief").hidden=true;$("end").textContent="End";SID=null;scrollTo(0,0)};
+    const again=document.createElement("button");again.className="btn";again.textContent="New session";again.onclick=()=>{loadPlan();$("tmrRow").hidden=true;atisStop();ATIS=null;$("sess").classList.remove("on");$("setup").classList.remove("off");$("brief").hidden=true;$("end").textContent="End";SID=null;scrollTo(0,0)};
     if(PLAN&&!PLAN.pro){const u=document.createElement("p");u.className="note";u.append("That was today’s free session. A new one unlocks every day, or ");const a=document.createElement("a");a.href="/";a.textContent="get Pro";u.append(a," for unlimited "+PLAN.proMinutes+"-minute sessions.");d.append(h,t,p,u,again)}else
     d.append(h,t,p,again);$("log").appendChild(d);ldDone();d.scrollIntoView({behavior:"smooth"})}
   catch(e){ldDone(true);w.textContent="Couldn’t load the debrief."}

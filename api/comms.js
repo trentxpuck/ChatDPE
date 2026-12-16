@@ -3,16 +3,16 @@
 //   start { scenario, airport, callsign, plane, code }  -> new session (sid), opening brief and any first ATC call
 //   say   { sid, scenario, airport, callsign, plane, messages }  -> grades the student's last call, ATC replies
 //   end   { sid, ..., messages, tally }  -> short debrief of the whole session
-// Pro (or owner / comped / access code with questions) gets unlimited 20-minute sessions; free accounts get one 5-minute session a day.
+// Pro (or owner / comped / access code with questions) gets unlimited 10-minute sessions; free accounts get one 5-minute session a day.
 //   status {}  -> { signedIn, pro, freeLeft, freeMinutes, proMinutes, resetIn } for the setup screen
 // Each session lives 2 hours in Redis ("cms:<sid>") and also unlocks the mic (api/stt) and ATC voice for that session.
 const L = require("./_lib");
 const crypto = require("crypto");
 
 const MAX_TURNS = 80, FREE_PER_DAY = 1, PRO_PER_DAY = 40;
-// Session length: free sessions run 5 minutes, Pro sessions 20. A countdown shows on screen and the session
+// Session length: free sessions run 5 minutes, Pro sessions 10. Free users see a countdown; Pro users only get a 1-minute heads-up, and the session
 // wraps up with a debrief when time runs out (30 seconds of grace for a call already in flight).
-const FREE_MIN = +process.env.COMMS_FREE_MINUTES || 5, PRO_MIN = +process.env.COMMS_PRO_MINUTES || 20;
+const FREE_MIN = +process.env.COMMS_FREE_MINUTES || 5, PRO_MIN = +process.env.COMMS_PRO_MINUTES || 10;
 // Free sessions reset at midnight UTC; tell the app how long until then.
 const resetIn = () => { const d = new Date(); return Math.max(60, Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - d) / 1000)); };
 const one = (v, n) => String(v || "").replace(/[\r\n\[\]{}<>]/g, " ").slice(0, n).trim();
@@ -163,7 +163,7 @@ module.exports = async (req, res) => {
       const NAMES = { atis: "ATIS", awos: "AWOS", asos: "ASOS", ground: "Ground", tower: "Tower", unicom: "UNICOM", ctaf: "CTAF", clearance: "Clearance Delivery", "clearance delivery": "Clearance Delivery", cd: "Clearance Delivery", approach: "Approach", departure: "Departure", center: "Center" };
       const fl = (fa.text.split("\n")[0].match(/Frequencies: ([^.]*(?:\.\d+[^.]*)*)\./) || [])[1] || "";
       const freqs = []; fl.split(",").forEach(x => { const m = x.trim().match(/^(.*?)\s+(\d{3}\.\d{1,3})$/); if (m) { const n = NAMES[m[1].toLowerCase()] || m[1]; if (!freqs.some(f => f.f === m[2] && f.name === n)) freqs.push({ name: n, f: m[2] }); } });
-      return res.json({ sid, pro: who.pro, limitSec: lim, ...out, freqs, atisFreq, atisVt: atisFreq ? L.proToken(out.atis.length) : null, vt: out.atc ? L.proToken(out.atc.length) : null });
+      return res.json({ sid, pro: who.pro, limitSec: lim, showTimer: !who.pro, ...out, freqs, atisFreq, atisVt: atisFreq ? L.proToken(out.atis.length) : null, vt: out.atc ? L.proToken(out.atc.length) : null });
     }
     const sess = b.sid && await L.rd("GET", "cms:" + String(b.sid).replace(/[^a-f0-9]/g, "").slice(0, 32));
     if (!sess) return res.status(410).json({ error: "expired", message: "This session ended. Start a new one." });
