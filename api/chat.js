@@ -99,7 +99,7 @@ module.exports = async (req, res) => {
   const arr = (hits.get(ip) || []).filter(t => now - t < 3600000);
   if (arr.length >= 150) return res.status(429).json({ error: "Slow down, try again in a bit" });
   arr.push(now); hits.set(ip, arr);
-  if (!Array.isArray(messages) || !messages.length || messages.length > 60) return res.status(400).json({ error: "Bad request" });
+  if (!Array.isArray(messages) || !messages.length || messages.length > 60 || messages.some(m => !m || typeof m !== "object")) return res.status(400).json({ error: "Bad request" });
   const master = L.isMaster(code) || (userP ? L.isAdmin(await userP) : false), dpe = !master && /^DPE-/i.test(String(code || "").trim());
   const comp = !master && userP ? await L.compOn(await userP) : false; // comped Pro from the admin page: unlimited, nothing charged
   let left = null, tier = master ? "master" : comp ? "paid" : "free", charged = false, trialKey = null;

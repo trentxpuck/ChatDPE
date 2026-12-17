@@ -107,7 +107,7 @@ module.exports = async (req, res) => {
       ids.forEach((id, i) => { try { cm[id] = cv[i] ? JSON.parse(cv[i]) : null; } catch (e) { cm[id] = null; } });
       users.forEach(x => { x.comp = x.id ? cm[x.id] || null : null; });
     }
-    const gifts = (giftsRaw || []).map(s => { try { return JSON.parse(s); } catch (e) { return null; } }).filter(Boolean);
+    const gifts = (Array.isArray(giftsRaw) ? giftsRaw : []).map(s => { try { return JSON.parse(s); } catch (e) { return null; } }).filter(Boolean);
     if (gifts.length) { const gl = await L.rd("MGET", ...gifts.map(g => "c:" + g.code)).catch(() => []); gifts.forEach((g, i) => g.left = gl[i] == null ? null : parseInt(gl[i], 10)); }
     res.json({ users, purchases, badges: await L.badgeMap(true), gifts });
   } catch (e) {
